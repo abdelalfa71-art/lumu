@@ -6,13 +6,14 @@ plugins {
 if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
 android {
     namespace = "com.lumu.app"
-    compileSdk = 34
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.lumu.app"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        // Numéro de version qui augmente à chaque fabrication (exigé par Google Play)
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
+        versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
     flavorDimensions += "cible"
     productFlavors {
@@ -34,7 +35,7 @@ android {
     val ks = System.getenv("LUMU_KS")
     if (ks != null && file(ks).exists()) {
         signingConfigs { create("lumu") { storeFile = file(ks); storePassword = System.getenv("LUMU_KS_PASS"); keyAlias = "lumu"; keyPassword = System.getenv("LUMU_KS_PASS") } }
-        buildTypes { getByName("debug") { signingConfig = signingConfigs.getByName("lumu") } }
+        buildTypes { getByName("debug") { signingConfig = signingConfigs.getByName("lumu") }; getByName("release") { signingConfig = signingConfigs.getByName("lumu") } }
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

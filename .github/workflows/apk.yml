@@ -17,7 +17,7 @@ jobs:
       - run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
+          gradle-version: 8.13
       - name: Clé de signature Lumu
         env:
           PHRASE: ${{ secrets.LUMU_SIGNATURE }}
@@ -35,8 +35,12 @@ jobs:
             echo "LUMU_KS_PASS=$(cat $RUNNER_TEMP/sig/kp.txt)" >> "$GITHUB_ENV"
           else echo "Pas de clé : signature temporaire"; fi
       - name: Compiler
-        run: gradle assembleAppDebug assembleAdminDebug --no-daemon
+        run: gradle assembleAppDebug assembleAdminDebug bundleAppRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Lumu-APK
           path: app/build/outputs/apk/**/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lumu-Play-Store-AAB
+          path: app/build/outputs/bundle/appRelease/*.aab
