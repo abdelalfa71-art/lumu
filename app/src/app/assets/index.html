@@ -1773,6 +1773,12 @@ html.nuit .ds-fen #ds-pan, :root[data-theme="dark"] .ds-fen #ds-pan { background
 .au-art-w { display: inline-block; line-height: 0; } .au-art-w .lumu-mk { position: absolute; right: 6%; bottom: 6%; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #FFFFFF; box-shadow: 0 2px 8px rgba(0,0,0,.35); pointer-events: none; }
 /* Voir : pas de titre sur les vidéos (il est dans le menu « Infos ») */
 .flux .d-titre, .flux .d-desc { display: none; }
+/* Voir : vidéos YouTube lues automatiquement dans la page */
+.d-ytf { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); width: 100%; aspect-ratio: 16 / 9; border: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.d-ytf iframe { width: 100%; height: 100%; border: 0; display: block; }
+.diapo.yt-joue .d-ytf { opacity: 1; }
+.d-tap { position: absolute; inset: 0; z-index: 2; }
+.diapo .d-pause { z-index: 3; }
 </style>
 </head>
 <body>
@@ -1947,6 +1953,7 @@ function ytMini(c) {
   if (c && !c.cover_path && c.embed_source === "youtube" && /^[\w-]{11}$/.test(c.embed_id || "")) return "https://i.ytimg.com/vi/" + c.embed_id + "/mqdefault.jpg";
   return null;
 }
+function estYT(c) { return !!(c && c.embed_id && (c.embed_source === "youtube" || (!c.embed_source && /^[\w-]{11}$/.test(c.embed_id)))); }
 function couvGrande(c) {
   const m = ytMini(c);
   if (!m) return c && c.cover_path ? urlMedia(c.cover_path) : "";
@@ -2247,12 +2254,14 @@ function vueFlux() {
   function majSons() {
     defil.querySelectorAll('[data-a="son"]').forEach(b => { b.innerHTML = `${ico(etat.son ? "sound" : "mute", 30)}<span></span>`; });
     defil.querySelectorAll("video").forEach(v => { v.muted = !etat.son; });
+    defil.querySelectorAll(".diapo").forEach(d => { if (d._yt) { d._ytMuet = !etat.son; cmdYT(d, etat.son ? "unMute" : "mute"); } });
   }
   function activer(el) {
     if (actif === el) return;
     if (actif) desactiver(actif);
     actif = el;
     const v = el.querySelector("video");
+    if (!v && el._c && estYT(el._c)) lancerYT(el);
     if (v) {
       if (!v.getAttribute("src")) poserSrc(v, el._c);
       v.muted = !etat.son;
@@ -2261,7 +2270,22 @@ function vueFlux() {
     }
     el._vue = setTimeout(() => compterVue(el), 2000);
   }
-  function desactiver(el) { clearTimeout(el._vue); const v = el.querySelector("video"); if (v) v.pause(); }
+  function desactiver(el) { clearTimeout(el._vue); const v = el.querySelector("video"); if (v) v.pause(); if (el._yt) { try { el._ytp && el._ytp.destroy(); } catch (e) {} el._ytp = null; el._yt.remove(); el._yt = null; el.classList.remove("yt-joue"); const ps = el.querySelector(".d-pause"); if (ps) ps.classList.remove("on"); } }
+  /* Vidéos YouTube : lecture automatique dans la page, comme TikTok (un toucher = pause / lecture) */
+  function lancerYT(el) {
+    const c = el._c; if (!estYT(c) || el._yt) return;
+    el._ytMuet = !(typeof NATIF !== "undefined" && NATIF) && !etat.son; /* l'application lit avec le son ; le navigateur commence sans son */
+    const f = document.createElement("div"); f.className = "d-ytf"; const cible = document.createElement("div"); f.appendChild(cible);
+    const tap = el.querySelector(".d-tap"); el.insertBefore(f, tap || null); el._yt = f; el._ytPause = false;
+    chargerYT().then(() => {
+      if (el._yt !== f) return;
+      el._ytp = new YT.Player(cible, { host: "https://www.youtube-nocookie.com", width: "100%", height: "100%", videoId: c.embed_id,
+        playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1, loop: 1, playlist: c.embed_id, enablejsapi: 1, origin: location.origin },
+        events: { onReady: e => { if (el._yt !== f) return; if (el._ytMuet) e.target.mute(); else { e.target.unMute(); e.target.setVolume(100); } e.target.playVideo(); },
+          onStateChange: e => { if (e.data === 1) el.classList.add("yt-joue"); } } });
+    }).catch(() => {});
+  }
+  function cmdYT(el, func, args) { try { const p = el._ytp; if (p && typeof p[func] === "function") p[func](...(args || [])); } catch (e) {} }
   function compterVue(el) {
     const c = el._c; if (!c || !wrap.isConnected) return;
     try { SERIE.marquer(); } catch (e) {}
@@ -2278,7 +2302,7 @@ function vueFlux() {
     const ch = c.yt_channels || {}, nom = ch.name || APP_NOM;
     const estVid = (c.type === "video" || c.type === "reel") && !c.embed_id;
     const media = c.embed_id
-      ? (() => { const mini = ytMini(c), grand = couvGrande(c) || cover; return `${mini ? `<img class="d-fond" alt="" aria-hidden="true" src="${esc(mini)}" loading="lazy" decoding="async">` : ""}<img class="d-media d-yt" alt="" aria-hidden="true" src="${esc(grand)}" ${mini && grand !== mini ? `data-repli="${esc(mini)}"` : ""} loading="lazy" decoding="async"><button class="d-lire" data-a="ouvrir" aria-label="Lire">${ico("play", 40, true)}</button>`; })()
+      ? (() => { const mini = ytMini(c), grand = couvGrande(c) || cover; return `${mini ? `<img class="d-fond" alt="" aria-hidden="true" src="${esc(mini)}" loading="lazy" decoding="async">` : ""}<img class="d-media d-yt" alt="" aria-hidden="true" src="${esc(grand)}" ${mini && grand !== mini ? `data-repli="${esc(mini)}"` : ""} loading="lazy" decoding="async">${estYT(c) ? `<div class="d-tap" aria-hidden="true"></div>` : `<button class="d-lire" data-a="ouvrir" aria-label="Lire">${ico("play", 40, true)}</button>`}`; })()
       : estVid
       ? `<video class="d-media" playsinline loop muted preload="none" ${cover ? `poster="${esc(cover)}"` : ""} data-src="${esc(urlMedia(c.fichier_path))}"></video>`
       : `<img class="d-media image" alt="" aria-hidden="true" src="${esc(urlMedia(c.fichier_path))}" loading="lazy">`;
@@ -2355,8 +2379,9 @@ function vueFlux() {
       } else {
         dernier = maintenant;
         attente = setTimeout(() => {
-          if (!v) { if (c.embed_id) ouvrirPE(c); return; }
           const ps = el.querySelector(".d-pause");
+          if (!v && estYT(c)) { if (!el._yt) { lancerYT(el); return; } if (el._ytMuet && !el._ytPause) { el._ytMuet = false; etat.son = true; cmdYT(el, "unMute"); cmdYT(el, "setVolume", [100]); return; } el._ytPause = !el._ytPause; cmdYT(el, el._ytPause ? "pauseVideo" : "playVideo"); if (!el._ytPause && etat.son) cmdYT(el, "unMute"); ps.classList.toggle("on", el._ytPause); return; }
+          if (!v) { if (c.embed_id) ouvrirPE(c); return; }
           if (v.paused) { v.play().catch(() => {}); ps.classList.remove("on"); } else { v.pause(); ps.classList.add("on"); }
         }, 280);
       }
