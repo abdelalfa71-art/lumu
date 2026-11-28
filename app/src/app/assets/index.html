@@ -1704,6 +1704,10 @@ html .acc-pbox, html .pg-rep, html .ec-radio, html .ec .ec-sc-h span { border-co
 .rap-car::-webkit-scrollbar { display: none; }
 .rap-car .acc-rap { flex: 0 0 88%; scroll-snap-align: start; }
 .rap-car .acc-rap:only-child { flex-basis: 100%; }
+.ihx-vc { margin-top: 10px; }
+.ihx-fond { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 18px 14px; text-align: center; box-sizing: border-box; }
+.ihx-fond i { font-style: normal; font-size: 13px; font-weight: 800; letter-spacing: .5px; color: #CFE3DA; }
+.ihx-fond em { font-style: normal; font-weight: 800; font-size: 17px; line-height: 1.25; color: #F2C43D; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .rap-pts { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
 .rap-pts i { width: 7px; height: 7px; border-radius: 4px; background: #D8D0BC; transition: width .2s, background .2s; }
 .rap-pts i.on { width: 20px; background: #0F3D2E; }
@@ -7207,7 +7211,7 @@ async function vueAujourdhui() {
     const vids = recents(cat.videos).filter(x => x.img && x.att && x.att.length).slice(0, 10), auds = recents(cat.audios).filter(x => x.att && x.att.length).slice(0, 12);
     const nomLg = { fr: "français", ff: "pular", ha: "haoussa" }[lg];
     z.innerHTML = `${vids.length ? `<div class="ihx-t"><b class="acc-t">${esc(trad("Vidéos éducatives"))}</b><button type="button" class="ihx-tout" data-ty="videos">${esc(trad("Tout voir"))} ›</button></div>
-      <div class="ihx-car">${vids.map((x, k) => `<button type="button" class="ihx-v" data-v="${k}"><span class="ihx-img"><img src="${esc(x.img)}" alt="" loading="lazy"><span class="ihx-pl">▶</span></span><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + " · " + nomLg)}</small></button>`).join("")}</div>` : ""}
+      <div class="rap-car ihx-vc">${vids.map((x, k) => `<button type="button" class="acc-rap" data-v="${k}"><span class="acc-rap-img"><span class="ihx-fond" aria-hidden="true"><i>📖 IslamHouse</i><em dir="auto" data-notrad>${esc(x.t)}</em></span><img src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()"><span class="acc-rap-play">▶</span></span><span class="acc-rap-tx"><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + " · " + nomLg)}</small></span></button>`).join("")}</div>` : ""}
       ${auds.length ? `<div class="ihx-t"><b class="acc-t">${esc(trad("Cours audio"))}</b><button type="button" class="ihx-tout" data-ty="audios">${esc(trad("Tout voir"))} ›</button></div>
       <div class="ihx-car ihx-auds">${auds.map((x, k) => `<button type="button" class="ihx-a" data-a="${k}"><span class="ihx-a-ic">🎧</span><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + (x.att.length > 1 ? " · " + x.att.length + " " + trad("parties") : ""))}</small></button>`).join("")}</div>` : ""}
       ${vids.length || auds.length ? `<p class="ihx-src">${esc(trad("Contenus d'IslamHouse.com, diffusion gratuite."))}</p>` : ""}`;
@@ -7217,14 +7221,24 @@ async function vueAujourdhui() {
   })();
   /* Rappels : carrousel des plus récents, glisser de gauche à droite pour passer d'une vidéo à l'autre */
   try {
-    let { data } = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").in("category", ["Rappel", "Rappels"]).order("published_at", { ascending: false }).limit(10);
-    data = data || [];
-    if (data.length < 4) { try { const r2 = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").eq("type", "video").order("published_at", { ascending: false }).limit(10); const vus = new Set(data.map(x => x.id)); data = data.concat((r2.data || []).filter(x => !vus.has(x.id))).slice(0, 10); } catch (e) {} }
+    /* Plusieurs imams, les nouveautés d'abord, et une sélection qui change 10 fois par jour */
+    let { data: pool } = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").in("category", ["Rappel", "Rappels"]).order("published_at", { ascending: false }).limit(120);
+    pool = pool || [];
+    if (new Set(pool.map(c => c.channel_id || c.auteur)).size < 6) { try { const r2 = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").eq("type", "video").lte("duration_seconds", 1500).order("published_at", { ascending: false }).limit(150); const vus = new Set(pool.map(x => x.id)); pool = pool.concat((r2.data || []).filter(x => !vus.has(x.id))); } catch (e) {} }
+    const tranche = Math.floor(Date.now() / (864e5 / 10));
+    const hasard = n => { let x = Math.sin(n * 12.9898 + tranche * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const groupes = new Map();
+    pool.forEach(c => { const k = String(c.auteur || c.channel_id || "").toLowerCase().trim() || c.id; if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(c); });
+    const recent = c => Date.now() - Date.parse(c.published_at || 0) < 45 * 864e5;
+    const gl = [...groupes.values()].map((g, n) => ({ g, neuf: g.some(recent), r: hasard(n + 1) }));
+    gl.sort((a, b) => (b.neuf - a.neuf) || (a.r - b.r));
+    let data = [];
+    for (let tour = 0; data.length < 10 && tour < 3; tour++) for (const x of gl) { if (data.length >= 10) break; const nv = x.g.filter(recent), base = nv.length > tour ? nv : x.g; const c = base[(tranche + tour) % Math.min(base.length, 4)]; if (c && !data.includes(c)) data.push(c); }
     const zr = w.querySelector("#aj-rap"); if (!zr) return;
     if (!data.length) { zr.innerHTML = `<p style="opacity:.7;margin:0">Bientôt un nouveau rappel.</p>`; return; }
     const mini = c => { try { return (c.embed_source === "youtube" && /^[\w-]{11}$/.test(c.embed_id || "") && !c.cover_path) ? "https://i.ytimg.com/vi/" + c.embed_id + "/hqdefault.jpg" : (ytMini(c) || (c.cover_path ? urlMedia(c.cover_path) : "")); } catch (e) { return ""; } };
     zr.innerHTML = `<div class="rap-car" id="rap-car">${data.map((c, k) => { const img = mini(c), nom = (c.yt_channels && c.yt_channels.name) || APP_NOM;
-      return `<button type="button" class="acc-rap" data-k="${k}"><span class="acc-rap-img">${img ? `<img src="${esc(img)}" alt="" loading="${k ? "lazy" : "eager"}">` : ""}<span class="acc-rap-play">▶</span>${c.duration_seconds ? `<span class="acc-rap-d">${esc(fmtDuree(c.duration_seconds))}</span>` : ""}</span><span class="acc-rap-tx"><b dir="auto">${esc(c.title || "")}</b><small>${esc([c.auteur, nom].filter(Boolean).join(" · "))}</small></span></button>`; }).join("")}</div>
+      return `<button type="button" class="acc-rap" data-k="${k}"><span class="acc-rap-img">${img ? `<img src="${esc(img)}" alt="" loading="${k ? "lazy" : "eager"}" onerror="this.remove()">` : ""}<span class="acc-rap-play">▶</span>${c.duration_seconds ? `<span class="acc-rap-d">${esc(fmtDuree(c.duration_seconds))}</span>` : ""}</span><span class="acc-rap-tx"><b dir="auto">${esc(c.title || "")}</b><small>${esc([c.auteur, nom].filter(Boolean).join(" · "))}</small></span></button>`; }).join("")}</div>
       ${data.length > 1 ? `<div class="rap-pts" aria-hidden="true">${data.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</div>` : ""}`;
     const car = zr.querySelector("#rap-car"), pts = zr.querySelectorAll(".rap-pts i");
     car.querySelectorAll("[data-k]").forEach(b => b.onclick = () => lireDirect(data[+b.dataset.k]));
