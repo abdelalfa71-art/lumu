@@ -528,6 +528,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         /* Android 15+ : l'écran va jusqu'aux bords ; on garde la page sous la barre d'état, au-dessus de la barre de navigation et du clavier */
+        findViewById<android.view.View>(android.R.id.content).setBackgroundColor(android.graphics.Color.parseColor("#0F8A5F")) // même vert que les anciennes barres du téléphone
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { v, insets ->
             val t = androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout()
             val b = insets.getInsets(t)
