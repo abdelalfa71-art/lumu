@@ -1779,6 +1779,15 @@ html.nuit .ds-fen #ds-pan, :root[data-theme="dark"] .ds-fen #ds-pan { background
 .diapo.yt-joue .d-ytf { opacity: 1; }
 .d-tap { position: absolute; inset: 0; z-index: 2; }
 .diapo .d-pause { z-index: 3; }
+/* Voir : temps et barre pour avancer dans la vidéo */
+.d-seek { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 4; display: flex; align-items: center; gap: 8px; color: #FFFFFF; font-size: 12px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.7); font-variant-numeric: tabular-nums; }
+.d-rg { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: linear-gradient(to right, #F2C43D var(--p, 0%), rgba(255,255,255,.35) var(--p, 0%)); outline: none; margin: 0; }
+.d-rg::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #F2C43D; border: 2px solid #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.d-rg::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #F2C43D; border: 2px solid #FFFFFF; }
+.flux .diapo:has(.d-seek) .d-prog { display: none; }
+.flux .diapo:has(.d-seek) .d-bas { bottom: 34px; }
+.flux .diapo:has(.d-seek) .d-actions { bottom: 46px; }
+.flux.fx-calme .d-seek { opacity: .55; }
 </style>
 </head>
 <body>
@@ -2250,6 +2259,7 @@ function vueFlux() {
     else if (actif === en.target && en.intersectionRatio < 0.3) { desactiver(en.target); actif = null; }
   }), { root: defil, threshold: [0, 0.3, 0.7, 1] });
   const obsSuite = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { obsSuite.unobserve(en.target); charger(); } }), { root: defil, rootMargin: "100% 0px" });
+  { const tic = setInterval(() => { if (!wrap.isConnected) { clearInterval(tic); return; } if (actif && actif._majTemps) actif._majTemps(); }, 500); }
 
   function majSons() {
     defil.querySelectorAll('[data-a="son"]').forEach(b => { b.innerHTML = `${ico(etat.son ? "sound" : "mute", 30)}<span></span>`; });
@@ -2289,6 +2299,7 @@ function vueFlux() {
   function compterVue(el) {
     const c = el._c; if (!c || !wrap.isConnected) return;
     try { SERIE.marquer(); } catch (e) {}
+    try { GOUT.noter(c); } catch (e) {}
     try { const cle = "vu_" + c.id; if (!sessionStorage.getItem(cle)) { sessionStorage.setItem(cle, "1"); sb.rpc(c.externe ? "yt_vue_externe" : "yt_vue", { p_id: c.id }).then(() => {}, () => {}); if (c.externe) IH_VUES[c.id] = (IH_VUES[c.id] || 0) + 1; } } catch (e) {}
     if (etat.parentId) sb.from("yt_historique").upsert({ user_id: etat.parentId, contenu_id: c.id, vu_le: new Date().toISOString() }).then(() => {}, () => {});
     const v = el.querySelector("video");
@@ -2318,7 +2329,7 @@ function vueFlux() {
         <button class="d-act" data-a="info" aria-label="Infos">${ico("info", 30)}<span>${esc(trad("Infos"))}</span></button>
         ${estVid && !c.externe ? `<button class="d-act" data-a="dl" aria-label="Télécharger">${ico("telecharger", 30)}<span>${HORS.ids.has(c.id) ? "✓ Hors-ligne" : "Télécharger"}</span></button>` : ""}
         ${estVid ? `<button class="d-act" data-a="son" aria-label="Son">${ico(etat.son ? "sound" : "mute", 30)}<span></span></button>` : ""}
-      </div><div class="d-prog"><i></i></div>`;
+      </div><div class="d-prog"><i></i></div>${estVid || estYT(c) ? `<div class="d-seek"><span class="d-tc">0:00</span><input type="range" class="d-rg" min="0" max="1000" value="0" aria-label="Avancer"><span class="d-td">${c.duration_seconds ? peT(c.duration_seconds) : "--:--"}</span></div>` : ""}`;
     const b = a => el.querySelector(`[data-a="${a}"]`);
     const v = el.querySelector("video");
     const majLike = () => { const k = b("like"); k.classList.toggle("on", mesLikes.has(c.id)); k.querySelector("span").textContent = fmtNb(c.likes_count); };
@@ -2386,6 +2397,15 @@ function vueFlux() {
         }, 280);
       }
     });
+    { const rg = el.querySelector(".d-rg");
+      if (rg) {
+        const tps = () => { if (v) return { t: v.currentTime || 0, d: v.duration || c.duration_seconds || 0 }; const p = el._ytp; try { return { t: p.getCurrentTime() || 0, d: p.getDuration() || c.duration_seconds || 0 }; } catch (e) { return { t: 0, d: c.duration_seconds || 0 }; } };
+        el._majTemps = () => { if (el._glisse) return; const x = tps(); if (!x.d) return; rg.value = Math.round(x.t / x.d * 1000); el.querySelector(".d-tc").textContent = peT(x.t); el.querySelector(".d-td").textContent = peT(x.d); rg.style.setProperty("--p", (x.t / x.d * 100) + "%"); };
+        ["pointerdown", "touchstart", "click"].forEach(t => rg.addEventListener(t, ev => ev.stopPropagation(), { passive: true }));
+        rg.addEventListener("input", () => { el._glisse = true; const x = tps(); if (x.d) { el.querySelector(".d-tc").textContent = peT(rg.value / 1000 * x.d); rg.style.setProperty("--p", (rg.value / 10) + "%"); } });
+        rg.addEventListener("change", () => { const x = tps(); const t = rg.value / 1000 * (x.d || 0); if (v) v.currentTime = t; else cmdYT(el, "seekTo", [t, true]); el._glisse = false; });
+      }
+    }
     obsProche.observe(el); obsActif.observe(el);
     return el;
   }
@@ -2414,16 +2434,24 @@ function vueFlux() {
         if (!IH.d[SRC]) await IH.charger(SRC);
         if (Date.now() - IH_VUES_T > 5 * 60e3) await chargerVuesIH();
         if (!wrap.isConnected || g !== generation) return;
-        const tous = videosIH(SRC) || []; if (!total) melanger(tous); vueFlux._ih = total ? (vueFlux._ih || tous) : tous;
+        if (!total) {
+          let tous = videosIH(SRC) || [];
+          if (SRC === "fr") { try { const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").eq("type", "video").eq("langue_contenu", "fr").limit(500); tous = tous.concat(r.data || []); } catch (e) {} }
+          vueFlux._ih = GOUT.disperser(tous);
+        }
         data = vueFlux._ih.slice(total, total + 6);
-      } else data = await lotFil(reelsSeuls ? (etat.route === "videos" ? "videos" : "reels") : mode, total, 6);
+      } else if (etat.route === "videos") {
+        /* Foulfouldé : seulement les vidéos en foulfouldé (ou sans langue indiquée), dans un ordre varié */
+        if (!total) { const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").eq("type", "video").or("langue_contenu.is.null,langue_contenu.eq.ff").limit(800); if (r.error) throw r.error; vueFlux._lu = GOUT.disperser(r.data || []); }
+        data = (vueFlux._lu || []).slice(total, total + 6);
+      } else data = await lotFil(reelsSeuls ? "reels" : mode, total, 6);
       if (!wrap.isConnected || g !== generation) return;
       const ids = data.filter(c => !c.externe).map(c => c.id);
       const [l, f] = ids.length ? await Promise.all([mesLikesDe(ids), mesFavorisDe(ids)]) : [[], []];
       if (!wrap.isConnected || g !== generation) return;
       l.forEach(x => mesLikes.add(x)); f.forEach(x => mesFavs.add(x));
       const sk = defil.querySelector(".sk-diapo"); if (sk) sk.remove();
-      melanger(data).forEach(c => defil.appendChild(diapo(c)));
+      (etat.route === "videos" ? data : melanger(data)).forEach(c => defil.appendChild(diapo(c)));
       deja.push(...data);
       total += data.length;
       if (data.length < 6) fini = true;
@@ -5083,6 +5111,25 @@ class NatifAudio extends EventTarget {
   }
   _erreur() { this._lance = false; this.paused = true; this.dispatchEvent(new Event("error")); }
 }
+/* Goûts : combien de fois on a écouté ou regardé chaque imam (pour l'ordre des vidéos) */
+const GOUT = {
+  cle(c) { return String((c && (c.auteur || (c.yt_channels && c.yt_channels.name))) || "").toLowerCase().split(/[,·]/)[0].trim(); },
+  noter(c) { const k = this.cle(c); if (!k) return; const g = chargerLocal("gout_auteurs", {}); g[k] = (g[k] || 0) + 1; sauverLocal("gout_auteurs", g); },
+  /* Disperse : jamais deux vidéos du même imam à la suite, sauf l'imam que la personne écoute le plus ; les nouveautés remontent */
+  disperser(l) {
+    const g = chargerLocal("gout_auteurs", {}), tops = Object.entries(g).filter(x => x[1] >= 5).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+    const now = Date.now(), score = c => Math.random() + (now - Date.parse(c.published_at || 0) < 30 * 864e5 ? .6 : 0) + (tops.includes(this.cle(c)) ? .3 : 0);
+    const reste = l.map(c => [c, score(c)]).sort((a, b) => b[1] - a[1]).map(x => x[0]), out = [];
+    let der = null, suite = 0;
+    while (reste.length) {
+      let i = reste.findIndex(c => this.cle(c) !== der);
+      if (i > 0 && tops.includes(der) && suite < 2) i = 0;
+      if (i < 0) i = 0;
+      const c = reste.splice(i, 1)[0], k = this.cle(c); suite = k === der ? suite + 1 : 1; der = k; out.push(c);
+    }
+    return out;
+  }
+};
 const AUD = {
   a: null, c: null, mini: null, ui: null, suiv: null, prec: null, acc: 0, dernier: null, sauve: 0, vit: 1,
   init() {
@@ -5148,6 +5195,7 @@ const AUD = {
     if (this.acc >= 5 && this.c && !this.c.radio && !this.c.externe) { const sec = Math.round(this.acc); this.acc = 0; sb.rpc("yt_temps_vu", { p_id: this.c.id, p_sec: sec }).then(() => {}, () => {}); }
   },
   jouer(c, suiv, prec) {
+    try { GOUT.noter(c); } catch (e) {}
     this.init();
     if (c && c.externe && /^(ih-\d+-\d+|qc-[a-z0-9-]+-\d+)$/.test(c.id)) { try { const k = "vu_" + c.id; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); sb.rpc("yt_vue_externe", { p_id: c.id }).then(() => {}, () => {}); IH_VUES[c.id] = (IH_VUES[c.id] || 0) + 1; c.views_count = IH_VUES[c.id]; } } catch (e) {} }
     this.suiv = suiv || null; this.prec = prec || null;
