@@ -1704,6 +1704,9 @@ html .acc-pbox, html .pg-rep, html .ec-radio, html .ec .ec-sc-h span { border-co
 .rap-car::-webkit-scrollbar { display: none; }
 .rap-car .acc-rap { flex: 0 0 88%; scroll-snap-align: start; }
 .rap-car .acc-rap:only-child { flex-basis: 100%; }
+/* Accueil : affiche seule, le titre n'apparaît que dans le lecteur */
+.rap-car .acc-rap-tx { display: none; }
+.rap-car .acc-rap { border: 0; }
 .ihx-vc { margin-top: 10px; }
 .ihx-fond { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 18px 14px; text-align: center; box-sizing: border-box; }
 .ihx-fond i { font-style: normal; font-size: 13px; font-weight: 800; letter-spacing: .5px; color: #CFE3DA; }
@@ -7220,7 +7223,7 @@ async function vueAujourdhui() {
     const vids0 = recents(cat.videos).filter(x => x.img && x.att && x.att.length), vids = (vids0.some(x => /-v\.jpg$/.test(x.img)) ? vids0.filter(x => /-v\.jpg$/.test(x.img)) : vids0).slice(0, 10), auds = recents(cat.audios).filter(x => x.att && x.att.length).slice(0, 12);
     const nomLg = { fr: "français", ff: "pular", ha: "haoussa" }[lg];
     z.innerHTML = `${vids.length ? `<div class="ihx-t"><b class="acc-t">${esc(trad("Vidéos éducatives"))}</b><button type="button" class="ihx-tout" data-ty="videos">${esc(trad("Tout voir"))} ›</button></div>
-      <div class="rap-car ihx-vc">${vids.map((x, k) => `<button type="button" class="acc-rap" data-v="${k}"><span class="acc-rap-img"><img src="${esc(x.img)}" alt="" loading="lazy" onerror="var c=this.closest('.acc-rap');if(c)c.remove()"><span class="acc-rap-play">▶</span></span><span class="acc-rap-tx"><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + " · " + nomLg)}</small></span></button>`).join("")}</div>` : ""}
+      <div class="rap-car ihx-vc">${vids.map((x, k) => `<button type="button" class="acc-rap" data-v="${k}" aria-label="${esc(x.t)}"><span class="acc-rap-img"><img src="${esc(x.img)}" alt="" loading="lazy" onerror="var c=this.closest('.acc-rap');if(c)c.remove()"><span class="acc-rap-play">▶</span></span><span class="acc-rap-tx"><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + " · " + nomLg)}</small></span></button>`).join("")}</div>` : ""}
       ${auds.length ? `<div class="ihx-t"><b class="acc-t">${esc(trad("Cours audio"))}</b><button type="button" class="ihx-tout" data-ty="audios">${esc(trad("Tout voir"))} ›</button></div>
       <div class="ihx-car ihx-auds">${auds.map((x, k) => `<button type="button" class="ihx-a" data-a="${k}"><span class="ihx-a-ic">🎧</span><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + (x.att.length > 1 ? " · " + x.att.length + " " + trad("parties") : ""))}</small></button>`).join("")}</div>` : ""}
       ${vids.length || auds.length ? `<p class="ihx-src">${esc(trad("Contenus d'IslamHouse.com, diffusion gratuite."))}</p>` : ""}`;
@@ -7247,7 +7250,7 @@ async function vueAujourdhui() {
     if (!data.length) { zr.innerHTML = `<p style="opacity:.7;margin:0">Bientôt un nouveau rappel.</p>`; return; }
     const mini = c => { try { return (c.embed_source === "youtube" && /^[\w-]{11}$/.test(c.embed_id || "") && !c.cover_path) ? "https://i.ytimg.com/vi/" + c.embed_id + "/hqdefault.jpg" : (ytMini(c) || (c.cover_path ? urlMedia(c.cover_path) : "")); } catch (e) { return ""; } };
     zr.innerHTML = `<div class="rap-car" id="rap-car">${data.map((c, k) => { const img = mini(c), nom = (c.yt_channels && c.yt_channels.name) || APP_NOM;
-      return `<button type="button" class="acc-rap" data-k="${k}"><span class="acc-rap-img">${img ? `<img src="${esc(img)}" alt="" loading="${k ? "lazy" : "eager"}" onerror="this.remove()">` : ""}<span class="acc-rap-play">▶</span>${c.duration_seconds ? `<span class="acc-rap-d">${esc(fmtDuree(c.duration_seconds))}</span>` : ""}</span><span class="acc-rap-tx"><b dir="auto">${esc(c.title || "")}</b><small>${esc([c.auteur, nom].filter(Boolean).join(" · "))}</small></span></button>`; }).join("")}</div>
+      return `<button type="button" class="acc-rap" data-k="${k}" aria-label="${esc(c.title || "")}"><span class="acc-rap-img">${img ? `<img src="${esc(img)}" alt="" loading="${k ? "lazy" : "eager"}" onerror="this.remove()">` : ""}<span class="acc-rap-play">▶</span>${c.duration_seconds ? `<span class="acc-rap-d">${esc(fmtDuree(c.duration_seconds))}</span>` : ""}</span><span class="acc-rap-tx"><b dir="auto">${esc(c.title || "")}</b><small>${esc([c.auteur, nom].filter(Boolean).join(" · "))}</small></span></button>`; }).join("")}</div>
       ${data.length > 1 ? `<div class="rap-pts" aria-hidden="true">${data.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</div>` : ""}`;
     const car = zr.querySelector("#rap-car"), pts = zr.querySelectorAll(".rap-pts i");
     car.querySelectorAll("[data-k]").forEach(b => b.onclick = () => lireDirect(data[+b.dataset.k]));
