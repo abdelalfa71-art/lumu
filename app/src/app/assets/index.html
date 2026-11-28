@@ -7217,7 +7217,7 @@ async function vueAujourdhui() {
     let cat; try { cat = await IH.charger(lg); } catch (e) { return; }
     if (!z.isConnected || !cat) return;
     const recents = a => (a || []).slice().sort((x, y) => (y.date || 0) - (x.date || 0));
-    const vids = recents(cat.videos).filter(x => x.img && x.att && x.att.length).slice(0, 10), auds = recents(cat.audios).filter(x => x.att && x.att.length).slice(0, 12);
+    const vids0 = recents(cat.videos).filter(x => x.img && x.att && x.att.length), vids = (vids0.some(x => /-v\.jpg$/.test(x.img)) ? vids0.filter(x => /-v\.jpg$/.test(x.img)) : vids0).slice(0, 10), auds = recents(cat.audios).filter(x => x.att && x.att.length).slice(0, 12);
     const nomLg = { fr: "français", ff: "pular", ha: "haoussa" }[lg];
     z.innerHTML = `${vids.length ? `<div class="ihx-t"><b class="acc-t">${esc(trad("Vidéos éducatives"))}</b><button type="button" class="ihx-tout" data-ty="videos">${esc(trad("Tout voir"))} ›</button></div>
       <div class="rap-car ihx-vc">${vids.map((x, k) => `<button type="button" class="acc-rap" data-v="${k}"><span class="acc-rap-img"><img src="${esc(x.img)}" alt="" loading="lazy" onerror="var c=this.closest('.acc-rap');if(c)c.remove()"><span class="acc-rap-play">▶</span></span><span class="acc-rap-tx"><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + " · " + nomLg)}</small></span></button>`).join("")}</div>` : ""}
@@ -8071,7 +8071,7 @@ async function vueHadith() {
 const IH = { _c: {}, d: {}, p: {}, charger(lg) { if (this._c[lg]) return this._c[lg];
     /* Podcasts publics de la même langue (ex. Cheikh Ja'afar en haoussa), chargés à côté */
     const pp = fetch("https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/podcasts/" + lg + ".json?t=" + Math.floor(Date.now() / 864e5)).then(r => r.ok ? r.json() : null).then(j => { if (j) { this.p[lg] = j; try { sauverLocal("pc_" + lg, j); } catch (e) {} } }).catch(() => { this.p[lg] = chargerLocal("pc_" + lg, null); });
-    return (this._c[lg] = pp.then(() => fetch("https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/islamhouse/" + lg + ".json?t=" + Math.floor(Date.now() / 864e5)).then(r => r.json())).then(j => { try { sauverLocal("ih_" + lg, j); } catch (e) {} return (this.d[lg] = j); }).catch(() => { delete this._c[lg]; const j = chargerLocal("ih_" + lg, null); if (j) return (this.d[lg] = j); throw new Error("x"); })); },
+    return (this._c[lg] = pp.then(() => fetch("https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/islamhouse/" + lg + ".json?t=" + Math.floor(Date.now() / 36e5)).then(r => r.json())).then(j => { try { sauverLocal("ih_" + lg, j); } catch (e) {} return (this.d[lg] = j); }).catch(() => { delete this._c[lg]; const j = chargerLocal("ih_" + lg, null); if (j) return (this.d[lg] = j); throw new Error("x"); })); },
   /* Audios IslamHouse présentés comme ceux de Lumu (une ligne par partie), vues comptées dans Lumu */
   contenus(lg) {
     const cat = this.d[lg]; if (!cat) return null;

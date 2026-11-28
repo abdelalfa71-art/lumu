@@ -28,20 +28,18 @@ for (const lg of LANGUES) {
   const aMesurer = []; cat.audios.forEach(x => x.att.forEach(a => { if (connu.has(a[1])) a[3] = connu.get(a[1]); else aMesurer.push(a); }));
   await enParallele(aMesurer, 8, async a => { a[3] = await duree(a[1]); });
   console.log(lg, "durées mesurées :", aMesurer.length);
-  /* Affiche des vidéos : celle d'IslamHouse si elle existe vraiment, sinon une image tirée de la vidéo elle-même */
+  /* Affiche des vidéos : une image tirée de la vidéo elle-même (vers 20 % de la durée, après le générique) ; gardée d'une semaine sur l'autre */
   fs.mkdirSync("maj/islamhouse/vignettes", { recursive: true });
   let tirees = 0;
   await enParallele(cat.videos, 8, async x => {
-    const f = `maj/islamhouse/vignettes/${x.id}.jpg`, brut = `https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/${f}`;
-    if (fs.existsSync(f)) { x.img = brut; return; }
-    let ok = false;
-    if (x.img && !/ih_books/.test(x.img)) { try { const r = await fetch(x.img, { method: "HEAD", signal: AbortSignal.timeout(20000) }); ok = r.ok && /image/.test(r.headers.get("content-type") || ""); } catch (e) {} }
-    if (ok || tirees >= 250) return;
-    const mp4 = x.att[0][1];
-    for (const t of ["25", "4"]) {
-      const fait = await new Promise(o => execFile("ffmpeg", ["-y", "-v", "error", "-ss", t, "-i", mp4, "-frames:v", "1", "-vf", "scale=640:-2", "-q:v", "6", f], { timeout: 120000 }, e => o(!e && fs.existsSync(f) && fs.statSync(f).size > 3000)));
-      if (fait) { x.img = brut; tirees++; return; }
+    const f = `maj/islamhouse/vignettes/${x.id}.jpg`, g = `maj/islamhouse/vignettes/${x.id}-v.jpg`, brut = id => `https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/${id}`;
+    if (fs.existsSync(g)) { x.img = brut(g); return; }
+    const mp4 = x.att[0][1], d = await duree(mp4);
+    for (const t of [d > 60 ? Math.round(d * 0.2) : 0, 25, 6].filter(Boolean)) {
+      const fait = await new Promise(o => execFile("ffmpeg", ["-y", "-v", "error", "-ss", String(t), "-i", mp4, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "7", g], { timeout: 120000 }, e => o(!e && fs.existsSync(g) && fs.statSync(g).size > 3000)));
+      if (fait) { x.img = brut(g); tirees++; if (fs.existsSync(f)) fs.unlinkSync(f); return; }
     }
+    if (fs.existsSync(f)) x.img = brut(f);
   });
   console.log(lg, "affiches tirées des vidéos :", tirees);
   fs.writeFileSync(`maj/islamhouse/${lg}.json`, JSON.stringify(cat));
