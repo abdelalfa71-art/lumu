@@ -73,6 +73,21 @@ const PODCASTS = [
   { slug: "ha-pantami-hisn", langue: "ha", ordre: "date", auteur: "Isa Ali Ibrahim Pantami", source: "Podcast « Hisnul Muslim »", rss: "https://anchor.fm/s/f148c258/podcast/rss" },
   { slug: "ha-pantami-silat", langue: "ha", ordre: "date", auteur: "Isa Ali Ibrahim Pantami", source: "Podcast « Silatul Arham »", rss: "https://anchor.fm/s/10099a72c/podcast/rss" },
   { slug: "ha-pantami-birr", langue: "ha", ordre: "date", auteur: "Isa Ali Ibrahim Pantami", source: "Podcast « Birrul Walidain »", rss: "https://anchor.fm/s/fd31bd68/podcast/rss" },
+  /* Foulfouldé / pular */
+  { slug: "ff-tafsir-noubouwah", langue: "ff", ordre: "date", auteur: "Manhadj An-Noubouwah", source: "Podcast « Tafsîr Al-Qur'an en langue peule »", rss: "https://www.spreaker.com/show/4199397/episodes/feed" },
+  { slug: "ff-ia-hidayah", langue: "ff", archive: "aa_185_201611", auteur: "Coran avec traduction en peul", source: "archive.org « Quran Hidayah Fulani Arabic »" },
+  { slug: "ff-ia-darsou-ba", langue: "ff", archive: "DarsouThiernoOusmaneBa", auteur: "Thierno Ousmane Ba", source: "archive.org « Darsou »" },
+  /* Français : nouveaux podcasts */
+  { slug: "fr-croyance", langue: "fr", ordre: "date", auteur: "L'islam simplement", source: "Podcast « La croyance musulmane »", rss: "https://anchor.fm/s/102aeb3b8/podcast/rss" },
+  { slug: "fr-priere", langue: "fr", ordre: "date", auteur: "L'islam simplement", source: "Podcast « Comment bien faire la prière »", rss: "https://anchor.fm/s/1103264f8/podcast/rss" },
+  { slug: "fr-minute", langue: "fr", ordre: "date", auteur: "Minute Islam", source: "Podcast « Minute Islam »", rss: "https://anchor.fm/s/6df92514/podcast/rss" },
+  { slug: "fr-kunuz", langue: "fr", ordre: "date", auteur: "Kunuz Adin", source: "Podcast « Les Trésors de l'Islam »", rss: "https://feeds.podcastics.com/podcastics/podcasts/rss/6887_cd9ab1f67e41a10062a0b84c51bfff4f.rss" },
+  { slug: "fr-vivre-coran", langue: "fr", ordre: "date", auteur: "Pr. Abdel Karim", source: "Podcast « Vivre le Coran »", rss: "https://feed.pod.co/vivre-le-coran" },
+  { slug: "fr-coran-af", langue: "fr", ordre: "num", auteur: "Salmi Younes", source: "Podcast « Coran arabe-français (récitation et traduction) »", rss: "https://anchor.fm/s/ce47dc1c/podcast/rss" },
+  { slug: "fr-khotba", langue: "fr", ordre: "date", auteur: "Salmi Younes", source: "Podcast « Cours et Khotba »", rss: "https://anchor.fm/s/f0f80d68/podcast/rss" },
+  { slug: "fr-nader", langue: "fr", ordre: "date", auteur: "Nader Abou Anas", source: "Podcast de Nader Abou Anas", rss: "https://feed.ausha.co/XENOriJjAw43" },
+  /* Haoussa */
+  { slug: "ha-arewa", langue: "ha", ordre: "date", auteur: "Arewa World", source: "Podcast « Waazi & Quran »", rss: "https://anchor.fm/s/1cdc1e98/podcast/rss" },
   { slug: "fr-sira", langue: "fr", ordre: "date", auteur: "Islamkheir", source: "Podcast « Récits de la Vie du Prophète ﷺ »", rss: "https://anchor.fm/s/10d1ec6e4/podcast/rss" }];
 /* Identifiant stable tiré de l'adresse du fichier (pour les podcasts sans numérotation fiable) */
 const hacher = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
