@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lumu – Vidéos, audios et livres islamiques</title>
@@ -1819,6 +1819,10 @@ html.nuit .ds-fen #ds-pan, :root[data-theme="dark"] .ds-fen #ds-pan { background
 .ihx-a-b { display: flex; align-items: center; gap: 10px; }
 .ihx-auds .ihx-a small { flex: 1; padding: 0; color: #CFE3DA; font-size: 12.5px; }
 .ihx-a-pl { width: 38px; height: 38px; flex: none; border-radius: 50%; background: #F2C43D; color: #123C2B; display: grid; place-items: center; font-size: 14px; padding-left: 3px; box-sizing: border-box; }
+/* Accueil : salutation en grand, calligraphie dorée */
+html .acc-ciel-s [lang="ar"] { font-family: 'Aref Ruqaa', 'Amiri Quran', 'Amiri', serif !important; font-size: 38px !important; font-weight: 700; line-height: 1.35; padding: 2px 4px 4px;
+  background: linear-gradient(180deg, #FFF1B8 0%, #F2C43D 45%, #D99A1E 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+html .acc-ciel-pn { font-size: 14px !important; font-weight: 700; color: #FFFFFF !important; letter-spacing: .02em; }
 </style>
 </head>
 <body>
@@ -7293,7 +7297,7 @@ async function vueAujourdhui() {
   const nbFait = HABITUDES.filter(([k]) => faites[k]).length;
   const w = ecran("", null, `
     <div class="acc-ciel">
-      <div class="acc-ciel-h"><img src="icon-192.png" alt="Lumu" width="34" height="34" style="border-radius:10px;flex:none"><p class="acc-ciel-s"><span lang="ar" dir="rtl" data-notrad translate="no">السَّلَامُ عَلَيْكُمْ</span><span class="acc-ciel-pn">${prenom ? esc(prenom) + " · " : ""}${esc(hj || "")}</span></p><button type="button" class="acc-ciel-r" data-r="recherche" aria-label="Rechercher">${ico("search", 20)}</button></div>
+      <div class="acc-ciel-h"><img src="icon-192.png" alt="Lumu" width="34" height="34" style="border-radius:10px;flex:none"><p class="acc-ciel-s"><span lang="ar" dir="rtl" data-notrad translate="no">السَّلَامُ عَلَيْكُمْ</span>${prenom ? `<span class="acc-ciel-pn">${esc(prenom)}</span>` : ""}</p><button type="button" class="acc-ciel-r" data-r="recherche" aria-label="Rechercher">${ico("search", 20)}</button></div>
       <button type="button" id="aj-pr" class="acc-ciel-p"><span class="acc-pbox"><span class="acc-anneau" id="aj-ring"><span id="aj-pic">🕌</span></span><span class="acc-ptx"><span class="acc-ciel-lb">Prochaine prière</span><span id="aj-prn" class="acc-ciel-n">—</span><span id="aj-prr" class="acc-ciel-t">Ajoutez votre ville</span></span></span><span id="aj-prl" class="acc-ciel-l"></span></button>
     </div>
     <div class="acc-rc" id="aj-rc">${[["coran", "Coran", "open-book"], ["qibla", "Qibla", "compass"], ["douas", "Invocations", "palms-up-together"], ["direct", "Direct", "kaaba"]].map(([r, t, ic]) => `<button type="button" data-r="${r}"><span>${ic3d(ic, 34)}</span>${t}</button>`).join("")}</div>
