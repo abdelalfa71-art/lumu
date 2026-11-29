@@ -19,8 +19,9 @@ jobs:
           node-version: 22
       - run: npm install --no-save playwright@1.47.2 && npx playwright install --with-deps chromium
       - run: node sonde-direct/directs.mjs
+      - run: node sonde-direct/hls.mjs || true
       - name: Enregistrer
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add maj/directs.json maj/radios.json
+          git add maj/directs.json maj/radios.json maj/directs-hls.json
           git commit -m "Directs : identifiants à jour [skip ci]" && git pull --rebase -q && git push -q || true

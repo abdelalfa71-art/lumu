@@ -5558,7 +5558,25 @@ const DIRECTS_SAINTS = [
   { k: "huda", nom: "Huda TV", ar: "Huda TV (anglais)", ic: "🌍", ch: "UCIVSdtXb4pR57BDqKKNqsTg", id: "y6juRwuKLB8" }];
 /* État du direct, vérifié par le dépôt (maj/directs.json). Le lecteur, lui, ouvre toujours le direct EN COURS de la chaîne
    (adresse « live_stream?channel= ») : un ancien identifiant rejouerait une diffusion terminée depuis son début. */
-let DIRECTS_INFO = null;
+let DIRECTS_INFO = null, DIRECTS_HLS = null;
+/* Directs sans YouTube : flux HLS publics vérifiés par le dépôt (maj/directs-hls.json) */
+function infoHLS() {
+  if (DIRECTS_HLS) return DIRECTS_HLS;
+  return (DIRECTS_HLS = Promise.race([
+    fetch("https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/directs-hls.json?t=" + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null),
+    new Promise(ok => setTimeout(() => ok(null), 4000))]).then(j => { if (!j) DIRECTS_HLS = null; return (j && j.chaines) || {}; }));
+}
+let hlsPromesse = null;
+function chargerHlsJs() {
+  if (window.Hls) return Promise.resolve();
+  return hlsPromesse || (hlsPromesse = new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"; sc.onload = ok; sc.onerror = () => { hlsPromesse = null; ko(); }; document.head.appendChild(sc); }));
+}
+async function brancherHLS(v, url) {
+  if (v.canPlayType("application/vnd.apple.mpegurl")) { v.src = url; v.play().catch(() => {}); return; }
+  await chargerHlsJs(); if (!v.isConnected) return;
+  if (window.Hls && Hls.isSupported()) { const h = new Hls({ lowLatencyMode: true, capLevelToPlayerSize: true }); h.loadSource(url); h.attachMedia(v); v._hls = h; h.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {})); }
+  else v.src = url;
+}
 function infoDirects() {
   if (DIRECTS_INFO) return DIRECTS_INFO;
   return (DIRECTS_INFO = Promise.race([
@@ -5580,12 +5598,13 @@ const DS_HIST = { actif: false, ignorer: false };
 /* Retire l'étape d'historique ajoutée à l'ouverture du direct (fermeture par ✕ ou passage en petite fenêtre) */
 function dsConsommerHist() { if (DS_HIST.actif) { DS_HIST.actif = false; DS_HIST.ignorer = true; try { history.back(); } catch (e) { DS_HIST.ignorer = false; } } }
 const DS_REG = {};
-function fermerDirectSaint(depuisRetour) { const o = document.getElementById("direct-saint"); if (!o) return; try { if (window.LumuNative && LumuNative.luminosite) LumuNative.luminosite(-1); } catch (e) {} if (!depuisRetour) dsConsommerHist(); o.remove(); if (!o.dataset.mini) pleinEcranDirect(false); window.removeEventListener("resize", tournerDirect); }
+function stopHLS(o) { if (!o) return; o.querySelectorAll("#ds-hls").forEach(v => { try { v._hls && v._hls.destroy(); v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} }); }
+function fermerDirectSaint(depuisRetour) { const o = document.getElementById("direct-saint"); if (!o) return; stopHLS(o); try { if (window.LumuNative && LumuNative.luminosite) LumuNative.luminosite(-1); } catch (e) {} if (!depuisRetour) dsConsommerHist(); o.remove(); if (!o.dataset.mini) pleinEcranDirect(false); window.removeEventListener("resize", tournerDirect); }
 /* Pendant le direct, aucun autre son : toute vidéo/audio qui démarre est mise en pause ;
    en petite fenêtre, lancer un autre audio ferme le direct. */
 document.addEventListener("play", e => {
   const o = document.getElementById("direct-saint"), m = e.target;
-  if (!o || !m || !/^(VIDEO|AUDIO)$/.test(m.tagName)) return;
+  if (!o || !m || !/^(VIDEO|AUDIO)$/.test(m.tagName) || o.contains(m)) return;
   if (o.dataset.mini) { fermerDirectSaint(); return; }
   try { m.pause(); } catch (x) {}
 }, true);
@@ -5648,13 +5667,17 @@ async function ouvrirDirectSaint(i) {
     window.addEventListener("resize", tournerDirect);
   }
   tournerDirect();
-  const d = DIRECTS_SAINTS[i]; o.dataset.k = i;
+  const d = DIRECTS_SAINTS[i]; o.dataset.k = i; stopHLS(o);
   o.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center"><div class="spin"></div></div>`;
-  const info = (await infoDirects())[d.k] || {};
+  const [info0, hlsI] = await Promise.all([infoDirects(), infoHLS()]); const info = info0[d.k] || {}, hls = hlsI[d.k] && hlsI[d.k].url;
   if (!o.isConnected) return;
-  const vid = info.id || d.id, enDirect = info.direct !== false && !!vid;
+  const vid = info.id || d.id, enDirect = !!hls || (info.direct !== false && !!vid);
+  /* Seulement les chaînes qui ont un direct sans YouTube (si la liste a pu être lue) */
+  const avecHls = Object.keys(hlsI).length > 0, ok = k => !avecHls || !!(hlsI[DIRECTS_SAINTS[k].k] && hlsI[DIRECTS_SAINTS[k].k].url);
+  if (!ok(i)) { const j = DIRECTS_SAINTS.findIndex((x, k) => ok(k)); if (j >= 0 && j !== i) { ouvrirDirectSaint(j); return; } }
+  const dispo = DIRECTS_SAINTS.map((x, k) => k).filter(ok);
   const bouton = (x, k) => `<button data-k="${k}" data-fav="${TV_FAV.a(k) ? 1 : ""}" style="flex:none;white-space:nowrap;padding:9px 16px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:${k === i ? "#F2C43D" : "rgba(0,0,0,.45)"};color:${k === i ? "#0E1A33" : "#fff"};font:inherit;font-weight:700;font-size:14px">${x.ic} ${esc(x.nom)}</button>`;
-  o.innerHTML = `${enDirect ? `<iframe src="https://www.youtube.com/embed/${esc(vid)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=0&controls=1&enablejsapi=1" title="${esc(d.nom)} en direct"
+  o.innerHTML = `${hls ? `<video id="ds-hls" playsinline autoplay style="position:absolute;left:0;top:0;width:100%;height:100%;background:#000;object-fit:contain"></video>` : enDirect ? `<iframe src="https://www.youtube.com/embed/${esc(vid)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&fs=0&controls=1&enablejsapi=1" title="${esc(d.nom)} en direct"
         sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin"
         allow="autoplay; encrypted-media; picture-in-picture" style="position:absolute;left:0;top:0;width:100%;height:100%;border:0;transform-origin:top left"></iframe>`
       : `<div id="ds-off" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px"><div style="font-size:44px">${d.ic}</div><b style="font-size:18px">${esc(d.nom)} n'est pas en direct en ce moment.</b><span style="opacity:.7;font-size:14px">La chaîne officielle ne diffuse pas sur Internet actuellement. Réessayez plus tard.</span></div>`}
@@ -5663,7 +5686,7 @@ async function ouvrirDirectSaint(i) {
       <button id="ds-x" aria-label="Fermer" style="width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:20px;flex:none">✕</button>
       <b style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.ic} ${esc(d.nom)}</b>
       ${enDirect ? `<span style="background:#d93025;color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;flex:none">● DIRECT</span>` : ""}
-      <span style="flex:1;min-width:8px"></span><span style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:72%;flex:none">${DIRECTS_SAINTS.map((x, k) => [x, k]).sort((a, b) => TV_FAV.a(b[1]) - TV_FAV.a(a[1])).map(([x, k]) => bouton(x, k)).join("")}</span>
+      <span style="flex:1;min-width:8px"></span><span style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:72%;flex:none">${DIRECTS_SAINTS.map((x, k) => [x, k]).filter(([x, k]) => ok(k)).sort((a, b) => TV_FAV.a(b[1]) - TV_FAV.a(a[1])).map(([x, k]) => bouton(x, k)).join("")}</span>
       <button id="ds-fav" title="Chaîne favorite" aria-label="Chaîne favorite" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">${TV_FAV.a(i) ? "⭐" : "☆"}</button>
       ${enDirect ? `<button id="ds-tard" title="À voir plus tard" aria-label="À voir plus tard" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">🕒</button>` : ""}
       <button id="ds-audio" title="Écouter seulement (écran éteint possible)" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">🎧</button>
@@ -5677,7 +5700,7 @@ async function ouvrirDirectSaint(i) {
       <div class="dp-tete"><span class="dp-ic">${d.ic}</span><span class="dp-t"><b>${esc(d.nom)}</b><small lang="ar" dir="rtl" data-notrad>${esc(d.ar || "")}</small></span>${enDirect ? `<span class="dp-live">● ${esc(trad("Direct"))}</span>` : ""}<button type="button" class="dp-x" id="dp-men" aria-label="Menu" aria-expanded="false">⋮</button><button type="button" class="dp-x" id="dp-x" aria-label="Fermer">✕</button></div>
       <div class="dp-act" id="dp-act" hidden>${[["fav", TV_FAV.a(i) ? "⭐" : "☆", "Favori", true], ["tard", "🕒", "Plus tard", enDirect], ["audio", "🎧", "Audio", true], ["fs", "⛶", "Plein écran", enDirect], ["mini", "⧉", "Réduire", enDirect], ["tv", "📺", "Sur la télé", !!(window.LumuNative && LumuNative.diffuserEcran)]].filter(x => x[3]).map(([k, ic, t]) => `<button type="button" data-pa="${k}"><span>${ic}</span><b>${esc(trad(t))}</b></button>`).join("")}</div>
       <div class="dp-sec">${esc(trad("Chaînes"))}</div>
-      <div class="dp-liste">${DIRECTS_SAINTS.map((x, k) => [x, k]).sort((a, b) => TV_FAV.a(b[1]) - TV_FAV.a(a[1])).map(([x, k]) => `<button type="button" class="dp-ch${k === i ? " on" : ""}" data-pk="${k}"><span class="dp-ch-ic">${x.ic}</span><span class="dp-ch-t"><b>${esc(x.nom)}${TV_FAV.a(k) ? " ⭐" : ""}</b><small lang="ar" dir="rtl" data-notrad>${esc(x.ar || "")}</small></span>${k === i ? `<span class="dp-ch-en">${esc(trad("En cours"))}</span>` : `<span class="dp-ch-go">▶</span>`}</button>`).join("")}</div>
+      <div class="dp-liste">${DIRECTS_SAINTS.map((x, k) => [x, k]).filter(([x, k]) => ok(k)).sort((a, b) => TV_FAV.a(b[1]) - TV_FAV.a(a[1])).map(([x, k]) => `<button type="button" class="dp-ch${k === i ? " on" : ""}" data-pk="${k}"><span class="dp-ch-ic">${x.ic}</span><span class="dp-ch-t"><b>${esc(x.nom)}${TV_FAV.a(k) ? " ⭐" : ""}</b><small lang="ar" dir="rtl" data-notrad>${esc(x.ar || "")}</small></span>${k === i ? `<span class="dp-ch-en">${esc(trad("En cours"))}</span>` : `<span class="dp-ch-go">▶</span>`}</button>`).join("")}</div>
     </div>`;
   { const pan = o.querySelector("#ds-pan");
     pan.querySelector("#dp-x").onclick = () => fermerDirectSaint();
@@ -5687,6 +5710,7 @@ async function ouvrirDirectSaint(i) {
     pan.addEventListener("click", ev => { if (!act.hidden && !ev.target.closest("#dp-act") && ev.target !== men) basc(false); });
     pan.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { const k = +b.dataset.pk; if (k !== i) ouvrirDirectSaint(k); });
     pan.querySelectorAll("[data-pa]").forEach(b => b.onclick = ev => { if (b.dataset.pa !== "fav") basc(false); const el = o.querySelector("#ds-" + b.dataset.pa); if (!el) return; el.click(); if (b.dataset.pa === "fav") b.querySelector("span").textContent = TV_FAV.a(i) ? "⭐" : "☆"; }); }
+  { const hv = o.querySelector("#ds-hls"); if (hv && hls) { hv.muted = false; brancherHLS(hv, hls).catch(() => {}); } }
   ajusterQualiteDirect();
   const ui = o.querySelector("#ds-ui"); let t = 0;
   const navs = [...o.querySelectorAll(".ds-nv")];
@@ -5701,7 +5725,7 @@ async function ouvrirDirectSaint(i) {
     const ecrire = (cote, v) => {
       v = Math.min(1, Math.max(0, v));
       if (cote === "l") { DS_REG.lum = v; if (N.luminosite) N.luminosite(Math.max(0.01, v)); else sombre.style.opacity = String((1 - v) * 0.85); montrerInd(v < 0.35 ? "🔅" : "🔆", v); }
-      else { DS_REG.vol = v; if (N.regleVolume) N.regleVolume(Math.round(v * 100)); else { const f = o.querySelector("iframe"); try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: v > 0 ? "unMute" : "mute", args: [] }), "*"); f.contentWindow.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [Math.round(v * 100)] }), "*"); } catch (e) {} } montrerInd(v === 0 ? "🔇" : v < 0.5 ? "🔉" : "🔊", v); }
+      else { DS_REG.vol = v; if (N.regleVolume) N.regleVolume(Math.round(v * 100)); else { const hv = o.querySelector("#ds-hls"); if (hv) hv.volume = v; const f = o.querySelector("iframe"); if (f) try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func: v > 0 ? "unMute" : "mute", args: [] }), "*"); f.contentWindow.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [Math.round(v * 100)] }), "*"); } catch (e) {} } montrerInd(v === 0 ? "🔇" : v < 0.5 ? "🔉" : "🔊", v); }
     };
     [["l", "#ds-gl"], ["r", "#ds-gr"]].forEach(([cote, sel]) => {
       const z = o.querySelector(sel); let x0 = 0, y0 = 0, v0 = 0, bouge = false;
@@ -5715,8 +5739,9 @@ async function ouvrirDirectSaint(i) {
       z.addEventListener("click", () => montrer());
     });
   }
-  o.querySelector("#ds-prev").onclick = ev => { ev.stopPropagation(); ouvrirDirectSaint((i - 1 + nbc) % nbc); };
-  o.querySelector("#ds-next").onclick = ev => { ev.stopPropagation(); ouvrirDirectSaint((i + 1) % nbc); };
+  const pos = Math.max(0, dispo.indexOf(i)), nd = dispo.length || 1;
+  o.querySelector("#ds-prev").onclick = ev => { ev.stopPropagation(); ouvrirDirectSaint(dispo[(pos - 1 + nd) % nd] ?? i); };
+  o.querySelector("#ds-next").onclick = ev => { ev.stopPropagation(); ouvrirDirectSaint(dispo[(pos + 1) % nd] ?? i); };
   o.querySelector("#ds-tap").onclick = () => { if (o.dataset.mini) reduireDirect(false); else montrer(); }; montrer();
   o.querySelector("#ds-x").onclick = fermerDirectSaint;
   o.querySelector("#ds-mx-x").onclick = ev => { ev.stopPropagation(); fermerDirectSaint(); };
