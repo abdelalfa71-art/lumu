@@ -1809,6 +1809,16 @@ html.nuit .ds-fen #ds-pan, :root[data-theme="dark"] .ds-fen #ds-pan { background
 .st-av.st-ap > .st-mini { position: absolute; right: -3px; bottom: -3px; width: 20px !important; height: 20px !important; border-radius: 50%; overflow: hidden; border: 2px solid #FFFFFF; background: #0F7B6C; display: flex; padding: 0; font-size: 10px; box-sizing: border-box; }
 .st-mini > img, .st-mini > span { width: 100%; height: 100%; object-fit: cover; display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-size: 10px; font-weight: 700; border-radius: 0 !important; }
 .cv-belle .cv-st .st-av.st-ap { width: 52px; height: 52px; }
+/* Accueil : cours audio en cartes vertes, comme le reste de Lumu */
+.ihx-auds .ihx-a { flex: 0 0 72%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #0B2A1E; border-radius: 20px; color: #FFFFFF; text-align: start; font: inherit; min-height: 150px; box-sizing: border-box;
+  background-color: #123C2B; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23F2C43D' stroke-opacity='.10' stroke-width='1.2'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3C/g%3E%3C/svg%3E"); }
+.ihx-a-h { display: flex; align-items: center; gap: 10px; }
+.ihx-auds .ihx-a-ic { width: 40px; height: 40px; flex: none; border-radius: 12px; overflow: hidden; margin: 0; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.ihx-a-src { font-size: 12px; font-weight: 700; color: #F2C43D; letter-spacing: .02em; }
+.ihx-auds .ihx-a b { padding: 0; font-size: 15px; line-height: 1.3; color: #FFFFFF; -webkit-line-clamp: 2; flex: 1; }
+.ihx-a-b { display: flex; align-items: center; gap: 10px; }
+.ihx-auds .ihx-a small { flex: 1; padding: 0; color: #CFE3DA; font-size: 12.5px; }
+.ihx-a-pl { width: 38px; height: 38px; flex: none; border-radius: 50%; background: #F2C43D; color: #123C2B; display: grid; place-items: center; font-size: 14px; padding-left: 3px; box-sizing: border-box; }
 </style>
 </head>
 <body>
@@ -7338,7 +7348,7 @@ async function vueAujourdhui() {
     z.innerHTML = `${vids.length ? `<div class="ihx-t"><b class="acc-t">${esc(trad("Vidéos éducatives"))}</b><button type="button" class="ihx-tout" data-ty="videos">${esc(trad("Tout voir"))} ›</button></div>
       <div class="rap-car ihx-vc">${vids.map((x, k) => `<button type="button" class="acc-rap" data-v="${k}" aria-label="${esc(x.t)}"><span class="acc-rap-img"><img src="${esc(x.img)}" alt="" loading="lazy" onerror="var c=this.closest('.acc-rap');if(c)c.remove()"><span class="acc-rap-play">▶</span></span><span class="acc-rap-tx"><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + " · " + nomLg)}</small></span></button>`).join("")}</div>` : ""}
       ${auds.length ? `<div class="ihx-t"><b class="acc-t">${esc(trad("Cours audio"))}</b><button type="button" class="ihx-tout" data-ty="audios">${esc(trad("Tout voir"))} ›</button></div>
-      <div class="ihx-car ihx-auds">${auds.map((x, k) => `<button type="button" class="ihx-a" data-a="${k}"><span class="ihx-a-ic"><img src="icon-192.png" alt="" class="logo-audio"></span><b dir="auto" data-notrad>${esc(x.t)}</b><small>${esc((x.a[0] || "IslamHouse") + (x.att.length > 1 ? " · " + x.att.length + " " + trad("parties") : ""))}</small></button>`).join("")}</div>` : ""}
+      <div class="ihx-car ihx-auds">${auds.map((x, k) => `<button type="button" class="ihx-a" data-a="${k}"><span class="ihx-a-h"><span class="ihx-a-ic"><img src="icon-192.png" alt="" class="logo-audio"></span><span class="ihx-a-src">${x.att.length > 1 ? esc(x.att.length + " " + trad("parties")) : esc(trad("Cours audio"))}${x.att[0] && x.att[0][3] ? " · " + esc(fmtDuree(x.att[0][3])) : ""}</span></span><b dir="auto" data-notrad>${esc(x.t)}</b><span class="ihx-a-b"><small dir="auto" data-notrad>${esc(x.a[0] || "IslamHouse")}</small><span class="ihx-a-pl">▶</span></span></button>`).join("")}</div>` : ""}
       ${vids.length || auds.length ? `<p class="ihx-src">${esc(trad("Contenus d'IslamHouse.com, diffusion gratuite."))}</p>` : ""}`;
     z.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { const x = vids[+b.dataset.v]; videoIH(x.att[0][1], x.att[0][0] || x.t); });
     z.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { jouerIH(auds[+b.dataset.a], 0); });
