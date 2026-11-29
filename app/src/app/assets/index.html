@@ -7332,10 +7332,10 @@ function carteDuMoment() {
   const h = new Date().getHours(), mom = h < 10 ? ["reveil", "maison", "general", "pardon"] : h < 17 ? ["general", "angoisse", "famille", "pardon", "repas"] : ["general", "pardon", "angoisse", "famille", "apres"];
   const pool = []; DOUAS.filter(c => mom.includes(c.k)).forEach(c => c.d.forEach(d => { if (!/آيَةُ الْكُرْسِيِّ/.test(d.a)) pool.push([c, d]); }));
   const [c, d] = pool[(tranche * 7 + 3) % pool.length]; /* seulement des invocations, une nouvelle toutes les 5 minutes */
-  return { cle: tranche, sec: "Invocation du moment", badge: "دُعَاءٌ · " + c.ar, ar: d.a, tr: d.f, ref: d.s };
+  return { cle: tranche, sec: "Invocation du moment", badge: "دُعَاءٌ · " + c.ar, ar: d.a, tr: "", ref: d.s }; /* pas de traduction : aucune traduction authentique disponible */
 }
 function htmlCarteMoment(m) {
-  return `<span class="avr-badge" lang="ar" data-notrad>${m.badge}</span><span class="avr-c avr-c1">✦</span><span class="avr-c avr-c2">✦</span><span class="avr-c avr-c3">✦</span><span class="avr-c avr-c4">✦</span><p class="avr-ar${m.ar.length > 300 ? " long tres-long" : m.ar.length > 140 ? " long" : ""}" dir="rtl" data-notrad>${esc(m.ar)}</p><div class="avr-sep"><span>۞</span></div>${langue === "ar" ? "" : `<p class="avr-tr" data-notrad>« ${esc(m.tr)} »</p>`}<span class="avr-ref">${esc(m.ref)}</span>${m.src && langue !== "ar" ? `<small class="avr-src" data-notrad>${esc(m.src)}</small>` : ""}`;
+  return `<span class="avr-badge" lang="ar" data-notrad>${m.badge}</span><span class="avr-c avr-c1">✦</span><span class="avr-c avr-c2">✦</span><span class="avr-c avr-c3">✦</span><span class="avr-c avr-c4">✦</span><p class="avr-ar${m.ar.length > 300 ? " long tres-long" : m.ar.length > 140 ? " long" : ""}" dir="rtl" data-notrad>${esc(m.ar)}</p><div class="avr-sep"><span>۞</span></div>${langue === "ar" || !m.tr ? "" : `<p class="avr-tr" data-notrad>« ${esc(m.tr)} »</p>`}<span class="avr-ref">${esc(m.ref)}</span>${m.src && langue !== "ar" ? `<small class="avr-src" data-notrad>${esc(m.src)}</small>` : ""}`;
 }
 setInterval(() => { try { if (document.hidden || etat.route !== "aujourdhui") return; const c = document.querySelector(".aj-verset"); if (!c) return; const m = carteDuMoment(); if (String(m.cle) === c.dataset.cle) return; c.dataset.cle = m.cle; c.classList.add("avr-change"); setTimeout(() => { c.innerHTML = htmlCarteMoment(m); const t = document.getElementById("aj-vt"); if (t) t.textContent = trad(m.sec); c.classList.remove("avr-change"); }, 250); } catch (e) {} }, 20000);
 const HABITUDES = [["coran", "📖", "Lire 1 page du Coran"], ["matin", "🌅", "Adhkâr du matin"], ["soir", "🌇", "Adhkâr du soir"], ["prieres", "🕌", "Mes 5 prières"], ["coucher", "😴", "Invocations du coucher"]];
@@ -8469,9 +8469,9 @@ async function vueDouas() {
     const compte = {};
     const dessiner = () => {
       w.querySelector("#dq-l").innerHTML = cat.d.map((d, i) => { const n = d.n || 1, c = compte[i] || 0, fini = n > 1 && c >= n;
-        return `<div class="dq-c${fini ? " fini" : ""}"><p class="dq-a texte-arabe" lang="ar" dir="rtl" translate="no">${esc(d.a)}</p>${langue === "ar" ? "" : `<p class="dq-f" dir="auto" data-notrad>${esc(d.f)}</p>`}<div class="dq-pied"><span class="dq-s">📚 ${esc(d.s)}</span>${n > 1 ? `<button type="button" class="dq-n" data-i="${i}">${fini ? "✓" : c + " / " + n}</button>` : ""}<button type="button" class="dq-p" data-p="${i}" aria-label="Partager">📤</button></div></div>`; }).join("");
+        return `<div class="dq-c${fini ? " fini" : ""}"><p class="dq-a texte-arabe" lang="ar" dir="rtl" translate="no">${esc(d.a)}</p><div class="dq-pied"><span class="dq-s">📚 ${esc(d.s)}</span>${n > 1 ? `<button type="button" class="dq-n" data-i="${i}">${fini ? "✓" : c + " / " + n}</button>` : ""}<button type="button" class="dq-p" data-p="${i}" aria-label="Partager">📤</button></div></div>`; }).join("");
       w.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const i = +b.dataset.i, n = cat.d[i].n; compte[i] = ((compte[i] || 0) + 1) % (n + 1); if (compte[i] === n) try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} dessiner(); });
-      w.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const d = cat.d[+b.dataset.p]; partagerLien(cat.t, d.a + "\n\n" + d.f + "\n(" + d.s + ")", SITE); });
+      w.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const d = cat.d[+b.dataset.p]; partagerLien(cat.t, d.a + "\n(" + d.s + ")", SITE); });
     };
     dessiner(); return;
   }
