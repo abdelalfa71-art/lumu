@@ -1,7 +1,11 @@
 {
- "maj": "2026-11-29T03:27:28.871Z",
+ "maj": "2026-11-29T03:29:07.269Z",
  "source": "iptv-org",
  "chaines": {
+  "coran": {
+   "nom": "Holy Quran Radio (1080p)",
+   "url": "https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8"
+  },
   "mecque": {
    "nom": "Holy Quran Radio (1080p)",
    "url": "https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8"
