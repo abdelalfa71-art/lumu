@@ -1,3 +1,21 @@
+sunna_ng	OK	Sunna TV (576p)	https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_015/Stream/playlist.m3u8
+iqraa_coran	OK	Iqraa Quran (1080p)	https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8
+iqraa_coran	OK	Iqraa Quran (1080p)	https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8
+iqraa_coran	OK	Iqraa Quran (1080p)	https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8
+qatar_coran	OK	Qatar TV The Holy Quran (1080p)	https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8
+qatar_coran	OK	Qatar TV The Holy Quran (1080p)	https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8
+koweit_coran	OK	Alquran (1080p)	https://ktvlive.online/stream/hls/ch1.m3u8
+koweit_coran	OK	Alquran (1080p)	https://ktvlive.online/stream/hls/ch1.m3u8
+sharjah_coran	OK	Sharjah Radio Quran (1080p)	https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8
+sharjah_coran	OK	Sharjah Radio Quran (1080p)	https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8
+bahrein_coran	OK	Bahrain Quran (720p) [Not 24/7]	https://5c7b683162943.streamlock.net/live/ngrp:bahrainquran_all/playlist.m3u8
+bahrein_coran	OK	Bahrain Quran (720p) [Not 24/7]	https://5c7b683162943.streamlock.net/live/ngrp:bahrainquran_all/playlist.m3u8
+makkah_tv	OK	Makkah TV (576p)	https://media2.streambrothers.com:1936/8122/8122/playlist.m3u8
+makkah_tv	OK	Makkah TV (576p)	https://media2.streambrothers.com:1936/8122/8122/playlist.m3u8
+makkah_tv	OK	Makkah TV (576p)	https://media2.streambrothers.com:1936/8122/8122/playlist.m3u8
+istiqama	OK	Alistiqama TV (576p)	https://jmc-live.ercdn.net/alistiqama/alistiqama.m3u8
+istiqama	OK	Alistiqama TV (576p)	https://jmc-live.ercdn.net/alistiqama/alistiqama.m3u8
+peace	OK	Peace TV English (1080p)	https://dzkyvlfyge.erbvr.com/PeaceTvEnglish/index.m3u8
 coran	OK	Holy Quran Radio (1080p)	https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8
 coran	OK	Iqraa Quran (1080p)	https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8
 coran	OK	Alquran (1080p)	https://ktvlive.online/stream/hls/ch1.m3u8
@@ -19,6 +37,7 @@ mecque	OK	Holy Quran Radio (1080p)	https://live.kwikmotion.com/sbrksaquranradiol
 mecque	OK	Makkah TV (576p)	https://media2.streambrothers.com:1936/8122/8122/playlist.m3u8
 mecque	OK	Holy Quran Radio (1080p)	https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8
 mecque	OK	Makkah TV (576p)	https://media2.streambrothers.com:1936/8122/8122/playlist.m3u8
+medine	OK	Sunna TV (576p)	https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_015/Stream/playlist.m3u8
 iqraa	OK	Iqraa Africa & Europe (1080p)	https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv1/playlist.m3u8
 iqraa	OK	Iqraa Arabic (1080p) [Not 24/7]	https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv3/playlist.m3u8
 iqraa	OK	Iqraa Quran (1080p)	https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8

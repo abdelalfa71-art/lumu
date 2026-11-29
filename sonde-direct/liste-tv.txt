@@ -48,7 +48,7 @@ OK	Al-Aimma TV (1080p)	Religious	categories/religious.m3u	https://alaimma.tv/liv
 OK	Al-Fady TV (1080p) [Not 24/7]	Religious	categories/religious.m3u	https://5d658d7e9f562.streamlock.net/alfadytv.tv/alfadytv.smil/playlist.m3u8
 --	Al-Iman TV (Indonesia) (720p)	Religious	categories/religious.m3u	https://tv.aliman.id/aliman/live.m3u8
 OK	Al-Iman TV (Lebanon) (240p) [Not 24/7]	Religious	categories/religious.m3u	https://svs.itworkscdn.net/alimanlive/imantv.smil/playlist.m3u8
---	Al-Jawadain TV (1080p) [Not 24/7]	Religious	categories/religious.m3u	https://live.aljawadain.org/live/aljawadaintv/playlist.m3u8
+OK	Al-Jawadain TV (1080p) [Not 24/7]	Religious	categories/religious.m3u	https://live.aljawadain.org/live/aljawadaintv/playlist.m3u8
 OK	Al-Mahdi TV (1080p)	Religious	categories/religious.m3u	https://iptv.almahditv.com/almahditv/playlist.m3u8
 --	Al-Rafidain TV (720p) [Not 24/7]	Religious	categories/religious.m3u	https://arrafidain.tvplayer.online/arrafidaintv/source/playlist.m3u8
 OK	Al-Sahat TV (720p)	Religious	categories/religious.m3u	https://assahat.b-cdn.net/Assahat/assahatobs/index.m3u8
@@ -466,10 +466,10 @@ OK	Middle East TV (1080p)	Religious	categories/religious.m3u	https://content.upl
 OK	Ministerio La Voz De Un Remanente TV	Religious	categories/religious.m3u	https://vs20.live.opencaster.com/remanente_5925b089/index.m3u8
 OK	Miracle TV (480p)	Religious	categories/religious.m3u	https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_030/Stream/playlist.m3u8
 OK	Miracle TV+ (720p)	Religious	categories/religious.m3u	https://strhlslb01.streamakaci.tv/str_mtv_mtv/str_mtv_multi/playlist.m3u8
-OK	MISA TV (720p)	Religious	categories/religious.m3u	https://vidl.misatv.ro:5050/MSTV/romanian_720p_baseline/playlist.m3u8
-OK	MISA TV Czech (576i) [Not 24/7]	Religious	categories/religious.m3u	https://vidl.youniverse.name:5050/MSTV/czech_360p/playlist.m3u8
-OK	MISA TV English (576i)	Religious	categories/religious.m3u	https://vidh.youniverse.name:5050/MSTV/english/chunklist_w1133422319.m3u8
-OK	MISA TV Hungarian (576i)	Religious	categories/religious.m3u	https://vidl.youniverse.name:5050/MSTV/hungarian_360p/playlist.m3u8
+--	MISA TV (720p)	Religious	categories/religious.m3u	https://vidl.misatv.ro:5050/MSTV/romanian_720p_baseline/playlist.m3u8
+--	MISA TV Czech (576i) [Not 24/7]	Religious	categories/religious.m3u	https://vidl.youniverse.name:5050/MSTV/czech_360p/playlist.m3u8
+--	MISA TV English (576i)	Religious	categories/religious.m3u	https://vidh.youniverse.name:5050/MSTV/english/chunklist_w1133422319.m3u8
+--	MISA TV Hungarian (576i)	Religious	categories/religious.m3u	https://vidl.youniverse.name:5050/MSTV/hungarian_360p/playlist.m3u8
 OK	Mision ELTV (720p)	Religious	categories/religious.m3u	https://rd.tvabierta.net/live/misioneltv.m3u8
 OK	Mision Vida TV (1080p)	Religious	categories/religious.m3u	https://5bf8041cb3fed.streamlock.net/zoefm/zoefm/playlist.m3u8
 OK	Mission Asia (1080p)	Religious	categories/religious.m3u	https://livecdn.live247stream.com/missionasia/tv/playlist.m3u8
@@ -672,9 +672,9 @@ OK	TLN Media Chicago (720p)	Religious	categories/religious.m3u	https://fuel-stre
 OK	TLN Media San Francisco (720p)	Religious	categories/religious.m3u	https://fuel-streaming-prod01.fuelmedia.io/v1/sem/b29d27bb-88af-42d1-937a-5bdf76b71c17.m3u8
 OK	TNE (720p) [Not 24/7]	Religious	categories/religious.m3u	https://v2.tustreaming.cl/tnetv/index.m3u8
 OK	Total Bhakti (1080p)	Religious	categories/religious.m3u	https://d34z4embz0hjf6.cloudfront.net/out/v1/d55b3323a9f142638f897378f0b526fe/index.m3u8
---	Trece (Spain) (576p)	Religious	categories/religious.m3u	https://play.cdn.enetres.net/091DB7AFBD77442B9BA2F141DCC182F5021/live.smil/playlist.m3u8
+OK	Trece (Spain) (576p)	Religious	categories/religious.m3u	https://play.cdn.enetres.net/091DB7AFBD77442B9BA2F141DCC182F5021/live.smil/playlist.m3u8
 --	Trinity TV (480p) [Not 24/7]	Religious	categories/religious.m3u	https://5d00db0e0fcd5.streamlock.net/7410/7410/playlist.m3u8
---	Triunfo 96.9 FM (360p)	Religious	categories/religious.m3u	https://59825a54e4454.streamlock.net:8443/william652/william652/playlist.m3u8
+OK	Triunfo 96.9 FM (360p)	Religious	categories/religious.m3u	https://59825a54e4454.streamlock.net:8443/william652/william652/playlist.m3u8
 OK	Tsargrad TV (1080p) [Geo-blocked]	Religious	categories/religious.m3u	https://bl.rutube.ru/livestream/91815da4edb167b5bd617bae490e57da/index.m3u8?e=2070278263&s=is_mLq_kjPYLsOJ4qj85tw&scheme=https
 OK	Tu Universo TV (720p)	Religious	categories/religious.m3u	https://5bf8041cb3fed.streamlock.net/TUUNIVERSOTV/TUUNIVERSOTV/playlist.m3u8
 --	TV 7 Albania	Religious	categories/religious.m3u	https://vs.sednastream.com:1936/tv7/tv7/playlist.m3u8
@@ -730,7 +730,7 @@ OK	Yadah TV (576p) [Not 24/7]	Religious	categories/religious.m3u	https://viewmed
 OK	YOUNIB Media TV (720p) [Not 24/7]	Religious	categories/religious.m3u	https://goliveafrica.media:9998/live/6257fbe7383d6/index.m3u8
 OK	YuppTV Veda (720p)	Religious	categories/religious.m3u	https://yuppnimresmum.akamaized.net/28072023/smil:yupptvveda1.smil/playlist.m3u8?hdnts=st=1735898689~exp=1835898688~acl=*~hmac=f5fe24724fe05481e3841f9eb5ab8efdee0a3dd83645ae9dcf45703f525bab7b
 OK	Zainabia Channel	Religious	categories/religious.m3u	https://zainabia.livebox.co.in/ZainabiaChannelhls/channel.m3u8
---	ZB Bhakti (720p)	Religious	categories/religious.m3u	https://server.zillarbarta.com/zbbhakti/index.m3u8
+OK	ZB Bhakti (720p)	Religious	categories/religious.m3u	https://server.zillarbarta.com/zbbhakti/index.m3u8
 --	Dounia TV	General	languages/hau.m3u	https://live20.bozztv.com/dvrfl06/astv/astv-douniatv/index.m3u8
 OK	HMTV (Nigeria) (720p)	Music	languages/hau.m3u	https://customer-yzxu6n447dx2x45h.cloudflarestream.com/f255a1e5ef17a8277e15e5f409951e98/manifest/video.m3u8
 OK	Tal TV (1080p)	Entertainment	languages/hau.m3u	https://mediaserver1.castpin.com/hls/taltv/index.m3u8
