@@ -10,6 +10,7 @@ try {
   liens = await p0.$$eval("a[href*='Channel-']", as => [...new Set(as.map(a => a.href))]);
 } catch (e) { out.push("liste: " + e.message); }
 out.push("LIENS " + liens.length); liens.forEach(l => out.push("L " + decodeURIComponent(l)));
+if (!liens.length) liens = ["https://saudiatv.sba.sa/Channel-%D9%82%D9%86%D8%A7%D8%A9-%D8%A7%D9%84%D9%82%D8%B1%D8%A7%D9%86-%D8%A7%D9%84%D9%83%D8%B1%D9%8A%D9%85--11", "https://www.sba.sa/ar", "https://sba.sa/TVChannel"];
 const cibles = liens.filter(l => /قرآن|قران|سنة|السنة|Quran|Sunna/i.test(decodeURIComponent(l))).slice(0, 8);
 if (!cibles.length) cibles.push(...liens.slice(0, 12));
 for (const u of cibles) {
