@@ -7319,11 +7319,11 @@ function versetDuMoment(d) {
   const [titre, liste] = VERSETS_MOMENT[k], jour = Math.floor(d.getTime() / 864e5);
   return { titre, v: liste[jour % liste.length] };
 }
-/* Carte de l'Accueil : un verset puis une invocation, en alternance, renouvelée toutes les 5 minutes */
+/* Carte de l'Accueil : une invocation, renouvelée toutes les 5 minutes */
 function carteDuMoment() {
   const tranche = Math.floor(Date.now() / 300000);
   let vm = null; try { vm = versetDuMoment(); } catch (e) {}
-  if (tranche % 2 === 0 || typeof DOUAS === "undefined") {
+  if (typeof DOUAS === "undefined") {
     let titre = "آيَةُ الْيَوْمِ", v = VERSETS_JOUR[Math.floor(Date.now() / 864e5) % VERSETS_JOUR.length];
     if (vm) { titre = vm.titre; const l = VERSETS_MOMENT[Object.keys(VERSETS_MOMENT).find(k => VERSETS_MOMENT[k][0] === vm.titre)]; v = l ? l[1][Math.floor(tranche / 2) % l[1].length] : vm.v; }
     const q = VERSETS_QE[v] || VERSETS_QE["2:152"], lg = langue === "ff" || langue === "ha" ? langue : "fr";
@@ -7331,7 +7331,7 @@ function carteDuMoment() {
   }
   const h = new Date().getHours(), mom = h < 10 ? ["reveil", "maison", "general", "pardon"] : h < 17 ? ["general", "angoisse", "famille", "pardon", "repas"] : ["general", "pardon", "angoisse", "famille", "apres"];
   const pool = []; DOUAS.filter(c => mom.includes(c.k)).forEach(c => c.d.forEach(d => { if (!/آيَةُ الْكُرْسِيِّ/.test(d.a)) pool.push([c, d]); }));
-  const [c, d] = pool[(tranche * 7 + 3) % pool.length];
+  const [c, d] = pool[(tranche * 7 + 3) % pool.length]; /* seulement des invocations, une nouvelle toutes les 5 minutes */
   return { cle: tranche, sec: "Invocation du moment", badge: "دُعَاءٌ · " + c.ar, ar: d.a, tr: d.f, ref: d.s };
 }
 function htmlCarteMoment(m) {
