@@ -5555,7 +5555,17 @@ const DIRECTS_SAINTS = [
   { k: "medine", nom: "Médine", ar: "قناة السنة النبوية", ic: "🕌", ch: "UCROKYPep-UuODNwyipe6JMw", id: "" },
   { k: "zad", nom: "Zad TV", ar: "قناة زاد الفضائية", ic: "📖", ch: "UCOll3M-P7oKs5cSrQ9ytt6g", id: "w4fQHISicN8" },
   { k: "iqraa", nom: "Iqraa", ar: "قناة اقرأ", ic: "📺", ch: "UCiC_h4iC9s7Ddr3CT82_EpA", id: "7yIMyi3AR1w" },
-  { k: "huda", nom: "Huda TV", ar: "Huda TV (anglais)", ic: "🌍", ch: "UCIVSdtXb4pR57BDqKKNqsTg", id: "y6juRwuKLB8" }];
+  { k: "huda", nom: "Huda TV", ar: "Huda TV (anglais)", ic: "🌍", ch: "UCIVSdtXb4pR57BDqKKNqsTg", id: "y6juRwuKLB8" },
+  /* Chaînes sans YouTube (flux publics) */
+  { k: "sunna_ng", nom: "Sunna TV", ar: "Sunna TV · Hausa (Nigeria)", ic: "🕌", hls: "https://viewmedia7219.bozztv.com/wmedia/viewmedia100/web_015/Stream/playlist.m3u8" },
+  { k: "iqraa_coran", nom: "Iqraa Coran", ar: "اقرأ القرآن", ic: "📖", hls: "https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8" },
+  { k: "qatar_coran", nom: "Qatar Coran", ar: "قناة القرآن الكريم – قطر", ic: "📗", hls: "https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8" },
+  { k: "koweit_coran", nom: "Koweït Coran", ar: "قناة القرآن الكريم – الكويت", ic: "📘", hls: "https://ktvlive.online/stream/hls/ch1.m3u8" },
+  { k: "sharjah_coran", nom: "Sharjah Coran", ar: "القرآن الكريم – الشارقة", ic: "📙", hls: "https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8" },
+  { k: "bahrein_coran", nom: "Bahreïn Coran", ar: "قناة القرآن الكريم – البحرين", ic: "📕", hls: "https://5c7b683162943.streamlock.net/live/ngrp:bahrainquran_all/playlist.m3u8" },
+  { k: "makkah_tv", nom: "Makkah TV", ar: "قناة مكة", ic: "🕋", hls: "https://media2.streambrothers.com:1936/8122/8122/playlist.m3u8" },
+  { k: "istiqama", nom: "Al-Istiqama", ar: "قناة الاستقامة", ic: "🌙", hls: "https://jmc-live.ercdn.net/alistiqama/alistiqama.m3u8" },
+  { k: "peace", nom: "Peace TV", ar: "Peace TV (anglais)", ic: "🌐", hls: "https://dzkyvlfyge.erbvr.com/PeaceTvEnglish/index.m3u8" }];
 /* État du direct, vérifié par le dépôt (maj/directs.json). Le lecteur, lui, ouvre toujours le direct EN COURS de la chaîne
    (adresse « live_stream?channel= ») : un ancien identifiant rejouerait une diffusion terminée depuis son début. */
 let DIRECTS_INFO = null, DIRECTS_HLS = null;
@@ -5669,11 +5679,11 @@ async function ouvrirDirectSaint(i) {
   tournerDirect();
   const d = DIRECTS_SAINTS[i]; o.dataset.k = i; stopHLS(o);
   o.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center"><div class="spin"></div></div>`;
-  const [info0, hlsI] = await Promise.all([infoDirects(), infoHLS()]); const info = info0[d.k] || {}, hls = hlsI[d.k] && hlsI[d.k].url;
+  const [info0, hlsI] = await Promise.all([infoDirects(), infoHLS()]); const info = info0[d.k] || {}, hls = (hlsI[d.k] && hlsI[d.k].url) || d.hls || "";
   if (!o.isConnected) return;
   const vid = info.id || d.id, enDirect = !!hls || (info.direct !== false && !!vid);
   /* Seulement les chaînes qui ont un direct sans YouTube (si la liste a pu être lue) */
-  const avecHls = Object.keys(hlsI).length > 0, ok = k => !avecHls || !!(hlsI[DIRECTS_SAINTS[k].k] && hlsI[DIRECTS_SAINTS[k].k].url);
+  const avecHls = Object.keys(hlsI).length > 0, ok = k => !!DIRECTS_SAINTS[k].hls || !avecHls || !!(hlsI[DIRECTS_SAINTS[k].k] && hlsI[DIRECTS_SAINTS[k].k].url);
   if (!ok(i)) { const j = DIRECTS_SAINTS.findIndex((x, k) => ok(k)); if (j >= 0 && j !== i) { ouvrirDirectSaint(j); return; } }
   const dispo = DIRECTS_SAINTS.map((x, k) => k).filter(ok);
   const bouton = (x, k) => `<button data-k="${k}" data-fav="${TV_FAV.a(k) ? 1 : ""}" style="flex:none;white-space:nowrap;padding:9px 16px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:${k === i ? "#F2C43D" : "rgba(0,0,0,.45)"};color:${k === i ? "#0E1A33" : "#fff"};font:inherit;font-weight:700;font-size:14px">${x.ic} ${esc(x.nom)}</button>`;
@@ -5688,7 +5698,7 @@ async function ouvrirDirectSaint(i) {
       ${enDirect ? `<span style="background:#d93025;color:#fff;font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;flex:none">● DIRECT</span>` : ""}
       <span style="flex:1;min-width:8px"></span><span style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:72%;flex:none">${DIRECTS_SAINTS.map((x, k) => [x, k]).filter(([x, k]) => ok(k)).sort((a, b) => TV_FAV.a(b[1]) - TV_FAV.a(a[1])).map(([x, k]) => bouton(x, k)).join("")}</span>
       <button id="ds-fav" title="Chaîne favorite" aria-label="Chaîne favorite" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">${TV_FAV.a(i) ? "⭐" : "☆"}</button>
-      ${enDirect ? `<button id="ds-tard" title="À voir plus tard" aria-label="À voir plus tard" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">🕒</button>` : ""}
+      ${enDirect && !hls ? `<button id="ds-tard" title="À voir plus tard" aria-label="À voir plus tard" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">🕒</button>` : ""}
       <button id="ds-audio" title="Écouter seulement (écran éteint possible)" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">🎧</button>
       ${enDirect ? `<button id="ds-fs" title="Plein écran" aria-label="Plein écran" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">⛶</button>` : ""}
       ${enDirect ? `<button id="ds-mini" title="Petite fenêtre" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">⧉</button>` : ""}
@@ -5698,7 +5708,7 @@ async function ouvrirDirectSaint(i) {
     <div id="ds-mx" style="display:none;position:absolute;top:4px;right:4px;gap:4px"><button id="ds-mx-x" aria-label="Fermer" style="width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px">✕</button></div>
     <div id="ds-pan">
       <div class="dp-tete"><span class="dp-ic">${d.ic}</span><span class="dp-t"><b>${esc(d.nom)}</b><small lang="ar" dir="rtl" data-notrad>${esc(d.ar || "")}</small></span>${enDirect ? `<span class="dp-live">● ${esc(trad("Direct"))}</span>` : ""}<button type="button" class="dp-x" id="dp-men" aria-label="Menu" aria-expanded="false">⋮</button><button type="button" class="dp-x" id="dp-x" aria-label="Fermer">✕</button></div>
-      <div class="dp-act" id="dp-act" hidden>${[["fav", TV_FAV.a(i) ? "⭐" : "☆", "Favori", true], ["tard", "🕒", "Plus tard", enDirect], ["audio", "🎧", "Audio", true], ["fs", "⛶", "Plein écran", enDirect], ["mini", "⧉", "Réduire", enDirect], ["tv", "📺", "Sur la télé", !!(window.LumuNative && LumuNative.diffuserEcran)]].filter(x => x[3]).map(([k, ic, t]) => `<button type="button" data-pa="${k}"><span>${ic}</span><b>${esc(trad(t))}</b></button>`).join("")}</div>
+      <div class="dp-act" id="dp-act" hidden>${[["fav", TV_FAV.a(i) ? "⭐" : "☆", "Favori", true], ["tard", "🕒", "Plus tard", enDirect && !hls], ["audio", "🎧", "Audio", true], ["fs", "⛶", "Plein écran", enDirect], ["mini", "⧉", "Réduire", enDirect], ["tv", "📺", "Sur la télé", !!(window.LumuNative && LumuNative.diffuserEcran)]].filter(x => x[3]).map(([k, ic, t]) => `<button type="button" data-pa="${k}"><span>${ic}</span><b>${esc(trad(t))}</b></button>`).join("")}</div>
       <div class="dp-sec">${esc(trad("Chaînes"))}</div>
       <div class="dp-liste">${DIRECTS_SAINTS.map((x, k) => [x, k]).filter(([x, k]) => ok(k)).sort((a, b) => TV_FAV.a(b[1]) - TV_FAV.a(a[1])).map(([x, k]) => `<button type="button" class="dp-ch${k === i ? " on" : ""}" data-pk="${k}"><span class="dp-ch-ic">${x.ic}</span><span class="dp-ch-t"><b>${esc(x.nom)}${TV_FAV.a(k) ? " ⭐" : ""}</b><small lang="ar" dir="rtl" data-notrad>${esc(x.ar || "")}</small></span>${k === i ? `<span class="dp-ch-en">${esc(trad("En cours"))}</span>` : `<span class="dp-ch-go">▶</span>`}</button>`).join("")}</div>
     </div>`;
