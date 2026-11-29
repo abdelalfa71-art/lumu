@@ -1,8 +1,8 @@
 // Directs sans YouTube : cherche dans les listes publiques (iptv-org) les flux HLS des chaînes du Coran, de la Sunna, de La Mecque et de Médine,
 // vérifie qu'ils répondent, et écrit maj/directs-hls.json (lu par l'application, qui garde YouTube en secours).
 import fs from "node:fs";
-const LISTES = ["https://iptv-org.github.io/iptv/countries/sa.m3u", "https://iptv-org.github.io/iptv/categories/religious.m3u"];
-const VOULUES = [["mecque", /quran|qur'?an|قرآن|makkah|mecca|القران/i], ["medine", /sunnah|sunna|السنة|madinah|medina/i], ["zad", /zad/i], ["iqraa", /iqraa|iqra/i], ["huda", /huda/i]];
+const LISTES = ["https://iptv-org.github.io/iptv/countries/sa.m3u", "https://iptv-org.github.io/iptv/categories/religious.m3u", "https://iptv-org.github.io/iptv/languages/ara.m3u"];
+const VOULUES = [["coran", /quran|qur'?an|قرآن|القران/i], ["mecque", /saudi.*quran|holy quran radio|ksa.*quran|makkah|mecca/i], ["medine", /sunnah|sunna|السنة|madinah|medina|nabawi/i], ["zad", /zad/i], ["iqraa", /iqraa|iqra/i], ["huda", /huda/i]];
 const cand = [];
 for (const u of LISTES) {
   try {
