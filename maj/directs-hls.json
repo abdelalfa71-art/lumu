@@ -1,0 +1,18 @@
+{
+ "maj": "2026-11-29T03:27:28.871Z",
+ "source": "iptv-org",
+ "chaines": {
+  "mecque": {
+   "nom": "Holy Quran Radio (1080p)",
+   "url": "https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8"
+  },
+  "iqraa": {
+   "nom": "Iqraa Africa & Europe (1080p)",
+   "url": "https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv1/playlist.m3u8"
+  },
+  "huda": {
+   "nom": "Huda TV (720p) [Not 24/7]",
+   "url": "https://cdn.bestream.io:19360/elfaro1/elfaro1.m3u8"
+  }
+ }
+}
