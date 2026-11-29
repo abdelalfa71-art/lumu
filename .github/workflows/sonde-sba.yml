@@ -1,0 +1,23 @@
+name: Sonde flux officiels SBA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "sonde-direct/sba.mjs"
+permissions:
+  contents: write
+jobs:
+  sonde:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.47.2 && npx playwright install --with-deps chromium
+      - run: node sonde-direct/sba.mjs
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sonde-direct/sba-resultat.txt
+          git commit -m "Sonde SBA : résultat [skip ci]" && git pull --rebase -q && git push -q || true
