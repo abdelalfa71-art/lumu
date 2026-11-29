@@ -1,0 +1,24 @@
+name: Versets de la carte (QuranEnc)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "import-coran/versets-carte.mjs"
+      - "import-coran/versets-carte-liste.json"
+permissions:
+  contents: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node import-coran/versets-carte.mjs
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coran/versets-carte.json
+          git commit -m "Versets de la carte : textes QuranEnc [skip ci]" && git pull --rebase -q && git push -q || true
