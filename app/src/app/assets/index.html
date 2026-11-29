@@ -1953,7 +1953,7 @@ const CACHE_API = (() => {
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: CACHE_API.fetch } });
 
 const app = document.getElementById("app");
-let etat = { route: "connexion", parentId: null, enfant: null, niveaux: [], matieres: [], params: {}, compteNom: false, profil: null, chaine: null, envoiEnCours: false, lienEnAttente: null, lienChaine: null, pile: [], racine: "flux", son: true };
+let etat = { route: "connexion", parentId: null, enfant: null, niveaux: [], matieres: [], params: {}, compteNom: false, profil: null, chaine: null, envoiEnCours: false, lienEnAttente: null, lienChaine: null, pile: [], racine: "flux", son: chargerLocal("son_flux", true) };
 const LONG_CODE = 6;
 try { const mn = /[#&]n=(\d{10})/.exec(location.hash); if (mn) sauverLocal("num_a_ouvrir", mn[1]); } catch (e) {}
 try { const m = /[#&]c=([0-9a-f-]{36})/i.exec(location.hash); if (m) etat.lienEnAttente = m[1]; const m2 = /[#&]ch=([0-9a-f-]{36})/i.exec(location.hash); if (m2) etat.lienChaine = m2[1]; const m3 = /[#&]r=(reels|recherche|azkar|coran)/.exec(location.hash); if (m3) etat.lienRoute = m3[1]; const m6 = /[#&]l=(matin|soir|coucher)/.exec(location.hash); if (m6) etat.lienParams = { liste: m6[1] }; const m7 = /[#&]p=(\d{1,3})/.exec(location.hash); if (m7) etat.lienParams = { page: +m7[1] }; const m4 = /[#&]t=(\d{1,6})/.exec(location.hash); if (m4) etat.lienT = +m4[1]; const m5 = /[#&]g=([0-9a-f-]{36})/i.exec(location.hash); if (m5) etat.lienGroupe = m5[1]; } catch(e) {}
@@ -2244,7 +2244,7 @@ function vueFlux() {
   wrap.querySelector("#micro-haut").onclick = () => MICRO.ouvrir();
   { const bd = wrap.querySelector("#direct-saint-b"); if (bd) bd.onclick = () => ouvrirDirectSaint(0); const br = wrap.querySelector("#reels-b"); if (br) br.onclick = () => router("reels"); }
   const bson = wrap.querySelector("#son-haut");
-  bson.onclick = () => { etat.son = !etat.son; majSons(); bson.innerHTML = ico(etat.son ? "sound" : "mute", 26); };
+  bson.onclick = () => { etat.son = !etat.son; sauverLocal("son_flux", etat.son); majSons(); bson.innerHTML = ico(etat.son ? "sound" : "mute", 26); };
   if (etat.parentId) sb.from("yt_abonnements").select("channel_id").then(r => { (r.data || []).forEach(x => mesAbos.add(x.channel_id)); defil.querySelectorAll(".d-plus").forEach(b => { if (mesAbos.has(b.dataset.ch)) b.remove(); }); }, () => {});
 
   function dessinerModes() {
@@ -2269,7 +2269,10 @@ function vueFlux() {
     else if (actif === en.target && en.intersectionRatio < 0.3) { desactiver(en.target); actif = null; }
   }), { root: defil, threshold: [0, 0.3, 0.7, 1] });
   const obsSuite = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { obsSuite.unobserve(en.target); charger(); } }), { root: defil, rootMargin: "100% 0px" });
-  { const tic = setInterval(() => { if (!wrap.isConnected) { clearInterval(tic); return; } if (actif && actif._majTemps) actif._majTemps(); }, 500); }
+  { const tic = setInterval(() => {
+      /* On a quitté Voir : plus aucun son ne doit continuer */
+      if (!wrap.isConnected) { clearInterval(tic); wrap.querySelectorAll("video").forEach(v => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} }); wrap.querySelectorAll(".diapo").forEach(d => desactiver(d)); return; }
+      if (actif && actif._majTemps) actif._majTemps(); }, 500); }
 
   function majSons() {
     defil.querySelectorAll('[data-a="son"]').forEach(b => { b.innerHTML = `${ico(etat.son ? "sound" : "mute", 30)}<span></span>`; });
@@ -2279,6 +2282,7 @@ function vueFlux() {
   function activer(el) {
     if (actif === el) return;
     if (actif) desactiver(actif);
+    defil.querySelectorAll(".diapo").forEach(d => { if (d !== el) desactiver(d); });
     actif = el;
     const v = el.querySelector("video");
     if (!v && el._c && estYT(el._c)) lancerYT(el);
@@ -2286,7 +2290,8 @@ function vueFlux() {
       if (!v.getAttribute("src")) poserSrc(v, el._c);
       v.muted = !etat.son;
       const p = v.play();
-      if (p && p.catch) p.catch(() => { v.muted = true; etat.son = false; majSons(); v.play().catch(() => {}); });
+      /* Son activé par défaut. Si le navigateur refuse le son (site web), on lit sans son ; une coupure due au passage à la vidéo suivante ne relance rien */
+      if (p && p.catch) p.catch(err => { if (actif !== el || !err || err.name !== "NotAllowedError") return; v.muted = true; majSons(); v.play().catch(() => {}); });
     }
     el._vue = setTimeout(() => compterVue(el), 2000);
   }
@@ -2379,7 +2384,7 @@ function vueFlux() {
       k.disabled = false; sp.textContent = ok ? "✓ Hors-ligne" : "Échec";
     };
     }
-    if (b("son")) b("son").onclick = () => { etat.son = !etat.son; majSons(); };
+    if (b("son")) b("son").onclick = () => { etat.son = !etat.son; sauverLocal("son_flux", etat.son); majSons(); };
     if (b("abo")) b("abo").onclick = async ev => {
       ev.stopPropagation();
       if (!etat.parentId) { router("connexion", { message: "Connectez-vous pour vous abonner." }); return; }
