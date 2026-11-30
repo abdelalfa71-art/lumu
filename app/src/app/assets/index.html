@@ -12896,7 +12896,7 @@ appliquerLangue();
       if (!pret()) return;
       if (!estCreateur() || !etat.chaine) { bandeau("Seuls les créateurs peuvent publier. Connectez-vous avec un compte créateur."); sauverLocal(CLE_PARTAGE, null); attente = null; return; }
       const liste = attente; attente = null;
-      if (chargerLocal(CLE_PARTAGE, null) === liste) sauverLocal(CLE_PARTAGE, null);
+      sauverLocal(CLE_PARTAGE, null); /* une seule demande : la liste en attente est vidée dès qu'on la traite */
       const fichiers = [];
       for (const x of liste) {
         try {
