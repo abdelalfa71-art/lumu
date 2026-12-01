@@ -7,10 +7,10 @@
  },
  "versions": {
   "fr": "1.0.3",
-  "ff": "1.0.2",
+  "ff": "1.0.3",
   "ha": "1.2.2"
  },
- "maj": "2026-11-29",
+ "maj": "2026-12-01",
  "v": {
   "103:1-3": {
    "ar": [
@@ -66,6 +66,24 @@
     "Waɗanda suka yi ĩmãni kuma zukãtansu sukan natsu da ambaton Allah. To, da ambaton Allah[1] zukãta suke natsuwa."
    ]
   },
+  "14:40-41": {
+   "ar": [
+    "رَبِّ ٱجۡعَلۡنِي مُقِيمَ ٱلصَّلَوٰةِ وَمِن ذُرِّيَّتِيۚ رَبَّنَا وَتَقَبَّلۡ دُعَآءِ",
+    "رَبَّنَا ٱغۡفِرۡ لِي وَلِوَٰلِدَيَّ وَلِلۡمُؤۡمِنِينَ يَوۡمَ يَقُومُ ٱلۡحِسَابُ"
+   ],
+   "fr": [
+    "Rends-moi, Seigneur, assidu à la prière, ainsi qu’une partie de ma descendance. Veuille, Seigneur, exaucer mon invocation.",
+    "Veuille, Seigneur, me pardonner, ainsi qu’à mes père et mère et aux croyants, le Jour du jugement dernier. »"
+   ],
+   "ff": [
+    "Joomi am, waɗan ñiiɓnoowo juulde e ɓeynugol am ngol. Joomi amen, jaɓ toraare am nden.",
+    "Joomi amen, haforanam min e jipnaaɓe am ɓeen e gooŋɗimɓe ɓen, ñalnde ñaawoore nden dorotoo\"."
+   ],
+   "ha": [
+    "\"Yã Ubangijina! Ka sanyã ni mai tsayar da salla. Kuma daga zũriyyata. Yã Ubangijinmu! Kuma Ka karɓi addu'ata.\"",
+    "\"Yã Ubangijinmu! Ka yi gãfara gare ni, kuma ga mahaifãna, kuma da mũminai, a rãnar da hisãbi yake tsayãwa.\""
+   ]
+  },
   "15:99": {
    "ar": [
     "وَٱعۡبُدۡ رَبَّكَ حَتَّىٰ يَأۡتِيَكَ ٱلۡيَقِينُ"
@@ -102,7 +120,7 @@
     "Gloire à Celui qui, de nuit, fit voyager Son serviteur[1] de la Mosquée sacrée de la Mecque à la Mosquée éloignée de Jérusalem, dont Il a béni les alentours, afin de lui montrer certains de Ses signes. Il est, en vérité, Celui qui entend tout et voit tout."
    ],
    "ff": [
-    "Senaare wondani oon doƴnuɗo Jeyaaɗo makko on jehma, iwde ta juulirde hormante haa ka juulirde woɗɗitiinde, nden nde min mbarkini banŋe mun,fii yo min kollu mo immorde e aayeeje amen. Pellet, Ko Kaŋko woni Nanoowo, ji’oowo."
+    "Senaare wondani oon doƴnuɗo Jeyaaɗo makko on jehma, iwde ta juulirde hormante haa ka juulirde woɗɗitiinde, nden nde min mbarkini banŋe mun,fii yo min kollu mo immorde e aayeeje amen. Pellet, Ko Kaŋko woni Nanoowo, ji'oowo."
    ],
    "ha": [
     "Tsarki ya tabbata ga wanda Ya yi tafiyar dare[1] da bãwanSa da dare daga Masallaci mai alfarma zuwa ga Masallaci mafi nĩsa[2] wanda Muka sanya albarka a gefensa dõmin Mu nũna masa daga ãyõyinMu. Lalle ne Shi shĩ ne Mai ji, Mai gani."
@@ -136,6 +154,34 @@
     "Kuma da dare, sai ka yi hĩra[1] da shi (Alƙur'ãni) akan ƙãri gare ka. Akwai tsammãnin Ubangijin ka Ya tãyar da kai a wani matsayi gõdadde."
    ]
   },
+  "17:80": {
+   "ar": [
+    "وَقُل رَّبِّ أَدۡخِلۡنِي مُدۡخَلَ صِدۡقٖ وَأَخۡرِجۡنِي مُخۡرَجَ صِدۡقٖ وَٱجۡعَل لِّي مِن لَّدُنكَ سُلۡطَٰنٗا نَّصِيرٗا"
+   ],
+   "fr": [
+    "Dis : « Assure-moi, Seigneur, une entrée des plus dignes[27] et une sortie tout aussi digne[28]. Et accorde-moi une force et des arguments que je puisse opposer à mes adversaires. »"
+   ],
+   "ff": [
+    "Ma'aku: \"Jooma, naadira naatirgal goonga yaltiniraa mi jaltirgal goonga, mbaɗanaa mi immorde ka maaɗa doole ballal\"."
+   ],
+   "ha": [
+    "Kuma ka ce: \"Yã Ubangijĩna[1]! Ka shigar, da ni shigar gaskiya, kuma Ka fitar da ni fitar gaskiya. Kuma Ka sanya mini, daga gun Ka, wani ƙarfi mai taimako.\""
+   ]
+  },
+  "18:10": {
+   "ar": [
+    "إِذۡ أَوَى ٱلۡفِتۡيَةُ إِلَى ٱلۡكَهۡفِ فَقَالُواْ رَبَّنَآ ءَاتِنَا مِن لَّدُنكَ رَحۡمَةٗ وَهَيِّئۡ لَنَا مِنۡ أَمۡرِنَا رَشَدٗا"
+   ],
+   "fr": [
+    "Lorsque, s’étant réfugiés dans une caverne[3], ces jeunes gens implorèrent : « Veuille, Seigneur, par un effet de Ta miséricorde, nous assister dans notre entreprise et nous ménager une issue favorable. »"
+   ],
+   "ff": [
+    "Tuma nde sukaaɓe ɓen cornoo to wimmbo, ɓe mbi'i: \"Joomi amen okku men immorde ka maaɗa Hinnayee=yurmeende newinanaa amen kadi e fiyaake amen peewal."
+   ],
+   "ha": [
+    "A lõkacin da samarin suka tattara zuwa ga kõgon, sai suka ce: \"Ya Ubangijinmu[1]! Ka bã mu wata rahama daga gare Ka, kuma Ka sauƙaƙe mana (sãmun) shiriya daga al'amarinmu.\""
+   ]
+  },
   "20:114": {
    "ar": [
     "فَتَعَٰلَى ٱللَّهُ ٱلۡمَلِكُ ٱلۡحَقُّۗ وَلَا تَعۡجَلۡ بِٱلۡقُرۡءَانِ مِن قَبۡلِ أَن يُقۡضَىٰٓ إِلَيۡكَ وَحۡيُهُۥۖ وَقُل رَّبِّ زِدۡنِي عِلۡمٗا"
@@ -150,6 +196,32 @@
     "Sa'an nan Allah Mamallaki, Tabbatacce Yã ɗaukaka. Kuma kada ka yi gaggãwa[1] da Alƙur'ãni a gabãnin a ƙãre wahayinsa zuwa gare ka. Kuma ka ce: \"Yã Ubangiji! Ka ƙãra mini ilmi.\""
    ]
   },
+  "20:25-28": {
+   "ar": [
+    "قَالَ رَبِّ ٱشۡرَحۡ لِي صَدۡرِي",
+    "وَيَسِّرۡ لِيٓ أَمۡرِي",
+    "وَٱحۡلُلۡ عُقۡدَةٗ مِّن لِّسَانِي",
+    "يَفۡقَهُواْ قَوۡلِي"
+   ],
+   "fr": [
+    "Moïse dit : « Veuille, Seigneur, dissiper l’angoisse qui m’oppresse,",
+    "me faciliter l’accomplissement de ma mission,",
+    "et me débarrasser de mes difficultés d’élocution,",
+    "afin qu’ils saisissent parfaitement mes paroles."
+   ],
+   "ff": [
+    "O maaki: \"Jooma Yaacnanam ɓernde am nde.",
+    "Newinana am fiyaake am on.",
+    "Piɓtaa fiɓnde nde e ɗemngal am.",
+    "Fii yoo ɓe pahmu konngol am ngol."
+   ],
+   "ha": [
+    "Ya ce: \"Ya Ubangiji! Ka buɗa[1] mini, ƙirjĩna.",
+    "kuma ka sawwake mun Al'amari na",
+    "\"Kuma Ka warware mini wani ƙulli daga harshẽna.\"",
+    "\"Su fahimci maganãta.\""
+   ]
+  },
   "21:107": {
    "ar": [
     "وَمَآ أَرۡسَلۡنَٰكَ إِلَّا رَحۡمَةٗ لِّلۡعَٰلَمِينَ"
@@ -162,6 +234,20 @@
    ],
    "ha": [
     "Kuma ba Mu aike ka ba fãce dõmin wata rahama ga talikai."
+   ]
+  },
+  "21:87": {
+   "ar": [
+    "وَذَا ٱلنُّونِ إِذ ذَّهَبَ مُغَٰضِبٗا فَظَنَّ أَن لَّن نَّقۡدِرَ عَلَيۡهِ فَنَادَىٰ فِي ٱلظُّلُمَٰتِ أَن لَّآ إِلَٰهَ إِلَّآ أَنتَ سُبۡحَٰنَكَ إِنِّي كُنتُ مِنَ ٱلظَّٰلِمِينَ"
+   ],
+   "fr": [
+    "Mentionne aussi l’homme au poisson[16] qui, irrité, quitta son peuple sans connaître le sort que Nous lui réservions. Il implora alors dans les ténèbres[17] : « Il n’est de divinité en droit d’être adorée que Toi. Gloire à Toi ! Je me suis comporté en homme injuste ! »"
+   ],
+   "ff": [
+    "[Jaŋto kadi fii] Jannuuni tuma nde o yahnoo ko o tikkuɗo o sikki won'de Min njarribtaaka e hoore makko, o noddi ka niɓe; \"Won'de deweteeɗo alaa si wanaa An Senaare wonanii Ma, min dey mi laatike jeyaaɗo e tooñuɓe ɓen\"."
+   ],
+   "ha": [
+    "Kuma mai kifi[1] a sã'ad da ya tafi yanã mai hushi, sai ya yi zaton cẽwa ba zã Mu ƙuƙunta masa ba. Sai ya yi kira a cikin duffai cẽwa, \"Bãbu abĩn bautãwa fãce Kai. Tsarki ya tabbata a gare Ka. Lalle ne nĩ, na kasance daga azzãlumai.\""
    ]
   },
   "22:27": {
@@ -206,6 +292,20 @@
     "Nãmõminsu bã za su sãmi Allah ba haka jinainansu amma taƙawa daga gare ku tanã, sãmun Sa. Kamar haka Ya hõre su sabõda ku dõmin ku girmama Allah sabõda shiriyar da Ya yi muku. Kuma ka yi bushãra ga mãsu kyautata yi."
    ]
   },
+  "23:118": {
+   "ar": [
+    "وَقُل رَّبِّ ٱغۡفِرۡ وَٱرۡحَمۡ وَأَنتَ خَيۡرُ ٱلرَّٰحِمِينَ"
+   ],
+   "fr": [
+    "Dis : « Veuille, Seigneur, m’accorder Ton pardon et Ta miséricorde qui dépasse toute miséricorde ! »"
+   ],
+   "ff": [
+    "Maaku: \"Jooma am, Yaafo Yurmo ko Aan Ɓuri Moƴƴude Yurmeteeɓe ɓen.\""
+   ],
+   "ha": [
+    "Kuma ka ce: \"Yã Ubangijina! Ka yi gãfara, Ka yi rahama, kuma Kai ne Mafi alhẽrin mãsu rahama.\""
+   ]
+  },
   "25:47": {
    "ar": [
     "وَهُوَ ٱلَّذِي جَعَلَ لَكُمُ ٱلَّيۡلَ لِبَاسٗا وَٱلنَّوۡمَ سُبَاتٗا وَجَعَلَ ٱلنَّهَارَ نُشُورٗا"
@@ -218,6 +318,20 @@
    ],
    "ha": [
     "Kuma shĩ ne wanda Ya sanya muku dare ya zama tũfa da barci ya zama hũtãwa, dã yini ya zama lokacin tãshi (kamar Tashin ¡iyãma)."
+   ]
+  },
+  "25:74": {
+   "ar": [
+    "وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبۡ لَنَا مِنۡ أَزۡوَٰجِنَا وَذُرِّيَّٰتِنَا قُرَّةَ أَعۡيُنٖ وَٱجۡعَلۡنَا لِلۡمُتَّقِينَ إِمَامًا"
+   ],
+   "fr": [
+    "ceux qui disent : « Veuille, Seigneur, faire de nos épouses et de nos enfants une source de joie pour nous et faire de nous des modèles de piété. »"
+   ],
+   "ff": [
+    "E ɓeen wi'ooɓe: \"Joomi amen, okku men immorde e sonnaaɓe amen e geɗalɓe amen ɓuuɓendan gite, waɗaa min wonan'de hulooɓe Alla ɓen ñentinteeɓe\"."
+   ],
+   "ha": [
+    "Kuma waɗanda suke cẽwa \"Yã Ubangijinmu! Ka bã mu sanyin idãnu daga mãtanmu da zũriyarmu, kuma Ka sanya[1] mu shũgabanni ga mãsu taƙawa.\""
    ]
   },
   "26:61-63": {
@@ -256,6 +370,42 @@
     "Kuma Muka tsĩrar da Mũsã da waɗanda suke tãre da shi gabã ɗaya."
    ]
   },
+  "26:83-85": {
+   "ar": [
+    "رَبِّ هَبۡ لِي حُكۡمٗا وَأَلۡحِقۡنِي بِٱلصَّٰلِحِينَ",
+    "وَٱجۡعَل لِّي لِسَانَ صِدۡقٖ فِي ٱلۡأٓخِرِينَ",
+    "وَٱجۡعَلۡنِي مِن وَرَثَةِ جَنَّةِ ٱلنَّعِيمِ"
+   ],
+   "fr": [
+    "Veuille, Seigneur, me faire don de la sagesse et rejoindre les pieux croyants,",
+    "faire que mes vertus et mes mérites passent à la postérité[7],",
+    "faire de moi l’un des héritiers des jardins de la félicité,"
+   ],
+   "ff": [
+    "Joomam, okkam Ganndal wattidaa mi e moƴƴuɓe ɓe.",
+    "Mbaɗanaa kam jaŋto moƴƴo ka sakkitiiɓe ɓen.",
+    "Mbaɗaa mi jiyaaɗo e ronooɓe Aljanna Neemaaji ɗin."
+   ],
+   "ha": [
+    "\"Ya Ubangijĩna! Ka ba ni hukunci, kuma Ka riskar da ni ga sãlihai.\"",
+    "\"Kuma Ka sanya mini harshen gaskiya[1] a cikin mutãnen ƙarshe.\"",
+    "\"Kuma Ka sanya ni daga magãdan Aljannar ni'ima.\""
+   ]
+  },
+  "28:24": {
+   "ar": [
+    "فَسَقَىٰ لَهُمَا ثُمَّ تَوَلَّىٰٓ إِلَى ٱلظِّلِّ فَقَالَ رَبِّ إِنِّي لِمَآ أَنزَلۡتَ إِلَيَّ مِنۡ خَيۡرٖ فَقِيرٞ"
+   ],
+   "fr": [
+    "Moïse abreuva donc leurs bêtes, puis alla se mettre à l’ombre en implorant : « J’ai grand besoin, Seigneur, de tout bienfait que Tu voudras bien répandre sur moi. »"
+   ],
+   "ff": [
+    "O yarnani ɓe [dammi ɗin], refti o huccitiri ka ɗowdi, o maaki: \"Joomi am, min ko njippinɗaa e am woo e moƴƴere, ko mi katonjiɗo\"."
+   ],
+   "ha": [
+    "Sai ya shãyar musu, sa'an nan kuma ya jũya zuwa ga inuwa, sa'an nan ya ce: \"Yã Ubangijĩna! Lalle ne, ga abin da Ka saukar zuwa gare ni na alhẽri ni mai bukãta ne.\""
+   ]
+  },
   "2:144": {
    "ar": [
     "قَدۡ نَرَىٰ تَقَلُّبَ وَجۡهِكَ فِي ٱلسَّمَآءِۖ فَلَنُوَلِّيَنَّكَ قِبۡلَةٗ تَرۡضَىٰهَاۚ فَوَلِّ وَجۡهَكَ شَطۡرَ ٱلۡمَسۡجِدِ ٱلۡحَرَامِۚ وَحَيۡثُ مَا كُنتُمۡ فَوَلُّواْ وُجُوهَكُمۡ شَطۡرَهُۥۗ وَإِنَّ ٱلَّذِينَ أُوتُواْ ٱلۡكِتَٰبَ لَيَعۡلَمُونَ أَنَّهُ ٱلۡحَقُّ مِن رَّبِّهِمۡۗ وَمَا ٱللَّهُ بِغَٰفِلٍ عَمَّا يَعۡمَلُونَ"
@@ -264,7 +414,7 @@
     "Nous te voyons sans cesse tourner le visage vers le ciel[68]. Nous allons par conséquent t’orienter dans une direction dont tu seras pleinement satisfait. Tourne donc, en prière, ton visage vers la Mosquée sacrée de la Mecque. Où que vous soyez, tournez-vous dans sa direction. Ceux qui ont reçu les Ecritures savent pertinemment que ceci est la vérité émanant de leur Seigneur. Allah n’est certainement pas inattentif à leurs agissements."
    ],
    "ff": [
-    "Tigi min njiyii baylitogol yeeso maa ngoo he ndowgu (kammu) nguu . Maa min kuccitn ma hoccotirde weloore ma , hoccotin yeeso maa ngoo bannge Juulirde Hoormaande ndee . kala ɗo ngon-ɗon, kuccinee geece  (jeese) mon ɗee bannge mayre , Pellet, ɓeen rokkaaɓe defte ɓee eɓe  nganndi [Al Qur'aanaare nden] ko nde goonga immorde ka (to) Joomi maɓɓe, Alla wonaa  belsintooɗo ko ɓe ngollotoo koo ."
+    "Tigi min njiyii baylitogol yeeso maa ngoo he ndowgu (kammu) nguu . Maa min kuccitn ma hoccotirde weloore ma , hoccotin yeeso maa ngoo bannge Juulirde Hoormaande ndee . kala ɗo ngon-ɗon, kuccinee geece (jeese) mon ɗee bannge mayre , Pellet, ɓeen rokkaaɓe defte ɓee eɓe nganndi [Al Qur'aanaare nden] ko nde goonga immorde ka (to) Joomi maɓɓe, Alla wonaa belsintooɗo ko ɓe ngollotoo koo ."
    ],
    "ha": [
     "Lalle ne, Muna ganin jujjũyãwar fuskarka a cikin sama. To, lalle ne, Mu jũyar da kai ga Alƙibla wadda kake yardã da ita. Sai ka jũyar da fuskarka wajen Masallãci Tsararre, kuma inda duk kuka kasance, to, ku jũyar da fuskõkinku jiharsa. Kuma lalle ne waɗanda aka bai wa Littãfi, haƙĩƙa su, sunã sanin lalle ne, shĩ ne gaskiya, daga Ubangijinka. Kuma Allah bai zama Mai gafala ba daga abin da suke aikatãwa."
@@ -278,7 +428,7 @@
     "Souvenez-vous donc de Moi, Je me souviendrai de vous[71]. Montrez-vous reconnaissants envers Moi, gardez-vous de renier Mes bienfaits."
    ],
    "ff": [
-    "Jaŋtee lam (njaŋte-ɗee kam), mi anndita  on; jaarnee Lam wata on yeddam."
+    "Jaŋtee lam (njaŋte-ɗee kam), mi anndita on; jaarnee Lam wata on yeddam."
    ],
    "ha": [
     "Sabõda haka, ku tuna Ni, In tunã ku, kuma ku yi gõdiya gare Ni, kuma kada ku butulce Mini."
@@ -348,7 +498,7 @@
     "Le pèlerinage se déroule en des mois déterminés[108]. Quiconque s’impose d’accomplir le pèlerinage[109] au cours de ces mois doit s’interdire tout rapport conjugal[110], tout péché et toute vaine dispute pendant la durée du pèlerinage. Et sachez qu’il n’est de bien que vous accomplissiez dont Allah n’ait connaissance. Emportez des provisions de route, mais sachez que le meilleur viatique est la crainte d’Allah. Craignez-Moi donc, vous qui êtes doués de raison !"
    ],
    "ff": [
-    "Hajju ngun (hajju oo):ko lebbi anndaaɗi. Mo anniyike he nder majji hajju,renndugol he debbo alaa,wanaa faasoqingol wanaa kadi yeddondiro ka hajju.Kala ko mbaɗ-ɗon he moƴƴere Alla  (Geno) na anndi ɗum .Yooɓee (njooɓo-ɗee),ko ɓuri moƴƴude he njooɓa, ko deentol. Hulee Lam joomiraaɓe hakkillaaji."
+    "Hajju ngun (hajju oo):ko lebbi anndaaɗi. Mo anniyike he nder majji hajju,renndugol he debbo alaa,wanaa faasoqingol wanaa kadi yeddondiro ka hajju.Kala ko mbaɗ-ɗon he moƴƴere Alla (Geno) na anndi ɗum .Yooɓee (njooɓo-ɗee),ko ɓuri moƴƴude he njooɓa, ko deentol. Hulee Lam joomiraaɓe hakkillaaji."
    ],
    "ha": [
     "Hajji watanni ne sanannu. To, wanda ya yi niyyar hajji[1] a cikinsu to bãbu jimã'i kuma bãbu fãsiƙanci, kuma bãbu jãyayya a cikin hajji. Kuma abin da kuka aikata daga alhẽri, Allah Ya san shi. Kuma ku yi guzuri. To, mafi alhẽrin guzuri yin taƙawa. Kuma ku bi Ni da taƙawa, ya ma'abuta hankula."
@@ -390,7 +540,7 @@
     "Accomplissez assidûment vos prières, en particulier la plus méritoire des prières[147], en vous tenant humblement devant Allah."
    ],
    "ff": [
-    "Reenee  juulɗe ɗen, e juulde hakkundeere nden. Daranoɗon Alla ko o toƴƴiniiɓe"
+    "Reenee juulɗe ɗen, e juulde hakkundeere nden. Daranoɗon Alla ko o toƴƴiniiɓe"
    ],
    "ha": [
     "Ku tsare[1] lõkatai a kan sallõli da salla mafificiya. Kuma ku tsayu kuna mãsu ƙanƙan da kai ga Allah."
@@ -494,6 +644,20 @@
     "Lalle ne, a cikin halittar sammai da ƙasa da sãɓãwar dare da yini akwai ãyõyi ga ma'abũta hankali."
    ]
   },
+  "3:193": {
+   "ar": [
+    "رَّبَّنَآ إِنَّنَا سَمِعۡنَا مُنَادِيٗا يُنَادِي لِلۡإِيمَٰنِ أَنۡ ءَامِنُواْ بِرَبِّكُمۡ فَـَٔامَنَّاۚ رَبَّنَا فَٱغۡفِرۡ لَنَا ذُنُوبَنَا وَكَفِّرۡ عَنَّا سَيِّـَٔاتِنَا وَتَوَفَّنَا مَعَ ٱلۡأَبۡرَارِ"
+   ],
+   "fr": [
+    "Nous avons, Seigneur, entendu un homme appeler à la foi et à croire en Toi, et avons répondu à son appel. Veuille, Seigneur, pardonner nos péchés, effacer nos fautes et nous faire rejoindre, à notre mort, les pieux croyants."
+   ],
+   "ff": [
+    "Joomi amen, menen men nanii noddoowo no nodda e goŋɗinal wonnde: \"Goŋɗinee Joomi mon\", men gomɗini. Joomi amen, Haforan men junuubi amen, Motanaa men boneeji amen, mbarda men e ɗigguɓe ɓen."
+   ],
+   "ha": [
+    "\"Yã Ubangijinmu! Lalle ne mũ mun ji Mai kira yanã kira zuwa ga ĩmãni cẽwa, 'Ku yi ĩmãni da Ubangijinku.' Sai muka yi ĩmãni. Yã Ubangijinmu! Sabõda haka Ka gãfarta mana zunubanmu, kuma Ka kankare miyãgun ayyukanmu daga gare mu. Kuma Ka karɓi rãyukanmu tãre da mutãnen kirki."
+   ]
+  },
   "3:31": {
    "ar": [
     "قُلۡ إِن كُنتُمۡ تُحِبُّونَ ٱللَّهَ فَٱتَّبِعُونِي يُحۡبِبۡكُمُ ٱللَّهُ وَيَغۡفِرۡ لَكُمۡ ذُنُوبَكُمۡۚ وَٱللَّهُ غَفُورٞ رَّحِيمٞ"
@@ -502,10 +666,24 @@
     "Dis : « Si vous aimez véritablement Allah, suivez-moi ! Allah vous aimera et vous pardonnera vos péchés. Allah est Très Clément et Très Miséricordieux. »"
    ],
    "ff": [
-    "31wii si onngonii hoɗon njidi Alla, cukke e am,  Alla yiɗa on yaafo mon bakkatuuji mon, Alla ko kafroowo jurmotooɗo."
+    "31wii si onngonii hoɗon njidi Alla, cukke e am, Alla yiɗa on yaafo mon bakkatuuji mon, Alla ko kafroowo jurmotooɗo."
    ],
    "ha": [
     "Ka ce: \"Idan kun kasance kunã son Allah to, ku bĩ ni, Allah Ya sõ ku, kuma Ya gãfarta muku zunubanku. Kuma Allah Mai gãfara ne, Mai jin ƙai.\""
+   ]
+  },
+  "3:8": {
+   "ar": [
+    "رَبَّنَا لَا تُزِغۡ قُلُوبَنَا بَعۡدَ إِذۡ هَدَيۡتَنَا وَهَبۡ لَنَا مِن لَّدُنكَ رَحۡمَةًۚ إِنَّكَ أَنتَ ٱلۡوَهَّابُ"
+   ],
+   "fr": [
+    "Ils disent : « Seigneur ! Ne détourne pas nos cœurs de la foi après nous avoir guidés, mais accorde-nous, par un effet de Ta miséricorde, de Tes faveurs en nous maintenant fermement attachés à la foi. C’est Toi le Grand Donateur !"
+   ],
+   "ff": [
+    "joomi amen, wata ooñu ɓerɗe amen ɗen ɓaawo nde fewnu-ɗaa men, yeɗu men yurmeende immorde ka maaɗa.Pellet ko aan woni dokko."
+   ],
+   "ha": [
+    "Yã Ubangijinmu! Kada Ka karkatar da zukãtanmu bãyan har Kã shiryar da mu, kuma Ka bã mu rahama daga gunKa. Lalle ne, Kai, Kai ne Mai yawan kyauta."
    ]
   },
   "3:97": {
@@ -516,7 +694,7 @@
     "S’y trouvent des signes manifestes, au nombre desquels la station d’Abraham[26]. Quiconque y pénètre se trouve en sécurité. Se rendre en pèlerinage à ce sanctuaire est un devoir envers Allah pour quiconque en a les moyens. Quant à celui qui, par impiété, se détourne de cette obligation, qu’il sache qu’Allah peut parfaitement se passer des hommes."
    ],
    "ff": [
-    "Ino e mayru kaawisaaji ɓannguɗe : darorde Ibraahiima nden. Kala naatuɗo e mayru, o laatoo kooliiɗo. No woodani Alla e dow yimɓe ɓen hajjugol ka Suudu [hormaandu], wona nde on hattanɗo e mayru laawol. Kala on yedduɗo, pellet, Alla ko Yonndiniiɗo e winndere nden."
+    "Ino e mayru kaawisaaji ɓannguɗe: darorde Ibraahiima nden. Kala naatuɗo e mayru, o laatoo kooliiɗo. No woodani Alla e dow yimɓe ɓen hajjugol ka Suudu [hormaandu], wona nde on hattanɗo e mayru laawol. Kala on yedduɗo, pellet, Alla ko Yonndiniiɗo e winndere nden."
    ],
    "ha": [
     "A cikinsa akwai ãyõyi bayyanannu; (ga misãli) matsayin Ibrãhĩma. Kuma wanda ya shige shi yã kasance amintacce. Kuma akwai hajjin ¦ãkin dõmin Allah a kan mutãne, ga wanda ya sãmi ĩkon zuwa gare shi, kuma wanda ya kafirta to lalle Allah Mawadãci ne daga barin tãlikai."
@@ -544,7 +722,7 @@
     "Quiconque émigre par obéissance à Allah trouvera sur terre d’innombrables refuges et d’abondantes richesses. Quant à celui qui, après avoir quitté son foyer, poussé par le désir d’émigrer vers Allah et Son Messager, trouve la mort avant d’atteindre le but qu’il s’était fixé, sa récompense incombe à Allah qui est Très Clément et Très Miséricordieux."
    ],
    "ff": [
-    "Kalomo feri e laawol Alla ngol o taway ka leydi yolɗere ɗuuɗunde e yaajeende. Kala jaltuɗo e suudu mu'un ko o perɗo faade e Alla e Nulaaɗo Makko on,  maayde nden heɓti mo, gooŋɗii njoɓdi makko ndin tabitii ka Alla. Alla seeraani jaafotooɗo, jurmtooɗo."
+    "Kalomo feri e laawol Alla ngol o taway ka leydi yolɗere ɗuuɗunde e yaajeende. Kala jaltuɗo e suudu mu'un ko o perɗo faade e Alla e Nulaaɗo Makko on, maayde nden heɓti mo, gooŋɗii njoɓdi makko ndin tabitii ka Alla. Alla seeraani jaafotooɗo, jurmtooɗo."
    ],
    "ha": [
     "Kuma wanda ya yi hijira a cikin hanyar[1] Allah, zai sãmu, a cikin ƙasa, wurãren jũyãwa mãsu yawa da yalwa. Kuma wanda ya fita daga gidansa yana mai hijira zuwa ga Allah da ManzonSa, sa'an nan kuma mutuwa ta riske shi, to, lalle ne, lãdarsa tã auku ga Allah, Kuma Allah Yã kasance, a gare ku, Mai gãfara, Mai jin ƙai."
@@ -632,7 +810,7 @@
     "Vous sont défendus la bête morte, le sang, la viande de porc, la bête sacrifiée aux fausses divinités, celle morte par étouffement ou strangulation, celle frappée à mort, celle qui succombe à une chute ou à un coup de corne, celle partiellement dévorée par une bête féroce - excepté celle que vous avez pu égorger alors qu’elle était vivante - mais aussi les bêtes immolées sur les autels païens. Il vous est également interdit de consulter le sort au moyen de flèches[10]. Transgresser l’un de ces interdits constitue une grave désobéissance. Les mécréants ont perdu tout espoir de vous voir renier la foi. Ne les craignez donc pas, mais craignez-Moi. Aujourd’hui, J’ai parachevé votre religion, Je vous ai comblés de Mes bienfaits et J’agrée pour vous l’islam comme religion[11]. Quiconque cependant, poussé par la faim, sans intention de transgresser, serait contraint de consommer la viande de ces bêtes ne commet aucun péché. Allah, en vérité, est Très Clément et Très Miséricordieux."
    ],
    "ff": [
-    "Harminaama e dow mooɗon : jiibe, e ƴiiƴam, e teewu ngiroowu(mbaba\nTuga) kala ko ewnoraa ko wanaa Innde Alla e kirsol, e ɗeɗɗii ngol, e luubaa(lukkangol) ngol, e pukiii ngol, e kawa ngol, e ko ñanfenji ɗin ñaami -si wanaa ko kirsuɗon, e ko hirsanaa sanamuuji ɗin, e nde ceetndinorton payanɗe ɗen. Ɗum mooɗon ko yaltude. ɗoftaare Hannde yedduɓe ɓen taƴike e diine mon o, wota on kulee ɓe, kulee kam. Hannde Mi timminanii on diine mon oo mi timminii e dow mooɗon dokkam ɗe. Mi welanaama on Lislaamu on diine. Kala on ɓittiiɗo e heege hara wanaa o jawtuɗo [ooñii] e bakkaatu on, pellet, Alla ko kafrowo, jurmotooɗo."
+    "Harminaama e dow mooɗon: jiibe, e ƴiiƴam, e teewu ngiroowu(mbaba\nTuga) kala ko ewnoraa ko wanaa Innde Alla e kirsol, e ɗeɗɗii ngol, e luubaa(lukkangol) ngol, e pukiii ngol, e kawa ngol, e ko ñanfenji ɗin ñaami -si wanaa ko kirsuɗon, e ko hirsanaa sanamuuji ɗin, e nde ceetndinorton payanɗe ɗen. Ɗum mooɗon ko yaltude. ɗoftaare Hannde yedduɓe ɓen taƴike e diine mon o, wota on kulee ɓe, kulee kam. Hannde Mi timminanii on diine mon oo mi timminii e dow mooɗon dokkam ɗe. Mi welanaama on Lislaamu on diine. Kala on ɓittiiɗo e heege hara wanaa o jawtuɗo [ooñii] e bakkaatu on, pellet, Alla ko kafrowo, jurmotooɗo."
    ],
    "ha": [
     "An haramta muku mũshe da jini da nãman alade da abin da aka ambaci sũnan wanin Allah a gare shi, da mãƙararriya da jefaffiya da mai gangarõwa da sõkakkiya, da abin da mãsu dãgi suka ci, fãce abin da kuka yanka, da abin da aka yanka a kan gunki (shĩ ma an haramta). Kuma kada ku yi rabo da kibiyoyi na cãca wannan fãsiƙanci ne, A yau waɗanda suka kãfirta sun yanke ƙauna daga addininku. Sabõda haka kada ku ji tsõronsu kuma ku ji tsõroNa. A yau Nã kammalã muku addininku, Kuma Nã cika ni'imaTa a kanku, Kuma Nã yarda da Musulunci ya zama addini a gare ku. To, wanda aka sanya wa lalũra a cikin yunwa mai tsanani, bã yana mai karkata zuwa ga wani zunubi ba, to, lalle ne Allah Mai gãfara ne, Mai jin ƙai."
@@ -702,7 +880,7 @@
     "C’est Lui qui vous a facilité la vie[3] sur terre. Parcourez donc ses contrées et nourrissez-vous des dons du Seigneur. C’est vers Lui que vous serez rassemblés."
    ],
    "ff": [
-    "Ko Kaŋko waɗani on leydi ndin eeltaandi : haray njehee e seraaji mayri, ñaamon e arsike makko. Ko ka makko woni ummital ngal."
+    "Ko Kaŋko waɗani on leydi ndin eeltaandi: haray njehee e seraaji mayri, ñaamon e arsike makko. Ko ka makko woni ummital ngal."
    ],
    "ha": [
     "Shi, (Allah), Yã sanya muku ƙasa hõrarriya, sai ku tafi cikin sãsanninta, kuma ku ci daga arzikin Sa, kuma zuwa gare shi ne tãshin yake."
@@ -734,6 +912,34 @@
    ],
    "ha": [
     "Wanda ya zo da kyakkyãwan aiki guda, to, yanã da gõma ɗin misãlansa. Kuma wanda ya zo da mũgun aiki gũda, to, bã zã a sãka masa ba fãce da misãlinsa. Kuma sũ bã a zãluntar su."
+   ]
+  },
+  "71:28": {
+   "ar": [
+    "رَّبِّ ٱغۡفِرۡ لِي وَلِوَٰلِدَيَّ وَلِمَن دَخَلَ بَيۡتِيَ مُؤۡمِنٗا وَلِلۡمُؤۡمِنِينَ وَٱلۡمُؤۡمِنَٰتِۖ وَلَا تَزِدِ ٱلظَّٰلِمِينَ إِلَّا تَبَارَۢا"
+   ],
+   "fr": [
+    "Veuille, Seigneur, me pardonner, ainsi qu’à mes père et mère, à quiconque franchira le seuil de ma demeure le cœur rempli de foi, et à l’ensemble des croyants et des croyantes. Et veuille enfoncer plus encore les mécréants dans la ruine. »"
+   ],
+   "ff": [
+    "Joomi am, kaforanam miin e jibinɓe kam ɓen, e ɓen gooŋɗinɓe naatuɓe ka suudu am, e gooŋɗinɓe worɓe ɓen e gooŋɗinɓe rewɓe ɓeen; wata A ɓeydir tooñuɓe ɓeen, si wonaa halakuyee."
+   ],
+   "ha": [
+    "\"Ya Ubanginjina! Ka yi mini gãfara (ni) da mahaifana biyu, da wanda ya shiga gidana, yana mai ĩmãni, da mũminai maza da mũminai mãtã, kuma kada Ka ƙãrã wa azzãlumai kõme sai halaka.\""
+   ]
+  },
+  "7:23": {
+   "ar": [
+    "قَالَا رَبَّنَا ظَلَمۡنَآ أَنفُسَنَا وَإِن لَّمۡ تَغۡفِرۡ لَنَا وَتَرۡحَمۡنَا لَنَكُونَنَّ مِنَ ٱلۡخَٰسِرِينَ"
+   ],
+   "fr": [
+    "Ils dirent : « Seigneur ! Nous avons été injustes envers nous-mêmes. Si Tu nous refuses Ton pardon et nous prives de Ta miséricorde, nous serons à jamais perdus. »"
+   ],
+   "ff": [
+    "Ɓe mbi'i: \"Joomi amen, min tooñii ko'e amen. Si A yaafaakii amen njurmiɗaa amen, ma min njeye e sooyɓe ɓeen\"."
+   ],
+   "ha": [
+    "Suka ce: \"Ya Ubangijinmu! Mun zãlunci kanmu. Kuma idan ba Ka gãfarta mana ba, kuma Ka yi mana rahama, haƙĩƙa, Munã kasancẽwa daga mãsu hasãra.\""
    ]
   },
   "89:1-2": {
@@ -780,7 +986,7 @@
     "La Nuit des décrets divins est plus bénie que mille mois réunis[3]."
    ],
    "ff": [
-    "Leylatu  qadri oon ɓuri ujunere lewru moƴƴude."
+    "Leylatu qadri oon ɓuri ujunere lewru moƴƴude."
    ],
    "ha": [
     "Lailatul ¡adari mafi alheri ne daga wasu watanni dubu."
@@ -794,7 +1000,7 @@
     "Voilà que vous est venu un Messager issu de vous, à la fois sensible à vos souffrances, désireux de vous voir embrasser la foi et plein de compassion et de miséricorde envers les croyants."
    ],
    "ff": [
-    "Mi  wooɗndi nulaaɗo arii  e mooɗon, jeyaaɗo emon hino saɗta e makko ko tampoton, deerɗuɗo e mooɗon, newaniiɗo hinnotooɗo(yurmotoodo) gooŋɗinɓe ɓeen."
+    "Mi wooɗndi nulaaɗo arii e mooɗon, jeyaaɗo emon hino saɗta e makko ko tampoton, deerɗuɗo e mooɗon, newaniiɗo hinnotooɗo(yurmotoodo) gooŋɗinɓe ɓeen."
    ],
    "ha": [
     "Lalle ne, haƙĩƙa, Manzo[1] daga cikinku yã je muku. Abin da kuka wahala da shi mai nauyi ne a kansa. Mai kwaɗayi ne sabõda ku. Ga muminai Mai tausayi ne, Mai jin ƙai."
@@ -808,7 +1014,7 @@
     "Allah a décrété, le jour où Il a créé les cieux et la terre, que l’année se composerait de douze mois, dont quatre sont sacrés[16]. Tel est l’ordre établi par Allah. Que nul ne se montre injuste durant ces mois[17]. Rassemblez vos forces contre les idolâtres[18], de même qu’ils font bloc contre vous, et sachez qu’Allah est avec ceux qui Le craignent."
    ],
    "ff": [
-    "Tabitii limoore lebbi ɗin ka Alla, ko lebbi sappo e ɗiɗi, ka Alluwal Alla (deenaangal), Ñalnde O taknoo kammuuli ɗin e leydi ndin. No e majji nayi hormanteeji : Ko ɗuum woni diine ñiiɓɗa=poociiɗo. Wata on tooñu e majji woŋkiiji mon. Kaɓee sirkooɓe fof maɓɓe wano ɓe kaɓirta on ɓe fof maɓɓe. gandon pellet, Alla na wondi e gooŋɗunɓe ɓen."
+    "Tabitii limoore lebbi ɗin ka Alla, ko lebbi sappo e ɗiɗi, ka Alluwal Alla (deenaangal), Ñalnde O taknoo kammuuli ɗin e leydi ndin. No e majji nayi hormanteeji: Ko ɗuum woni diine ñiiɓɗa=poociiɗo. Wata on tooñu e majji woŋkiiji mon. Kaɓee sirkooɓe fof maɓɓe wano ɓe kaɓirta on ɓe fof maɓɓe. gandon pellet, Alla na wondi e gooŋɗunɓe ɓen."
    ],
    "ha": [
     "Lallai ne ƙidãyayyun watanni a wurin Allah watã gõma shã biyu ne a cikin Littãfin[1] Allah, a Rãnar da Ya halicci sammai da ƙasa daga cikinsu akwai huɗu mãsu alfarma. Wannan ne addini madaidaici. Sabõda haka kada ku zãlunci kanku a cikinsu. Kuma ku yãƙi mushirikai gabã ɗaya, kamar yadda suke yãƙar ku gabã ɗaya. Kuma ku sani cẽwa lallai ne Allah Yanã tãre da mãsu taƙawa."
@@ -822,7 +1028,7 @@
     "Si vous refusez votre soutien au Messager, sachez qu’Allah lui a apporté le Sien lorsque, forcé par les impies à l’exil avec son compagnon[20], il dit à celui-ci dans la grotte où les deux hommes avaient trouvé refuge : « Ne t’afflige pas, Allah est avec nous ! » Allah fit alors descendre quiétude et sérénité sur Son Messager et l’assista d’armées invisibles. Puis Il renversa le culte des mécréants et éleva bien haut la religion de l’unicité. Allah est Tout-Puissant et infiniment Sage."
    ],
    "ff": [
-    "Si on mballaani mo, gooŋɗii Alla walliino mo; tuma nde ɓen yedduɓe njaltinnoo mo, ɗiɗaɓo e ɗiɗooɓe, tuma nde ɓe ngnoo ka fammeere=wimmba, tuma nde o maakanaynoo gon diiɗo makko on : \"Wata a suno, pellet, Alla no won di e meeɗen\". Alla Jippini deeƴre makko nden e makko, O semmbini- niri mo konuuji ko on nji'aani, O waɗi konngol ɓeen yedduɓe lesɗungol, Konngol Alla ngol woni toowungol. Alla ko pooluɗo Ñeeñuɗo."
+    "Si on mballaani mo, gooŋɗii Alla walliino mo; tuma nde ɓen yedduɓe njaltinnoo mo, ɗiɗaɓo e ɗiɗooɓe, tuma nde ɓe ngnoo ka fammeere=wimmba, tuma nde o maakanaynoo gon diiɗo makko on: \"Wata a suno, pellet, Alla no won di e meeɗen\". Alla Jippini deeƴre makko nden e makko, O semmbini- niri mo konuuji ko on nji'aani, O waɗi konngol ɓeen yedduɓe lesɗungol, Konngol Alla ngol woni toowungol. Alla ko pooluɗo Ñeeñuɗo."
    ],
    "ha": [
     "Idan ba ku taimake shi ba, to, lalle ne Allah Yã taimake shi, a lõkacin da waɗanda suka kãfirta suka fitar da shi, Yanã na biyun biyu, a lõkacin da suke cikin kõgon dũtse, a lõkacin da yake cẽwa da sãhibinsa: \"Kada ka yi baƙin ciki, lalle ne Allah Yanã tãre da mu.\" Sai Allah Ya saukar da natsuwarSa a kansa, kuma Ya taimake shi da waɗansu rundunõni, ba ku gan su ba, kuma Ya sanya kalmar waɗanda suka kãfirta maƙasƙanciya, kuma kalmar Allah ita ce maɗaukakiya. Kuma Allah ne Mabuwãyi, Mai hikima."
@@ -836,7 +1042,7 @@
     "Dis-leur : « Rien ne nous arrivera qui n’ait été décrété par Allah. Il est notre Protecteur. C’est à Allah seul que doivent s’en remettre les croyants. »"
    ],
    "ff": [
-    "Maaku : \"Heɓataa men si wanaa kon ko Alla winndani amen. Ko Kaŋko woni Giɗo amen. Ko e Alla woni ko gooŋɗinɓe ɓe pawotoo\"."
+    "Maaku: \"Heɓataa men si wanaa kon ko Alla winndani amen. Ko Kaŋko woni Giɗo amen. Ko e Alla woni ko gooŋɗinɓe ɓe pawotoo\"."
    ],
    "ha": [
     "Ka ce: \"Bãbu abin da yake sãmun mu fãce abin da Allah Ya rubũta sahõda mu. Shĩ ne Majiɓincinmu. Kuma ga Allah, sai mũminai su dõgara.\""
