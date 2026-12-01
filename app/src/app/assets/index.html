@@ -2565,7 +2565,15 @@ function vueFlux() {
         /* Foulfouldé : seulement les vidéos en foulfouldé (ou sans langue indiquée), dans un ordre varié */
         if (!total) { const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").eq("type", "video").or("langue_contenu.is.null,langue_contenu.eq.ff").limit(800); if (r.error) throw r.error; vueFlux._lu = GOUT.disperser(r.data || []); }
         data = (vueFlux._lu || []).slice(total, total + 6);
-      } else if (enRappels) data = (etat.fluxListe || []).slice(total, total + 6);
+      } else if (enRappels) {
+        /* D'abord les rappels de l'Accueil, puis les autres vidéos de Lumu, en faisant glisser */
+        if (!total) {
+          const l = etat.fluxListe || [], vus = new Set(l.map(x => x.id));
+          let autres = []; try { const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").in("type", ["video", "reel"]).order("published_at", { ascending: false }).limit(400); autres = GOUT.disperser((r.data || []).filter(x => !vus.has(x.id))); } catch (e) {}
+          vueFlux._rp = l.concat(autres);
+        }
+        data = (vueFlux._rp || []).slice(total, total + 6);
+      }
       else data = await lotFil(reelsSeuls ? "reels" : mode, total, 6);
       if (!wrap.isConnected || g !== generation) return;
       const ids = data.filter(c => !c.externe).map(c => c.id);
