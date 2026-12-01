@@ -5630,11 +5630,11 @@ async function brancherHLS(v, url) {
   if (v.canPlayType("application/vnd.apple.mpegurl")) { v.src = url; v.play().catch(() => {}); return; }
   await chargerHlsJs(); if (!v.isConnected) return;
   if (window.Hls && Hls.isSupported()) {
-    /* Réglé pour les réseaux faibles : on démarre en petite qualité, on garde une bonne réserve, on joue un peu en retrait du direct,
+    /* Réglé pour les réseaux faibles : on démarre en petite qualité, on garde une bonne réserve, on joue environ 30 s derrière la chaîne (45 s sur réseau faible) pour garder une réserve,
        on réessaie longtemps, et la qualité monte toute seule quand le réseau le permet */
     const faible = (() => { try { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ""))) || localStorage.getItem("lumu_eco") === "1"; } catch (e) { return false; } })();
     const h = new Hls({ lowLatencyMode: false, capLevelToPlayerSize: true, startLevel: 0, abrEwmaDefaultEstimate: faible ? 150000 : 400000, abrBandWidthUpFactor: 0.6,
-      liveSyncDurationCount: 5, liveMaxLatencyDurationCount: 12, maxBufferLength: 40, maxMaxBufferLength: 90, backBufferLength: 20,
+      liveSyncDuration: faible ? 45 : 30, liveMaxLatencyDuration: faible ? 120 : 90, maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 120 * 1000 * 1000, backBufferLength: 20,
       manifestLoadingMaxRetry: 8, levelLoadingMaxRetry: 8, fragLoadingMaxRetry: 10, manifestLoadingRetryDelay: 1500, levelLoadingRetryDelay: 1500, fragLoadingRetryDelay: 1500, fragLoadingMaxRetryTimeout: 16000 });
     if (faible) h.on(Hls.Events.MANIFEST_PARSED, () => { try { h.autoLevelCapping = Math.min(1, h.levels.length - 1); } catch (e) {} });
     h.loadSource(url); h.attachMedia(v); v._hls = h; v._hlsUrl = url;
