@@ -48,6 +48,8 @@ object MajWeb {
 
     /** Dossier des fichiers téléchargés à utiliser, ou null pour ceux de l'APK. */
     fun dossierActif(ctx: Context): File? {
+        /* Lumu Admin a sa propre interface : il ne doit jamais prendre celle de l'application publique */
+        if (BuildConfig.FLAVOR == "admin") return null
         if (lu) return actif
         actif = try {
             val nom = File(racine(ctx), "actuel").readText().trim()
@@ -98,6 +100,7 @@ object MajWeb {
 
     /** Vérifie en arrière-plan ; quand une mise à jour est prête, appelle quandPrete (thread de fond). */
     fun verifier(ctx: Context, quandPrete: (Int) -> Unit) {
+        if (BuildConfig.FLAVOR == "admin") return
         val maintenant = System.currentTimeMillis()
         if (enCours || maintenant - derniere < 20 * 60_000L) return
         enCours = true; derniere = maintenant
