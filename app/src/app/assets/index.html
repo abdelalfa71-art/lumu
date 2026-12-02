@@ -7613,8 +7613,8 @@ async function vueAujourdhui() {
   /* Rappels : carrousel des plus récents, glisser de gauche à droite pour passer d'une vidéo à l'autre */
   try {
     /* Plusieurs imams, les nouveautés d'abord, et une sélection qui change 10 fois par jour */
-    let { data: pool } = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").in("category", ["Rappel", "Rappels"]).order("published_at", { ascending: false }).limit(120);
-    pool = pool || [];
+    let { data: pool } = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").in("category", ["Rappel", "Rappels"]).in("type", ["video", "reel"]).order("published_at", { ascending: false }).limit(120);
+    pool = (pool || []).filter(c => c.type !== "audio"); /* Rappel du jour : seulement des vidéos */
     if (new Set(pool.map(c => c.channel_id || c.auteur)).size < 6) { try { const r2 = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").eq("type", "video").lte("duration_seconds", 1500).order("published_at", { ascending: false }).limit(150); const vus = new Set(pool.map(x => x.id)); pool = pool.concat((r2.data || []).filter(x => !vus.has(x.id))); } catch (e) {} }
     const tranche = Math.floor(Date.now() / (864e5 / 10));
     const hasard = n => { let x = Math.sin(n * 12.9898 + tranche * 78.233) * 43758.5453; return x - Math.floor(x); };
