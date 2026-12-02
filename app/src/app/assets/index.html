@@ -5259,7 +5259,7 @@ const GOUT = {
   /* Disperse : jamais deux vidéos du même imam à la suite, sauf l'imam que la personne écoute le plus ; les nouveautés remontent */
   disperser(l) {
     const g = chargerLocal("gout_auteurs", {}), tops = Object.entries(g).filter(x => x[1] >= 5).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
-    const now = Date.now(), score = c => Math.random() + (now - Date.parse(c.published_at || 0) < 30 * 864e5 ? .6 : 0) + (tops.includes(this.cle(c)) ? .3 : 0);
+    const now = Date.now(), score = c => Math.random() + (now - Date.parse(c.published_at || 0) < 30 * 864e5 ? .25 : 0) + (tops.includes(this.cle(c)) ? .3 : 0);
     const reste = l.map(c => [c, score(c)]).sort((a, b) => b[1] - a[1]).map(x => x[0]), out = [];
     let der = null, suite = 0;
     while (reste.length) {
@@ -9591,10 +9591,11 @@ async function vueEcouter() {
       const vusE = new Set(), loc = [...tous, ...ext].filter(c => { if (vusE.has(c.id)) return false; vusE.add(c.id); return rechTrouve((c.title || "") + " " + (c.description || "") + " " + nomDe(c), V); });
       const vus = new Set(loc.map(c => c.id)); l = [...loc, ...serveur.filter(c => !vus.has(c.id))];
     } else {
-      /* Nouveautés (moins de 48 h) en tête, puis tout le reste dans un ordre aléatoire */
-      const neuf = c => c.published_at && Date.now() - new Date(c.published_at) < 48 * 3600e3;
-      l = tous.filter(c => !re || re.test(c.category || "") || re.test(c.title || ""));
-      l = [...l.filter(neuf), ...l.filter(c => !neuf(c)).sort((a, b) => alea(a) - alea(b))];
+      /* Ordre varié : jamais deux audios du même imam à la suite, les nouveautés mélangées au reste (un peu favorisées),
+         ordre gardé pendant la visite pour que la liste ne saute pas */
+      if (!vueEcouter._ordre || vueEcouter._ordreN !== tous.length) { vueEcouter._ordre = new Map(GOUT.disperser(tous).map((c, i) => [c.id, i])); vueEcouter._ordreN = tous.length; }
+      const ord = vueEcouter._ordre;
+      l = tous.filter(c => !re || re.test(c.category || "") || re.test(c.title || "")).sort((a, b) => (ord.get(a.id) ?? 1e9) - (ord.get(b.id) ?? 1e9));
     }
     if (lIH) l = lIH;
     { const ep = chargerLocal(EPING_CLE, []); l = [...l.filter(c => ep.includes(c.id)), ...l.filter(c => !ep.includes(c.id))]; }
