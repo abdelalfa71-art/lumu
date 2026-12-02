@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
+<!-- lumu-admin-v2 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -41,6 +42,21 @@ textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;ba
 .bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
 #pub-ok{width:100%;border:0;border-radius:10px;padding:12px;background:var(--pri);color:#fff;font-size:16px}#pub-ok:disabled{opacity:.5}
 #main .card select{width:auto;flex:1 1 44%;min-width:0}#bar .btns{gap:6px}
+h3{margin:18px 2px 8px;font-size:16px}
+.stat em{font-style:normal;font-size:12px;font-weight:700;margin-left:4px}
+.warnc b{color:var(--warn)}
+.alerte{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
+.tout-ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.al{margin:8px 0 0;padding-left:18px}.al li{margin:4px 0}.al li[data-go]{cursor:pointer;text-decoration:underline}
+.graph{display:flex;align-items:flex-end;gap:4px;height:140px;margin-top:10px}
+.gb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--mut)}
+.gb i{display:block;width:100%;min-height:2px;background:var(--ok);border-radius:4px 4px 0 0}
+.gb span{font-size:10px}.gb small{margin-top:3px;font-size:10px}
+.tb{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.tb td,.tb th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left}.tb td:not(:first-child),.tb th:not(:first-child){text-align:right}
+.ls{list-style:none;margin:6px 0 0;padding:0}.ls li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd);font-size:14px}.ol{padding:0}
+ol.ls{counter-reset:r}ol.ls li::before{counter-increment:r;content:counter(r);font-weight:700;color:var(--mut);min-width:18px}ol.ls li span{flex:1}
+.chips{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.b-pill{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:20px;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -297,9 +313,37 @@ const views={
       if(r.error)toast('Erreur : '+r.error.message);else toast('Envoi lancé ✓')};
   },
   async dash(m){
-    const {data,error}=await sb.rpc('yt_admin_stats');if(error)throw error;
-    const L={utilisateurs:'Utilisateurs',createurs:'Créateurs vérifiés',suspendus_ou_bannis:'Suspendus / bannis',contenus_publies:'Contenus publiés',vues_totales:'Vues totales',abonnements:'Abonnements',signalements_ouverts:'Signalements ouverts',demandes_createur:'Demandes créateur'};
-    m.innerHTML='<div class="grid">'+Object.keys(L).map(k=>`<div class="card stat"><b>${esc(data[k])}</b><span>${L[k]}</span></div>`).join('')+'</div>';
+    /* Tableau de bord complet : tout ce qui se passe dans Lumu, mis à jour toutes les minutes */
+    const {data:d,error}=await sb.rpc('yt_admin_tableau');if(error)throw error;
+    const U=d.utilisateurs,A=d.audience,C=d.contenus,K=d.communaute,T=d.a_traiter,n=x=>Number(x||0).toLocaleString('fr-FR');
+    const st=(v,l,cl='')=>`<div class="card stat ${cl}"><b>${n(v)}</b><span>${l}</span></div>`;
+    const quand=t=>{const s=(Date.now()-new Date(t))/1000;return s<3600?Math.max(1,Math.round(s/60))+' min':s<86400?Math.round(s/3600)+' h':Math.round(s/86400)+' j'};
+    const ty=t=>t==='audio'?'🎧':t==='pdf'?'📄':'🎬';
+    const alertes=[[T.signalements,'signalement(s) ouvert(s)','sig'],[T.demandes_createur,'demande(s) de créateur','demandes'],[T.retraits,'retrait(s) d\'argent en attente',''],[K.questions_attente,'question(s) sans réponse',''],[C.appels_suspects,'audio(s) qui ressemblent à un appel téléphonique','contenus'],[C.titres_chiffres,'contenu(s) avec un titre en chiffres','contenus'],[C.sans_imam,'audio(s) sans nom d\'imam','contenus'],[T.notif_echecs,'téléphone(s) où les notifications échouent','']].filter(x=>+x[0]>0);
+    const max=Math.max(1,...A.jours.map(x=>x.n)),jl=['D','L','M','M','J','V','S'];
+    const tendance=A.vues_hier?Math.round((A.vues_aujourdhui-A.vues_hier)/A.vues_hier*100):0;
+    m.innerHTML=`<div class="row" style="align-items:center;margin-bottom:8px"><span class="mut">Mis à jour il y a <span id="d-age">0 s</span></span><button id="d-maj" class="b-pill">↻ Actualiser</button></div>
+    <div class="card ${alertes.length?'alerte':'tout-ok'}"><b>${alertes.length?'⚠️ À regarder':'✅ Rien d\'urgent'}</b>${alertes.length?'<ul class="al">'+alertes.map(x=>`<li${x[2]?` data-go="${x[2]}"`:''}><b>${n(x[0])}</b> ${x[1]}${x[2]?' ›':''}</li>`).join('')+'</ul>':'<p class="mut" style="margin:4px 0 0">Aucun signalement, aucune demande, aucun problème de contenu.</p>'}</div>
+    <h3>📈 Audience</h3><div class="grid">${st(A.vues_aujourdhui,'Écoutes / vues aujourd\'hui'+(A.vues_hier?` <em class="${tendance>=0?'ok':'bad'}">${tendance>=0?'+':''}${tendance}% vs hier</em>`:''))}${st(A.vues_7j,'Écoutes / vues sur 7 jours')}${st(A.heures_7j,'Heures écoutées (7 jours)')}${st(U.actifs_7j,'Utilisateurs actifs (7 jours)')}${st(A.vues_totales,'Vues totales (Lumu)')}${st(A.vues_islamhouse,'Vues IslamHouse')}</div>
+    <div class="card"><b>Écoutes et vues des 14 derniers jours</b><div class="graph">${A.jours.map(x=>{const dt=new Date(x.j+'T12:00');return `<div class="gb" title="${x.j} : ${x.n}"><span>${x.n||''}</span><i style="height:${Math.round(x.n/max*100)}%"></i><small>${jl[dt.getDay()]}${dt.getDate()}</small></div>`}).join('')}</div></div>
+    <h3>👥 Utilisateurs</h3><div class="grid">${st(U.total,'Comptes')}${st(U.nouveaux_24h,'Nouveaux (24 h)')}${st(U.nouveaux_7j,'Nouveaux (7 jours)')}${st(U.createurs,'Créateurs vérifiés')}${st(U.abonnes_notif,'Téléphones abonnés aux notifications')}${st(U.abonnements_chaines,'Abonnements aux chaînes')}${st(U.suspendus,'Suspendus / bannis',+U.suspendus?'warnc':'')}</div>
+    <h3>🎧 Contenus</h3><div class="grid">${st(C.publies,'Contenus publiés')}${st(C.audios,'Audios')}${st(C.videos,'Vidéos')}${st(C.ajoutes_24h,'Ajoutés (24 h)')}${st(C.ajoutes_7j,'Ajoutés (7 jours)')}${st(C.masques,'Masqués')}${st(C.stockage_mo,'Mo de stockage utilisés')}${st(C.doublons_masques,'Doublons masqués')}</div>
+    <div class="card"><b>Qualité des contenus</b><table class="tb">
+      <tr><td>Audios sans nom d'imam</td><td class="${+C.sans_imam?'warn':'ok'}">${n(C.sans_imam)}</td></tr>
+      <tr><td>Sans durée enregistrée</td><td class="${+C.sans_duree?'warn':'ok'}">${n(C.sans_duree)}</td></tr>
+      <tr><td>Titres en chiffres (AUD…, PTT…)</td><td class="${+C.titres_chiffres?'warn':'ok'}">${n(C.titres_chiffres)}</td></tr>
+      <tr><td>Ressemblent à un appel téléphonique</td><td class="${+C.appels_suspects?'bad':'ok'}">${n(C.appels_suspects)}</td></tr>
+      <tr><td>Vidéos YouTube masquées</td><td>${n(C.youtube_masques)}</td></tr></table></div>
+    <div class="card"><b>Par langue</b><div class="chips">${Object.entries(C.par_langue).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="tag">${esc({fr:'Français',ff:'Foulfouldé',ha:'Haoussa',ar:'Arabe',en:'Anglais'}[k]||k)} · ${n(v)}</span>`).join(' ')}</div></div>
+    <div class="card"><b>🔥 Les plus écoutés (7 jours)</b>${C.top_7j.length?'<ol class="ls">'+C.top_7j.map(x=>`<li><span>${ty(x.ty)} ${esc(x.t)}<br><small class="mut">${esc(x.a||'—')}</small></span><b>${n(x.n)}</b></li>`).join('')+'</ol>':'<p class="mut">Pas encore de données.</p>'}</div>
+    <div class="card"><b>🎙️ Imams</b><table class="tb"><tr><th>Imam</th><th>Contenus</th><th>Vues</th></tr>${C.imams.map(x=>`<tr><td>${esc(x.nom)}</td><td>${n(x.n)}</td><td>${n(x.vues)}</td></tr>`).join('')}</table></div>
+    <div class="card"><b>🆕 Derniers ajouts</b><ul class="ls">${C.derniers.map(x=>`<li><span>${ty(x.ty)} ${esc(x.t)}<br><small class="mut">${esc(x.a||'—')}</small></span><small class="mut">il y a ${quand(x.le)}</small></li>`).join('')}</ul></div>
+    <h3>💬 Communauté</h3><div class="grid">${st(K.messages_24h,'Messages privés (24 h)')}${st(K.messages_groupes_24h,'Messages de groupe (24 h)')}${st(K.groupes,'Groupes')}${st(K.statuts_actifs,'Statuts en ligne')}${st(K.commentaires_7j,'Commentaires (7 jours)')}${st(K.likes_7j,'J\'aime (7 jours)')}${st(K.favoris,'Favoris')}${st(K.questions_attente,'Questions sans réponse',+K.questions_attente?'warnc':'')}</div>
+    <div class="card"><b>📋 Dernières actions d'administration</b><ul class="ls">${d.journal.length?d.journal.map(x=>`<li><span>${esc(x.a.replace(/_/g,' '))}</span><small class="mut">il y a ${quand(x.le)}</small></li>`).join(''):'<li class="mut">Aucune.</li>'}</ul></div>`;
+    m.querySelectorAll('[data-go]').forEach(li=>li.onclick=()=>{tab=li.dataset.go;show()});
+    m.querySelector('#d-maj').onclick=()=>show();
+    const t0=Date.now();clearInterval(window.__dashT);
+    window.__dashT=setInterval(()=>{if(!m.isConnected||tab!=='dash'){clearInterval(window.__dashT);return}const s=Math.round((Date.now()-t0)/1000);const a=document.getElementById('d-age');if(a)a.textContent=s<60?s+' s':Math.round(s/60)+' min';if(s>=60&&!document.hidden)show()},5000);
   },
   async demandes(m){
     const {data,error}=await sb.rpc('yt_demandes_en_attente');if(error)throw error;

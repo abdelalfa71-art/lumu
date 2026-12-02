@@ -23,10 +23,13 @@ object MajWeb {
     /** Version des fonctions Android offertes à la page. À augmenter quand le code Kotlin change. */
     const val NATIF = 2
 
-    private const val MANIFESTE = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/web.json"
-    private const val CDN = "https://cdn.jsdelivr.net/gh/abdelalfa71-art/lumu@%s/app/src/app/assets/%s"
+    /* Chaque application a sa propre interface et son propre manifeste : Lumu (app) et Lumu Admin (admin) */
+    private val ADMIN = BuildConfig.FLAVOR == "admin"
+    private val DOSSIER = if (ADMIN) "admin" else "app"
+    private val MANIFESTE = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/" + (if (ADMIN) "admin.json" else "web.json")
+    private val CDN = "https://cdn.jsdelivr.net/gh/abdelalfa71-art/lumu@%s/app/src/$DOSSIER/assets/%s"
     /** Secours (jsDelivr refuse certains fichiers, comme les SVG) : GitHub, épinglé sur le même commit */
-    private const val BRUT = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/%s/app/src/app/assets/%s"
+    private val BRUT = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/%s/app/src/$DOSSIER/assets/%s"
     private val NOM_SUR = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
     private val COMMIT_SUR = Regex("^[0-9a-f]{40}$")
     private val SHA_SUR = Regex("^[0-9a-f]{64}$")
@@ -36,20 +39,18 @@ object MajWeb {
     @Volatile private var enCours = false
     @Volatile private var derniere = 0L
 
-    private fun racine(ctx: Context) = File(ctx.filesDir, "web")
+    private fun racine(ctx: Context) = File(ctx.filesDir, if (ADMIN) "web-admin" else "web")
 
     /** Numéro de la version livrée dans l'APK (lu dans sw.js : « lumu-vNNN »). */
     fun versionLivree(ctx: Context): Int = try {
-        val t = ctx.assets.open("sw.js").bufferedReader().use { it.readText() }
-        Regex("lumu-v(\\d+)").find(t)?.groupValues?.get(1)?.toInt() ?: 0
+        val t = ctx.assets.open(if (ADMIN) "index.html" else "sw.js").bufferedReader().use { it.readText() }
+        Regex(if (ADMIN) "lumu-admin-v(\\d+)" else "lumu-v(\\d+)").find(t)?.groupValues?.get(1)?.toInt() ?: 0
     } catch (e: Exception) { 0 }
 
     private fun versionDe(d: File): Int = try { File(d, ".v").readText().trim().toInt() } catch (e: Exception) { 0 }
 
     /** Dossier des fichiers téléchargés à utiliser, ou null pour ceux de l'APK. */
     fun dossierActif(ctx: Context): File? {
-        /* Lumu Admin a sa propre interface : il ne doit jamais prendre celle de l'application publique */
-        if (BuildConfig.FLAVOR == "admin") return null
         if (lu) return actif
         actif = try {
             val nom = File(racine(ctx), "actuel").readText().trim()
@@ -100,7 +101,6 @@ object MajWeb {
 
     /** Vérifie en arrière-plan ; quand une mise à jour est prête, appelle quandPrete (thread de fond). */
     fun verifier(ctx: Context, quandPrete: (Int) -> Unit) {
-        if (BuildConfig.FLAVOR == "admin") return
         val maintenant = System.currentTimeMillis()
         if (enCours || maintenant - derniere < 20 * 60_000L) return
         enCours = true; derniere = maintenant
