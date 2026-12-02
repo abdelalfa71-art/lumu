@@ -5311,7 +5311,7 @@ const AUD = {
   a: null, c: null, mini: null, ui: null, suiv: null, prec: null, acc: 0, dernier: null, sauve: 0, vit: 1,
   init() {
     if (this.a) return;
-    const a = this.a = new Audio();
+    const a = this.a = this.aHtml = new Audio();
     a.preload = "none"; a.setAttribute("playsinline", "");
     this.attacher(a);
     const m = this.mini = document.createElement("div");
@@ -5378,6 +5378,9 @@ const AUD = {
     this.suiv = suiv || null; this.prec = prec || null;
     if (this.c && this.c.id === c.id) { if (this.a.paused) this.lire(); this.sessionMedia(); this.maj(); return; }
     this.envoyer(); this.acc = 0; this.dernier = null;
+    /* Après un passage au lecteur du téléphone (fichier que le navigateur ne lisait pas), on revient au lecteur normal :
+       le lecteur du téléphone ne sait pas ouvrir les copies hors connexion gardées dans le navigateur (adresses « blob: ») */
+    if (this.aHtml && this.a !== this.aHtml) { try { this.a.stop(); } catch (e) {} this.a = this.aHtml; }
     this.c = c;
     const a = this.a;
     const p = chargerLocal("pos_" + c.id, 0);
@@ -5402,7 +5405,7 @@ const AUD = {
       const purgerCache = async () => { try { if (!("caches" in window) || !(c.taille_octets > 0)) return; const ca = await caches.open("lumu-audio-v1"), u = urlMedia(c.fichier_path), rp = await ca.match(u); if (rp && perime(+rp.headers.get("content-length") || 0)) { await ca.delete(u); try { HL.set.delete(u); } catch (e) {} } } catch (e) {} };
       HORS.lire(c.id).then(async r => {
         if (r && r.blob && !(c.taille_octets > 0) && navigator.onLine !== false) { try { const q = await Promise.race([sb.from("yt_contenus").select("taille_octets").eq("id", c.id).maybeSingle(), new Promise(ok => setTimeout(() => ok(null), 2500))]); if (q && q.data && q.data.taille_octets) c.taille_octets = q.data.taille_octets; } catch (e) {} }
-        if (r && r.blob && perime(r.blob.size)) { const manuel = !!r.manuel; try { await HORS.retirer(c.id, true); } catch (e) {} r = null; if (manuel && navigator.onLine !== false) setTimeout(() => { try { HORS.sauver(c, true); } catch (e) {} }, 4000); }
+        if (r && r.blob && navigator.onLine !== false && perime(r.blob.size)) { const manuel = !!r.manuel; try { await HORS.retirer(c.id, true); } catch (e) {} r = null; if (manuel && navigator.onLine !== false) setTimeout(() => { try { HORS.sauver(c, true); } catch (e) {} }, 4000); }
         if (!r) await purgerCache();
         lancer(r && r.blob ? URL.createObjectURL(r.blob) : urlMedia(c.fichier_path));
       }, () => lancer(urlMedia(c.fichier_path)));
