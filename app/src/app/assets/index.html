@@ -1890,6 +1890,42 @@ html .acc-ciel-pn { font-size: 14px !important; font-weight: 700; color: #FFFFFF
 body:has(.flux-rappels) .nav-bas, body:has(.flux-rappels) #micro-fab { display: none !important; }
 body .flux.flux-rappels { position: fixed; inset: 0; height: auto; z-index: 40; }
 .flux-rappels .diapo:has(.d-seek) .d-bas { bottom: 34px; }
+/* Calendrier hégirien */
+.cal { padding-bottom: 96px; }
+.cal-carte { margin: 8px 16px 0; border-radius: 22px 22px 0 0; padding: 22px 8px; display: flex; align-items: center; color: #FFFFFF; background: radial-gradient(circle at 75% 20%, rgba(242,196,61,.35), transparent 45%), linear-gradient(135deg, #0F8A5F, #123C2B 70%); box-shadow: 0 8px 22px rgba(18,60,43,.25); }
+.cal-c { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.cal-an { align-self: flex-start; margin-left: 4px; font-size: 13px; font-weight: 700; color: #F2C43D; }
+.cal-j { font-size: 44px; line-height: 1; font-weight: 800; }
+.cal-jn { font-size: 15px; color: #CFE3DA; }
+.cal-m { font-size: 22px; color: #F2C43D; margin-top: 4px; }
+.cal-mar { font-family: Amiri, serif; font-size: 20px; }
+.cal-mg { font-size: 13px; color: #CFE3DA; text-transform: capitalize; }
+.cal-fl { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); background: rgba(255,255,255,.12); color: #FFFFFF; font-size: 26px; line-height: 1; flex: none; }
+.cal-grille { margin: 0 16px; display: grid; grid-template-columns: repeat(7, 1fr); background: var(--surface, #FFFFFF); border-radius: 0 0 22px 22px; overflow: hidden; box-shadow: 0 8px 22px rgba(18,60,43,.12); }
+.cal-jt { background: #F2C43D; color: #123C2B; font-weight: 800; font-size: 13px; text-align: center; padding: 8px 0; }
+.cal-grille > i { border-bottom: 1px solid var(--trait, #E6DFCC); }
+.cal-cel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 0 10px; border-bottom: 1px solid var(--trait, #E6DFCC); border-right: 1px solid var(--trait, #E6DFCC); min-height: 54px; }
+.cal-cel small { font-size: 11px; color: var(--doux, #56635C); }
+.cal-cel b { font-size: 18px; color: var(--texte, #17221D); }
+.cal-cel.ven b { color: #0F8A5F; }
+.cal-cel.auj { background: #0F8A5F; }
+.cal-cel.auj small, .cal-cel.auj b { color: #FFFFFF; }
+.cal-pt { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.cal-cel .cal-pt { position: absolute; bottom: 4px; }
+.cal-pt.ev { background: #E0573C; } .cal-pt.bl { background: #C9A227; }
+.cal-leg { margin: 10px 16px 0; font-size: 12px; color: var(--doux, #56635C); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cal-leg .cal-pt { margin-left: 6px; }
+.cal-evts { margin: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.cal-ev { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; color: #FFFFFF; background: linear-gradient(135deg, #0F8A5F, #157A57); box-shadow: 0 4px 14px rgba(18,60,43,.18); }
+.cal-ev-ic { font-size: 26px; flex: none; }
+.cal-ev-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.cal-ev-t b { font-size: 15px; }
+.cal-ev-t small { font-family: Amiri, serif; font-size: 16px; color: #F2C43D; text-align: left; }
+.cal-ev-d { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 12px; flex: none; max-width: 44%; white-space: normal; }
+.cal-ev-d b { font-size: 13px; }
+.cal-ev-d small { color: #CFE3DA; }
+.cal-ev-d em { margin-top: 4px; font-style: normal; font-weight: 800; background: #F2C43D; color: #123C2B; border-radius: 999px; padding: 2px 8px; }
+.cal-note { margin: 14px 16px 0; font-size: 12px; color: var(--doux, #56635C); }
 </style>
 </head>
 <body>
@@ -2879,7 +2915,7 @@ function render(rafraichi) {
     "mot-de-passe-oublie": vueMotDePasseOublie, "nouveau-mot-de-passe": vueNouveauMotDePasse,
     "changer-mot-de-passe": vueChangerMotDePasse,
     "pin-verrou": vuePinVerrou, "pin-creation": vuePinCreation, "arabe": vueArabe,
-    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
+    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
     "langue": vueLangue, "fil": vueFlux, "flux": vueEcouter, "radio": vueFlux, "recherche": vueRecherche, "abos": vueAbos, "espace": vueEspace, "importer": vueImport, "reels": vueFlux, "groupes": vueGroupes, "douas": vueDouas, "groupe": vueGroupe, "discussions": vueDiscussions, "conv": vueConv, "groupe-nouveau": vueNouveauGroupe, "livres": vueBibliotheque, "regroupements": vueRegroupements, "biblio-lire": vueBiblioLire, "azkar": vueAzkar, "bases": vueBases, "livre": vueLivre, "mes-livres": vueMesLivres, "livre-edition": vueEditeurLivre, "lives": vueLives, "live": vueLive, "live-nouveau": vueNouveauLive, "devenir-createur": vueDevenirCreateur, "admin": vueAdmin, "push-admin": vuePushAdmin, "mes-contenus": vueMesContenus, "legal": vueLegal, "lien": vueLien, "chaine": vueChaine, "playlist": vuePlaylist, "playlists": vuePlaylists, "stats": vueStats, "abonnements": vueAbonnements, "favoris": vueListeUtilisateur, "historique": vueListeUtilisateur, "hors": vueHors
   };
   document.body.classList.toggle("branche-tobi", TOBI_ROUTES.includes(etat.route));
@@ -3278,7 +3314,7 @@ function ico(n, taille, plein) {
 /* 4 onglets simples : Écouter, Voir, Apprendre, Moi (Publier se trouve dans Moi pour les créateurs) */
 const NAV_BASE = [{ r: "aujourdhui", i: "home", t: "Accueil" }, { r: "flux", i: "ecouter", t: "Écouter" }, { r: "videos", i: "video", t: "Voir" }, { r: "coran-accueil", i: "coran", t: "Coran" }, { r: "livres", i: "apprendre", t: "Apprendre" }];
 function navActuelle() { return NAV_BASE; }
-const ONGLET_DE = { "aujourdhui": "aujourdhui", "rappels": "aujourdhui", "reels": "videos", "arabe": "livres", "hadiths": "livres", "essentiel": "livres", "enfants": "livres", "azkar": "livres", "douas": "livres", "bases": "livres", "coran": "coran-accueil", "coran-accueil": "coran-accueil", "questions": "", "questions-imam": "", "priere": "flux", "parcours": "livres", "parcours-voir": "livres", "passage": "livres", "parcours-revoir": "livres", "mes-parcours": "", "parcours-edit": "", "passage-edit": "", "savants": "flux", "chaine-edit": "", "notifications": "", "tarifs": "", "flux": "flux", "fil": "flux", "reels": "reels", "recherche": "flux", "home": "flux", "contenu": "*", "chaine": "*", "playlist": "*", "groupes": "flux", "discussions": "discussions", "livres": "livres", "biblio-lire": "livres", "regroupements": "flux", "livre": "flux", "lives": "flux", "live": "flux", "arabe": "flux", "espace": "", "publier": "", "je-publie": "je-publie", "groupe-nouveau": "", "mes-livres": "", "livre-edition": "", "live-nouveau": "", "importer": "", "lien": "", "mes-contenus": "", "devenir-createur": "", "playlists": "", "stats": "", "abos": "flux", "profil": "profil", "videos": "videos", "admin": "", "push-admin": "", "langue": "", "abonnements": "", "legal": "", "favoris": "", "historique": "", "hors": "", "preches": "flux", "biblio": "flux", "dossier": "flux", "direct": "flux" , "radio": "flux" };
+const ONGLET_DE = { "aujourdhui": "aujourdhui", "calendrier": "aujourdhui", "rappels": "aujourdhui", "reels": "videos", "arabe": "livres", "hadiths": "livres", "essentiel": "livres", "enfants": "livres", "azkar": "livres", "douas": "livres", "bases": "livres", "coran": "coran-accueil", "coran-accueil": "coran-accueil", "questions": "", "questions-imam": "", "priere": "flux", "parcours": "livres", "parcours-voir": "livres", "passage": "livres", "parcours-revoir": "livres", "mes-parcours": "", "parcours-edit": "", "passage-edit": "", "savants": "flux", "chaine-edit": "", "notifications": "", "tarifs": "", "flux": "flux", "fil": "flux", "reels": "reels", "recherche": "flux", "home": "flux", "contenu": "*", "chaine": "*", "playlist": "*", "groupes": "flux", "discussions": "discussions", "livres": "livres", "biblio-lire": "livres", "regroupements": "flux", "livre": "flux", "lives": "flux", "live": "flux", "arabe": "flux", "espace": "", "publier": "", "je-publie": "je-publie", "groupe-nouveau": "", "mes-livres": "", "livre-edition": "", "live-nouveau": "", "importer": "", "lien": "", "mes-contenus": "", "devenir-createur": "", "playlists": "", "stats": "", "abos": "flux", "profil": "profil", "videos": "videos", "admin": "", "push-admin": "", "langue": "", "abonnements": "", "legal": "", "favoris": "", "historique": "", "hors": "", "preches": "flux", "biblio": "flux", "dossier": "flux", "direct": "flux" , "radio": "flux" };
 function creerNav() {
   const nav = document.createElement("nav");
   nav.className = "nav-bas" + (etat.route === "radio" || etat.route === "reels" || etat.route === "videos" || etat.route === "fil" ? " nav-sombre" : "");
@@ -7087,10 +7123,74 @@ function dateHijri(court) {
   if (l === "ar") { const a = n => String(n).replace(/\d/g, c => "٠١٢٣٤٥٦٧٨٩"[c]); return a(h.d) + " " + mois + (court ? "" : " " + a(h.y) + " هـ"); }
   return h.d + " " + mois + (court ? "" : " " + h.y + (l === "en" ? " AH" : " H"));
 }
+
+/* ---------- Calendrier hégirien : mois en grille (date hégirienne + grégorienne) et événements islamiques ---------- */
+const EVTS_ISLAM = [
+  { m: 1, d: 1, ic: "🌙", t: "Nouvel an hégirien", ar: "رأس السنة الهجرية" },
+  { m: 1, d: 9, ic: "🤲", t: "Tasu'a (jeûne recommandé)", ar: "تاسوعاء" },
+  { m: 1, d: 10, ic: "🌊", t: "Achoura (jeûne recommandé)", ar: "عاشوراء" },
+  { m: 9, d: 1, ic: "🌙", t: "Début du Ramadan", ar: "بداية رمضان" },
+  { m: 9, d: 21, ic: "✨", t: "Les dix dernières nuits", ar: "العشر الأواخر" },
+  { m: 9, d: 27, ic: "⭐", t: "Nuit du 27 (Laylat al-Qadr espérée)", ar: "ليلة السابع والعشرين" },
+  { m: 10, d: 1, ic: "🎉", t: "Aïd al-Fitr", ar: "عيد الفطر" },
+  { m: 10, d: 2, ic: "🤲", t: "Six jours de Chawwal (jeûne)", ar: "صيام ست من شوال" },
+  { m: 12, d: 1, ic: "🕋", t: "Les dix premiers jours de Dhou al-hijja", ar: "عشر ذي الحجة" },
+  { m: 12, d: 8, ic: "🕋", t: "Jour de Tarwiya", ar: "يوم التروية" },
+  { m: 12, d: 9, ic: "⛰️", t: "Jour de 'Arafat (jeûne recommandé)", ar: "يوم عرفة" },
+  { m: 12, d: 10, ic: "🐑", t: "Aïd al-Adha", ar: "عيد الأضحى" },
+  { m: 12, d: 11, ic: "📿", t: "Jours de Tachriq (11-13)", ar: "أيام التشريق" }
+];
+/* Jour grégorien (à midi) qui correspond à une date hégirienne, cherché autour d'une date de départ */
+function gregDeHijri(y, m, d, depart) {
+  const base = new Date(depart || Date.now()); base.setHours(12, 0, 0, 0);
+  const cible = y * 400 + m * 31 + d, h0 = hijri(base), ecart = Math.round(((y - h0.y) * 354.37) + (m - h0.m) * 29.53 + (d - h0.d));
+  for (let k = 0; k < 8; k++) for (const sgn of [1, -1]) { const t = new Date(base); t.setDate(t.getDate() + ecart + sgn * k); const h = hijri(t); if (h.y * 400 + h.m * 31 + h.d === cible) return t; }
+  return null;
+}
+async function vueCalendrier() {
+  const w = document.createElement("div"); w.className = "ecran cal";
+  const L = ["en", "ar"].includes(langue) ? langue : "fr", MOIS = MOIS_HIJRI[L];
+  const auj = hijriLieu(), aujG = new Date(); aujG.setHours(12, 0, 0, 0);
+  let vy = auj.y, vm = auj.m;
+  const JOURS = { fr: ["Sam", "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven"], en: ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"], ar: ["سبت", "أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة"] }[L];
+  const JOURL = { fr: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"], en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], ar: ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] }[L];
+  const fmtG = (d, o) => d.toLocaleDateString(L === "ar" ? "ar" : L === "en" ? "en-GB" : "fr-FR", o);
+  const evtDe = (m, d) => EVTS_ISLAM.find(e => e.m === m && (e.d === d || (e.m === 12 && e.d === 11 && d >= 11 && d <= 13) || (e.m === 10 && e.d === 2 && false)));
+  w.innerHTML = `${pgTete("Calendrier hégirien", "التقويم الهجري")}<div class="cal-carte" id="cal-carte"></div><div class="cal-grille" id="cal-grille"></div>
+    <p class="cal-leg"><i class="cal-pt ev"></i>${esc(trad("Événement"))} <i class="cal-pt bl"></i>${esc(trad("Jours blancs (13, 14, 15)"))}</p>
+    ${pgSec("Événements islamiques")}<div class="cal-evts" id="cal-evts"></div>
+    <p class="cal-note">${esc(trad("Calendrier Umm al-Qura (La Mecque). Le début des mois peut différer d'un jour selon l'observation de la lune dans votre pays."))}</p>`;
+  app.appendChild(w);
+  const dessiner = () => {
+    const debut = gregDeHijri(vy, vm, 1, gregDeHijri(vy, vm, 15) || undefined); if (!debut) return;
+    const jours = []; for (let k = 0; k < 30; k++) { const t = new Date(debut); t.setDate(t.getDate() + k); const h = hijri(t); if (h.m !== vm) break; jours.push([t, h.d]); }
+    const fin = jours[jours.length - 1][0];
+    const estAuj = (t, d) => vy === auj.y && vm === auj.m && d === auj.d;
+    const jourSel = vy === auj.y && vm === auj.m ? auj.d : 1, gSel = jours[jourSel - 1][0];
+    const moisG = fmtG(debut, { month: "long" }) + (debut.getMonth() !== fin.getMonth() ? " – " + fmtG(fin, { month: "long", year: "numeric" }) : " " + debut.getFullYear());
+    w.querySelector("#cal-carte").innerHTML = `<button type="button" class="cal-fl" id="cal-prec" aria-label="${esc(trad("Mois précédent"))}">‹</button>
+      <div class="cal-c"><span class="cal-an">${vy} ${L === "ar" ? "هـ" : "H"}</span><b class="cal-j">${jourSel}</b><span class="cal-jn">${esc(JOURL[gSel.getDay()])}</span><b class="cal-m">${esc(MOIS[vm - 1])}</b><span class="cal-mar" lang="ar">${esc(MOIS_HIJRI.ar[vm - 1])}</span><span class="cal-mg">${esc(moisG)}</span></div>
+      <button type="button" class="cal-fl" id="cal-suiv" aria-label="${esc(trad("Mois suivant"))}">›</button>`;
+    const decal = (debut.getDay() + 1) % 7; /* la semaine commence le samedi */
+    let h = JOURS.map(j => `<span class="cal-jt">${esc(j)}</span>`).join("") + "<i></i>".repeat(decal);
+    jours.forEach(([t, d]) => { const e = evtDe(vm, d), bl = d >= 13 && d <= 15;
+      h += `<span class="cal-cel${estAuj(t, d) ? " auj" : ""}${t.getDay() === 5 ? " ven" : ""}" title="${e ? esc(trad(e.t)) : ""}"><small>${t.getDate()}</small><b>${d}</b>${e ? '<i class="cal-pt ev"></i>' : bl ? '<i class="cal-pt bl"></i>' : ""}</span>`; });
+    w.querySelector("#cal-grille").innerHTML = h;
+    w.querySelector("#cal-prec").onclick = () => { if (--vm < 1) { vm = 12; vy--; } dessiner(); };
+    w.querySelector("#cal-suiv").onclick = () => { if (++vm > 12) { vm = 1; vy++; } dessiner(); };
+  };
+  dessiner();
+  /* Événements à venir (12 prochains mois) avec leur date hégirienne et grégorienne */
+  const liste = [];
+  EVTS_ISLAM.forEach(e => { for (const y of [auj.y, auj.y + 1]) { const g = gregDeHijri(y, e.m, e.d); if (g && g >= new Date(aujG.getTime() - (e.m === 12 && e.d === 11 ? 3 : 1) * 864e5) ) { liste.push({ e, y, g }); break; } } });
+  liste.sort((a, b) => a.g - b.g);
+  w.querySelector("#cal-evts").innerHTML = liste.map(({ e, y, g }) => { const n = Math.round((g - aujG) / 864e5);
+    return `<div class="cal-ev"><span class="cal-ev-ic">${e.ic}</span><span class="cal-ev-t"><b>${esc(trad(e.t))}</b><small lang="ar" dir="rtl">${esc(e.ar)}</small></span><span class="cal-ev-d"><b>${e.d} ${esc(MOIS[e.m - 1])} ${y}</b><small>${esc(fmtG(g, { weekday: "short", day: "numeric", month: "short", year: "numeric" }))}</small>${n >= 0 && n <= 60 ? `<em>${n === 0 ? esc(trad("Aujourd'hui")) : esc(trad("dans")) + " " + n + " " + esc(trad(n > 1 ? "jours" : "jour"))}</em>` : ""}</span></div>`; }).join("");
+}
 function majBandeauIslam() {
   let b = document.getElementById("bandeau-islam");
   const cache = !["flux", "radio", "fil", "reels", "videos", "rappels", "langues-choix", "connexion", "pin-verrou", "presentation", "priere"].includes(etat.route);
-  if (!b) { b = document.createElement("button"); b.id = "bandeau-islam"; b.onclick = e => router("priere", e.target.closest && e.target.closest(".bi-q") ? { qibla: true } : {}); document.body.appendChild(b); }
+  if (!b) { b = document.createElement("button"); b.id = "bandeau-islam"; b.onclick = e => { if (e.target.closest && e.target.closest(".bi-d")) { router("calendrier"); return; } router("priere", e.target.closest && e.target.closest(".bi-q") ? { qibla: true } : {}); }; document.body.appendChild(b); }
   b.hidden = !cache; document.body.classList.toggle("bandeau-on", cache);
   if (!cache) return;
   const d = chargerLocal("priere_n", null); let q = "";
