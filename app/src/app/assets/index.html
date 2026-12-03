@@ -2824,14 +2824,16 @@ const PAGES_PILOTEES = {
    Il reçoit les réglages en brouillon avant tout le monde, et les versions d'essai de l'interface. */
 const APERCU = !!window.__LUMU_APERCU;
 function essaiActif() { return APERCU || chargerLocal("lumu_essai", false) === true; }
-function badgeEssai() {
+function texteEssai() { return (APERCU ? "🧪 Aperçu" : "🧪 Téléphone d'essai") + (CONFIG && CONFIG.maintenance && CONFIG.maintenance.actif ? " · 🛠 Maintenance active pour les autres" : ""); }
+/* Repère « essai » : dans l'en-tête de l'Accueil seulement (rien ne flotte sur l'écran) */
+function badgeEssai(w) {
   try {
-    let b = document.getElementById("lumu-essai");
+    const old = document.getElementById("lumu-essai"); if (old && !w) old.remove();
+    const h = (w || document).querySelector(".acc-ciel"); if (!h) return;
+    let b = h.querySelector(".acc-essai");
     if (!essaiActif()) { if (b) b.remove(); return; }
-    if (b) return;
-    b = document.createElement("div"); b.id = "lumu-essai"; b.textContent = APERCU ? "🧪 Aperçu" : "🧪 Essai";
-    b.style.cssText = "position:fixed;bottom:calc(78px + env(safe-area-inset-bottom,0px));left:10px;z-index:9700;padding:3px 10px;border-radius:99px;background:#7c3aed;color:#fff;font:700 11px system-ui;pointer-events:none;opacity:.9";
-    document.body.appendChild(b);
+    if (!b) { b = document.createElement("span"); b.className = "acc-essai"; b.style.cssText = "position:absolute;left:50%;bottom:6px;transform:translateX(-50%);white-space:nowrap;padding:2px 10px;border-radius:99px;background:rgba(124,58,237,.9);color:#fff;font:700 10.5px system-ui;pointer-events:none"; if (getComputedStyle(h).position === "static") h.style.position = "relative"; h.appendChild(b); }
+    b.textContent = texteEssai();
   } catch (e) {}
 }
 if (APERCU) window.addEventListener("message", e => {
@@ -2861,10 +2863,11 @@ function appliquerConfig() {
   let mb = document.getElementById("lumu-maint-essai");
   if (m.actif && essaiActif()) {
     if (mt) mt.remove();
-    if (!mb) { mb = document.createElement("div"); mb.id = "lumu-maint-essai"; mb.style.cssText = "position:fixed;left:10px;right:10px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:9650;padding:6px 10px;border-radius:10px;background:#b45309;color:#fff;font:600 12px system-ui;text-align:center;pointer-events:none;opacity:.92"; document.body.appendChild(mb); }
-    mb.textContent = "🛠 Maintenance active — les autres utilisateurs sont bloqués, ce téléphone d'essai reste libre";
+    if (mb) mb.remove();
+    badgeEssai();
     return;
   } else if (mb) mb.remove();
+  badgeEssai();
   if (m.actif && !(etat.profil && etat.profil.role === "admin")) {
     if (!mt) { mt = document.createElement("div"); mt.id = "lumu-maint"; document.body.appendChild(mt); }
     mt.innerHTML = `<img src="icon-192.png" alt="" width="84" height="84"><b>${esc(m.titre || trad("Lumu revient bientôt"))}</b><p>${esc(m.texte || trad("Nous améliorons l'application. Merci de revenir dans quelques instants."))}</p>`;
@@ -2921,6 +2924,7 @@ async function chargerConfig(sansSignal) {
 }
 /* Accueil : ordre des sections choisi dans Lumu Admin, et message affiché à tous */
 function organiserAccueil(w) {
+  badgeEssai(w);
   try {
     const ordre = CONFIG.sections_ordre || [];
     if (ordre.length) {
