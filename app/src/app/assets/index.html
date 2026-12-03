@@ -2844,6 +2844,7 @@ function ecranBloque(b) {
 /* Ville et pays du téléphone (pour les statistiques de Lumu Admin) : seulement la ville, jamais la position exacte.
    Tirés du lieu choisi pour les heures de prière ; sinon du réglage du téléphone (région, fuseau horaire). */
 async function lieuAppareil() {
+  if (chargerLocal("lumu_stats_lieu", true) === false) return { refus: true };
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { return ""; } })();
   const reg = ((navigator.language || "").split("-")[1] || "").toUpperCase();
   const nomPays = c => { try { return new Intl.DisplayNames(["fr"], { type: "region" }).of(c); } catch (e) { return c; } };
@@ -4927,6 +4928,7 @@ const PAGES_LEGALES = {
   confidentialite: ["Confidentialité", [
     ["Données collectées", "Nom d'utilisateur ou e-mail, code d'accès (stocké sous forme protégée), contenus publiés, favoris, historique, signalements et statistiques de vues."],
     ["Utilisation", "Ces données servent à faire fonctionner le service, sécuriser les comptes et modérer les contenus. Elles ne sont pas vendues."],
+    ["Statistiques par ville", "Pour savoir où Lumu est utilisée, l'application envoie la ville et le pays du téléphone (jamais la position exacte, ni votre nom). Si la position est activée pour les heures de prière, des coordonnées arrondies (à environ 1 km) sont transmises à BigDataCloud pour trouver le nom de la ville. Vous pouvez désactiver ce partage dans Profil › Statistiques par ville."],
     ["Navigation sans compte", "Vous pouvez consulter les contenus publics sans créer de compte."],
     ["Tobi et les enfants", "Les profils d'enfants sont créés et gérés par un parent. Seules les informations nécessaires aux leçons sont conservées, et le parent peut les supprimer."],
     ["Vos droits", "Vous pouvez demander l'accès, la correction ou la suppression de vos données via le bouton « Signaler » (motif « Autre »), en précisant votre demande."],
@@ -10850,7 +10852,7 @@ function vueProfil() {
     p.role === "admin" ? ["🌅", "Lumière du matin", "Heure et contenu des notifications", () => router("push-admin")] : null
   ]);
   section("Pour les enfants", [["📚", "Tobi, le répétiteur", "Aide aux devoirs", () => router("choix-enfant")]]);
-  section("À propos", [["✨", "Découvrir Lumu", "", () => router("presentation")], ["📄", "Conditions d'utilisation", "", () => router("legal", { page: "cgu" })], ["🔐", "Confidentialité", "", () => router("legal", { page: "confidentialite" })], ["©️", "Droits d'auteur", "", () => router("legal", { page: "droit-auteur" })]]);
+  section("À propos", [["✨", "Découvrir Lumu", "", () => router("presentation")], ["📄", "Conditions d'utilisation", "", () => router("legal", { page: "cgu" })], ["🔐", "Confidentialité", "", () => router("legal", { page: "confidentialite" })], ["📍", "Statistiques par ville", chargerLocal("lumu_stats_lieu", true) === false ? "Désactivé — touchez pour activer" : "Activé — touchez pour désactiver", () => { const on = chargerLocal("lumu_stats_lieu", true) !== false; sauverLocal("lumu_stats_lieu", !on); if (on) sauverLocal("lumu_lieu", null); toast(on ? "Votre ville ne sera plus partagée." : "Merci, votre ville est partagée de façon anonyme."); try { signalerAppareil(); } catch (e) {} router("profil"); }], ["©️", "Droits d'auteur", "", () => router("legal", { page: "droit-auteur" })]]);
   if (co) { const b = document.createElement("button"); b.className = "btn-text pf-out"; b.textContent = t("Se déconnecter"); b.onclick = () => { if (confirm("Se déconnecter ?")) deconnecter(); }; menu.appendChild(b); }
 }
 
