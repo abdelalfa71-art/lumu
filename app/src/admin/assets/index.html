@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<!-- lumu-admin-v4 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
+<!-- lumu-admin-v5 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -110,7 +110,7 @@ async function start(){
 }
 
 function shell(){
-  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['appareils','📱 Téléphones'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
+  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['lieux','🌍 Pays et villes'],['appareils','📱 Téléphones'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
   app.innerHTML=`<header><b style="display:flex;align-items:center;gap:8px"><img src="favicon-32.png" width="24" height="24" alt="">Lumu Admin</b><button id="out">Quitter</button></header>
   <nav>${tabs.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join('')}</nav><main id="main"></main>`;
   document.getElementById('out').onclick=async()=>{await sb.auth.signOut();me=null;loginView()};
@@ -382,6 +382,18 @@ const views={
     on('[data-dg]',i=>{if(confirm('Supprimer le groupe « '+G[i].nom+' » et tous ses messages ?')&&prompt('Pour confirmer, écrivez SUPPRIMER')==='SUPPRIMER')act(()=>sb.rpc('yt_admin_supprimer',{p_type:'groupe',p_id:G[i].id}),'Groupe supprimé')});
   },
 
+
+  async lieux(m){
+    /* Où Lumu est utilisée : pays et villes des téléphones (ville seulement, jamais la position exacte) */
+    const {data:d,error}=await sb.rpc('yt_admin_lieux');if(error)throw error;
+    const P=d.pays||[],V=d.villes||[],tot=P.reduce((t,x)=>t+x.n,0)||1,dr=c=>c&&/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'🌐';
+    const LG={fr:'Français',ff:'Foulfouldé',ha:'Haoussa',ar:'Arabe',en:'Anglais',es:'Espagnol',de:'Allemand',tr:'Turc',ru:'Russe',id:'Indonésien',ur:'Ourdou',bn:'Bengali',sw:'Swahili'};
+    m.innerHTML=`<div class="grid"><div class="card stat"><b>${P.filter(x=>x.pays!=='Inconnu').length}</b><span>Pays</span></div><div class="card stat"><b>${V.length}</b><span>Villes</span></div><div class="card stat"><b>${tot}</b><span>Téléphones</span></div></div>
+      <p class="mut">Chaque téléphone envoie seulement sa ville et son pays (tirés du lieu choisi pour les heures de prière, sinon des réglages du téléphone). La liste se remplit au fur et à mesure que les gens ouvrent Lumu.</p>
+      <div class="card"><b>🌍 Pays</b>${P.length?`<table class="tb">${P.map(x=>`<tr><td>${dr(x.code)} ${esc(x.pays)}</td><td style="width:45%"><div style="background:var(--bd);border-radius:6px;height:10px"><div style="background:#0F8A5F;height:10px;border-radius:6px;width:${Math.max(3,Math.round(x.n/tot*100))}%"></div></div></td><td style="text-align:right"><b>${x.n}</b> <span class="mut">(${x.actifs_7j} actifs)</span></td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de données.</div>'}</div>
+      <div class="card"><b>🏙 Villes</b>${V.length?`<table class="tb">${V.map(x=>`<tr><td>${dr(x.code)} ${esc(x.ville)}<div class="mut">${esc(x.pays||'')}</div></td><td style="text-align:right"><b>${x.n}</b> <span class="mut">(${x.actifs_7j} actifs)</span></td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de données.</div>'}</div>
+      <div class="card"><b>🗣 Langue de l'application</b><div class="chips">${Object.entries(d.langues||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="tag">${esc(LG[k]||k)} · ${n}</span>`).join(' ')}</div></div>`;
+  },
   async appareils(m){
     /* Téléphones qui utilisent Lumu : bloquer ou débloquer l'accès d'un téléphone */
     const {data,error}=await sb.rpc('yt_admin_appareils');if(error)throw error;
@@ -391,7 +403,7 @@ const views={
       <p class="mut">Un téléphone bloqué voit un écran « Accès bloqué » et ne peut plus utiliser Lumu, même sans compte. Le blocage arrive en quelques minutes. Si la personne efface les données de l'application, son téléphone apparaît comme nouveau : bloquez aussi son compte dans « Utilisateurs ».</p>
       <input id="aq" placeholder="Rechercher un nom ou un modèle…" value="${esc(F.q)}" style="width:100%;margin-bottom:8px"><div id="al"></div>`;
     const draw=()=>{const q=F.q.trim().toLowerCase();const V=L.filter(x=>!q||(x.nom||'').toLowerCase().includes(q)||(x.modele||'').toLowerCase().includes(q)||x.id.includes(q));
-      document.getElementById('al').innerHTML=V.length?V.map(x=>`<div class="card ${x.bloque?'alerte':''}"><div class="row" style="align-items:center"><span style="min-width:0"><b>📱 ${esc(x.modele||'Téléphone inconnu')}</b> <span class="tag">${esc(x.plateforme||'')}</span>${x.bloque?' <span class="tag bad">bloqué</span>':''}
+      document.getElementById('al').innerHTML=V.length?V.map(x=>`<div class="card ${x.bloque?'alerte':''}"><div class="row" style="align-items:center"><span style="min-width:0"><b>📱 ${esc(x.modele||'Téléphone inconnu')}</b>${x.ville||x.pays?` <span class="mut">· ${esc([x.ville,x.pays].filter(Boolean).join(', '))}</span>`:''} <span class="tag">${esc(x.plateforme||'')}</span>${x.bloque?' <span class="tag bad">bloqué</span>':''}
         <div class="mut">${x.nom?'👤 '+esc(x.nom)+(x.role==='admin'?' (admin)':''):'Sans compte'} · vu il y a ${quand(x.derniere_vue)} · depuis ${fmt(x.premiere_vue)}</div>${x.bloque&&x.raison?`<div class="mut">Raison : ${esc(x.raison)}</div>`:''}<div class="mut" style="font-size:11px">${esc(x.id)}</div></span>
         <span style="flex:none">${x.bloque?`<button class="b-ok" data-db="${esc(x.id)}">Débloquer</button>`:x.role==='admin'?'':`<button class="b-bad" data-bq="${esc(x.id)}">⛔ Bloquer</button>`}</span></div></div>`).join(''):'<div class="empty">Aucun téléphone.</div>';
       m.querySelectorAll('[data-bq]').forEach(b=>b.onclick=()=>{const r=prompt('Raison affichée sur le téléphone (facultatif) :','');if(r===null)return;if(confirm('Bloquer l\'accès à Lumu sur ce téléphone ?'))act(()=>sb.rpc('yt_admin_appareil_bloquer',{p_id:b.dataset.bq,p_bloque:true,p_raison:r}),'Téléphone bloqué')});
