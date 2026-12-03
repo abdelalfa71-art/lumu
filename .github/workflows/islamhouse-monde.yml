@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        lg: [en, ar, ur, id, tr, bn, sw, es, ru, de]
+        lg: [en, ar, ur, id, tr, bn, sw, es, ru, de, pt, fa, hi, ms, yo, so, am, zh]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,8 +26,8 @@ jobs:
       - run: node import-coran/islamhouse.mjs
         env:
           IH_LANGUES: ${{ matrix.lg }}
-          IH_PAGES: "30"
-          IH_DUREES: "700"
+          IH_PAGES: "80"
+          IH_DUREES: "1500"
           IH_AFFICHES: "150"
       - name: Enregistrer
         run: |
