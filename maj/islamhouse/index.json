@@ -3,9 +3,9 @@
  "maj": "2026-12-03",
  "langues": {
   "ar": {
-   "audios": 3841,
+   "audios": 1500,
    "videos": 841,
-   "fichiers": 14063
+   "fichiers": 6325
   },
   "bn": {
    "audios": 194,
@@ -46,6 +46,11 @@
    "audios": 106,
    "videos": 353,
    "fichiers": 533
+  },
+  "pt": {
+   "audios": 212,
+   "videos": 105,
+   "fichiers": 594
   },
   "ru": {
    "audios": 110,
