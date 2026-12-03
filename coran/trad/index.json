@@ -1,6 +1,6 @@
 {
  "source": "QuranEnc.com",
- "maj": "2026-11-23",
+ "maj": "2026-12-03",
  "traductions": [
   {
    "key": "french_rashid",
@@ -20,7 +20,7 @@
    "key": "fulani_rwwad",
    "langue": "ff",
    "titre": "Fulani Translation - Rowwad Translation Center",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "description": "Translated by the team of the Rowwad Translation Center, in cooperation with the Rabwah Dawah Association, the Islamic Content Service Association in Languages, and the IslamHouse.com website."
   },
   {
@@ -29,6 +29,104 @@
    "titre": "Hausa Translation - Abu Bakr Jumi",
    "version": "1.2.2",
    "description": "Translated by Abu Bakr Mahmoud Jumi, developed under the supervision of the Rowwad Translation Center. The original translation is available for the purpose of expressing opinion, evaluation, and continuous development."
+  },
+  {
+   "key": "english_rwwad",
+   "langue": "en",
+   "titre": "English Translation - Rowwad Translation Center",
+   "version": "1.0.21",
+   "description": "Translated by the team of the Rowwad Translation Center, in cooperation with the Rabwah Dawah Association, the Islamic Content Service Association in Languages, and the IslamHouse.com website."
+  },
+  {
+   "key": "english_saheeh",
+   "langue": "en",
+   "titre": "English Translation - Noor International Center",
+   "version": "1.1.2",
+   "description": "Issued by Noor International Center."
+  },
+  {
+   "key": "urdu_junagarhi",
+   "langue": "ur",
+   "titre": "Urdu Translation - Muhammad Junagarhi",
+   "version": "1.1.3",
+   "description": "Translated by Muhammad Ibrahim Junagarhi, developed under the supervision of the Rowwad Translation Center. The original translation is available for the purpose of expressing opinion, evaluation, and continuous development."
+  },
+  {
+   "key": "indonesian_sabiq",
+   "langue": "id",
+   "titre": "Indonesian Translation - Sabiq Company",
+   "version": "1.1.3",
+   "description": "Issued by Sabiq Company, developed under the supervision of Rowwad Translation Center. The original translation is available for the purpose of expressing opinion, evaluation, and continuous development."
+  },
+  {
+   "key": "indonesian_affairs",
+   "langue": "id",
+   "titre": "Indonesian Translation - Ministry of Religious Affairs",
+   "version": "1.0.1",
+   "description": "Issued by the Indonesian Ministry of Religious Affairs. Developed under the supervision of Rowwad Translation Center. The original translation is available for the purpose of expressing opinion, evaluation, and continuous development."
+  },
+  {
+   "key": "turkish_rwwad",
+   "langue": "tr",
+   "titre": "Turkish Translation - Rowwad Translation Center",
+   "version": "1.0.4",
+   "description": "Translated by the team of the Rowwad Translation Center, in cooperation with the Rabwah Dawah Association, the Islamic Content Service Association in Languages, and the IslamHouse.com website."
+  },
+  {
+   "key": "turkish_shaban",
+   "langue": "tr",
+   "titre": "Turkish Translation - Shaaban British",
+   "version": "1.1.0",
+   "description": "Translated by Shaaban British, developed under the supervision of Rowad Translation Center. The original translation is available for expressing opinion, evaluation, and continuous development."
+  },
+  {
+   "key": "bengali_rwwad",
+   "langue": "bn",
+   "titre": "Bengali Translation - Rowwad Translation Center",
+   "version": "1.1.4",
+   "description": "Translated by the team of Rowwad Translation Center, in cooperation with the Dawah Association in Rabwah, the Islamic Content Service Association in Languages, and the IslamHouse.com website."
+  },
+  {
+   "key": "swahili_rwwad",
+   "langue": "sw",
+   "titre": "Swahili Translation - Rowad Translation Center",
+   "version": "1.0.5",
+   "description": "Issued by the Islamic Content Service Association in Languages"
+  },
+  {
+   "key": "swahili_barawani",
+   "langue": "sw",
+   "titre": "Swahili Translation - Ali Mohsin Al-Barwani",
+   "version": "1.0.1",
+   "description": "Translated by Ali Mohsen Al-Barwani"
+  },
+  {
+   "key": "spanish_garcia",
+   "langue": "es",
+   "titre": "Spanish Translation - Isa Garcia",
+   "version": "1.0.2",
+   "description": "Translated by Muhammad Isa Garcia"
+  },
+  {
+   "key": "spanish_montada_eu",
+   "langue": "es",
+   "titre": "Spanish Translation - Noor International Center",
+   "version": "1.0.1",
+   "description": "Issued by Noor International"
+  },
+  {
+   "key": "german_rwwad",
+   "langue": "de",
+   "titre": "German Translation - Rowwad Translation Center",
+   "version": "1.0.16",
+   "description": "Translated by the team of the Rowwad Translation Center, in cooperation with the Rabwah Dawah Association, the Islamic Content Service Association in Languages, and the IslamHouse.com website."
+  },
+  {
+   "key": "german_bubenheim",
+   "langue": "de",
+   "titre": "German Translation - Frank Bubenheim",
+   "version": "1.1.5",
+   "description": "Translated by ‘Abdullah as-Sāmit (Frank Bubenheim) and Dr. Nadim Elias."
   }
  ]
 }
