@@ -1946,6 +1946,21 @@ body .flux.flux-rappels { position: fixed; inset: 0; height: auto; z-index: 40; 
 <body>
 <div id="app" role="main"><noscript>Lumu : vidéos, audios et livres islamiques. Activez JavaScript pour utiliser l'application.</noscript></div>
 <script>
+/* Santé de l'application : les erreurs et lenteurs sont remontées (sans donnée personnelle) vers Lumu Admin › Santé */
+window.__lumuSante = { file: [], vus: new Set(), n: 0, t0: Date.now() };
+(function () {
+  const bruit = /ResizeObserver|Script error|AbortError|NotAllowedError|The play\(\) request|Failed to fetch|Load failed|NetworkError|network|Network request failed|aborted|timeout|cancel|interrupted by a (new load|call to pause)|no supported source|operation is not supported|Cache storage is disabled|serviceWorker|persist/i;
+  window.__lumuSignaler = (type, msg, detail) => {
+    try {
+      const S = window.__lumuSante; msg = String(msg || "").slice(0, 300); if (!msg || (type === "erreur" && bruit.test(msg + " " + (detail || "")))) return;
+      const k = type + msg; if (S.vus.has(k) || S.n >= 8) return; S.vus.add(k); S.n++;
+      S.file.push({ p_type: type, p_message: msg, p_detail: String(detail || "").slice(0, 2000) });
+      if (window.__lumuSanteEnvoyer) window.__lumuSanteEnvoyer();
+    } catch (e) {}
+  };
+  window.addEventListener("error", e => { if (e && e.message) window.__lumuSignaler("erreur", e.message, ((e.error && e.error.stack) || "") + "\n@" + (e.filename || "").split("/").pop() + ":" + (e.lineno || 0) + ":" + (e.colno || 0)); });
+  window.addEventListener("unhandledrejection", e => { const x = e && e.reason; if (!x) return; window.__lumuSignaler("erreur", (x.message || String(x)), x.stack || ""); });
+})();
 function tobiBras(cote, humeur) {
   const sx = cote === "g" ? 66 : 134;
   let rotation = 0, extra = "";
@@ -2101,6 +2116,25 @@ function versCdn(u) { return typeof u === "string" && u.startsWith(RAW_LUMU) && 
 { const f0 = window.fetch.bind(window);
   window.fetch = (u, o) => { const c = versCdn(u); if (c === u) return f0(u, o); return f0(c, o).then(r => r.ok ? r : f0(u, o)).catch(() => f0(u, o)); }; }
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: CACHE_API.fetch } });
+window.__lumuSanteEnvoyer = () => {
+  if (window.__LUMU_APERCU) return;
+  const S = window.__lumuSante; if (!S || !S.file.length) return;
+  const net = (navigator.connection && navigator.connection.effectiveType) || "";
+  const base = { p_route: (typeof etat !== "undefined" && etat.route) || null, p_version: String(document.documentElement.dataset.v || (typeof RENDU !== "undefined" ? "" : "")).slice(0, 20) || null, p_plateforme: (window.LumuNative ? "android" : "web") + (net ? " " + net : "") };
+  S.file.splice(0).forEach(x => { try { sb.rpc("lumu_erreur_signaler", { ...base, ...x }).then(() => {}, () => {}); } catch (e) {} });
+};
+setTimeout(() => window.__lumuSanteEnvoyer(), 3000);
+/* Lenteurs : démarrage trop long, ou requête vers Lumu qui met plus de 12 secondes */
+window.addEventListener("load", () => setTimeout(() => {
+  try { const n = performance.getEntriesByType("navigation")[0]; const d = n ? n.domContentLoadedEventEnd : 0; if (d > 9000) window.__lumuSignaler("lenteur", "Démarrage lent (plus de 9 s)", "durée " + Math.round(d) + " ms"); } catch (e) {}
+}, 1000));
+try {
+  new PerformanceObserver(l => l.getEntries().forEach(e => {
+    if (e.duration > 12000 && /supabase\.co\/(rest|storage|functions)/.test(e.name) && !/\.(mp3|m4a|mp4|webm|ogg|aac)/i.test(e.name)) {
+      const m = e.name.match(/\/(rest\/v1\/(?:rpc\/)?[a-z_]+|storage|functions\/v1\/[a-z-]+)/); window.__lumuSignaler("lenteur", "Réponse lente : " + (m ? m[1] : "serveur"), Math.round(e.duration) + " ms");
+    }
+  })).observe({ type: "resource", buffered: true });
+} catch (e) {}
 /* Espace retiré depuis Lumu Admin : ses contenus disparaissent de toute l'application (listes, recherche, chaînes, Accueil…) */
 function typesRetires() { try { const off = (CONFIG && CONFIG.pages_off) || []; return { video: off.includes("voir"), audio: off.includes("ecouter") }; } catch (e) { return {}; } }
 function contenuRetire(c) { const r = typesRetires(); return !!c && ((r.video && (c.type === "video" || c.type === "reel")) || (r.audio && c.type === "audio" && c.category !== "Coran")); }
@@ -2815,7 +2849,7 @@ const ROOTS = ["aujourdhui", "livres", "flux", "reels", "videos", "je-publie", "
    Les réglages sont lus dans la table lumu_config (clé « app »), gardés sur le téléphone pour marcher hors connexion. */
 const PAGES_PILOTEES = {
   ecouter: ["flux", "preches", "savants", "dossier"], voir: ["videos", "reels", "fil", "rappels"], coran: ["coran-accueil", "coran"],
-  apprendre: ["livres", "arabe", "hadiths", "essentiel", "bases", "parcours", "parcours-voir", "passage", "biblio-lire"], enfants: ["enfants"],
+  apprendre: ["livres", "arabe", "hadiths", "essentiel", "bases", "parcours", "parcours-voir", "passage", "biblio-lire", "chemins", "chemin"], enfants: ["enfants"],
   direct: ["direct", "lives", "live"], radios: ["radio", "radios"], discussions: ["discussions", "conv", "groupes", "groupe", "groupe-nouveau"],
   douas: ["douas"], azkar: ["azkar"], calendrier: ["calendrier"], priere: ["priere"], khatma: ["khatma"], questions: ["questions", "questions-imam"],
   publier: ["je-publie", "publier", "importer", "lien", "devenir-createur"], recherche: ["recherche"], telecharger: ["hors"]
@@ -3085,7 +3119,7 @@ function render(rafraichi) {
     "mot-de-passe-oublie": vueMotDePasseOublie, "nouveau-mot-de-passe": vueNouveauMotDePasse,
     "changer-mot-de-passe": vueChangerMotDePasse,
     "pin-verrou": vuePinVerrou, "pin-creation": vuePinCreation, "arabe": vueArabe,
-    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
+    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "chemins": vueChemins, "chemin": vueChemin, "soutenir": vueSoutenir, "imams-suivis": vueImamsSuivis, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
     "langue": vueLangue, "fil": vueFlux, "flux": vueEcouter, "radio": vueFlux, "recherche": vueRecherche, "abos": vueAbos, "espace": vueEspace, "importer": vueImport, "reels": vueFlux, "groupes": vueGroupes, "douas": vueDouas, "groupe": vueGroupe, "discussions": vueDiscussions, "conv": vueConv, "groupe-nouveau": vueNouveauGroupe, "livres": vueBibliotheque, "regroupements": vueRegroupements, "biblio-lire": vueBiblioLire, "azkar": vueAzkar, "bases": vueBases, "livre": vueLivre, "mes-livres": vueMesLivres, "livre-edition": vueEditeurLivre, "lives": vueLives, "live": vueLive, "live-nouveau": vueNouveauLive, "devenir-createur": vueDevenirCreateur, "admin": vueAdmin, "push-admin": vuePushAdmin, "mes-contenus": vueMesContenus, "legal": vueLegal, "lien": vueLien, "chaine": vueChaine, "playlist": vuePlaylist, "playlists": vuePlaylists, "stats": vueStats, "abonnements": vueAbonnements, "favoris": vueListeUtilisateur, "historique": vueListeUtilisateur, "hors": vueHors
   };
   document.body.classList.toggle("branche-tobi", TOBI_ROUTES.includes(etat.route));
@@ -3485,7 +3519,7 @@ function ico(n, taille, plein) {
 /* 4 onglets simples : Écouter, Voir, Apprendre, Moi (Publier se trouve dans Moi pour les créateurs) */
 const NAV_BASE = [{ r: "aujourdhui", i: "home", t: "Accueil" }, { r: "flux", i: "ecouter", t: "Écouter" }, { r: "videos", i: "video", t: "Voir" }, { r: "coran-accueil", i: "coran", t: "Coran" }, { r: "livres", i: "apprendre", t: "Apprendre" }];
 function navActuelle() { return NAV_BASE.filter(n => n.r === "aujourdhui" || !routeBloquee(n.r)); }
-const ONGLET_DE = { "aujourdhui": "aujourdhui", "calendrier": "aujourdhui", "rappels": "aujourdhui", "reels": "videos", "arabe": "livres", "hadiths": "livres", "essentiel": "livres", "enfants": "livres", "azkar": "livres", "douas": "livres", "bases": "livres", "coran": "coran-accueil", "coran-accueil": "coran-accueil", "questions": "", "questions-imam": "", "priere": "flux", "parcours": "livres", "parcours-voir": "livres", "passage": "livres", "parcours-revoir": "livres", "mes-parcours": "", "parcours-edit": "", "passage-edit": "", "savants": "flux", "chaine-edit": "", "notifications": "", "tarifs": "", "flux": "flux", "fil": "flux", "reels": "reels", "recherche": "flux", "home": "flux", "contenu": "*", "chaine": "*", "playlist": "*", "groupes": "flux", "discussions": "discussions", "livres": "livres", "biblio-lire": "livres", "regroupements": "flux", "livre": "flux", "lives": "flux", "live": "flux", "arabe": "flux", "espace": "", "publier": "", "je-publie": "je-publie", "groupe-nouveau": "", "mes-livres": "", "livre-edition": "", "live-nouveau": "", "importer": "", "lien": "", "mes-contenus": "", "devenir-createur": "", "playlists": "", "stats": "", "abos": "flux", "profil": "profil", "videos": "videos", "admin": "", "push-admin": "", "langue": "", "abonnements": "", "legal": "", "favoris": "", "historique": "", "hors": "", "preches": "flux", "biblio": "flux", "dossier": "flux", "direct": "flux" , "radio": "flux" };
+const ONGLET_DE = { "aujourdhui": "aujourdhui", "calendrier": "aujourdhui", "chemins": "aujourdhui", "chemin": "aujourdhui", "soutenir": "aujourdhui", "imams-suivis": "aujourdhui", "rappels": "aujourdhui", "reels": "videos", "arabe": "livres", "hadiths": "livres", "essentiel": "livres", "enfants": "livres", "azkar": "livres", "douas": "livres", "bases": "livres", "coran": "coran-accueil", "coran-accueil": "coran-accueil", "questions": "", "questions-imam": "", "priere": "flux", "parcours": "livres", "parcours-voir": "livres", "passage": "livres", "parcours-revoir": "livres", "mes-parcours": "", "parcours-edit": "", "passage-edit": "", "savants": "flux", "chaine-edit": "", "notifications": "", "tarifs": "", "flux": "flux", "fil": "flux", "reels": "reels", "recherche": "flux", "home": "flux", "contenu": "*", "chaine": "*", "playlist": "*", "groupes": "flux", "discussions": "discussions", "livres": "livres", "biblio-lire": "livres", "regroupements": "flux", "livre": "flux", "lives": "flux", "live": "flux", "arabe": "flux", "espace": "", "publier": "", "je-publie": "je-publie", "groupe-nouveau": "", "mes-livres": "", "livre-edition": "", "live-nouveau": "", "importer": "", "lien": "", "mes-contenus": "", "devenir-createur": "", "playlists": "", "stats": "", "abos": "flux", "profil": "profil", "videos": "videos", "admin": "", "push-admin": "", "langue": "", "abonnements": "", "legal": "", "favoris": "", "historique": "", "hors": "", "preches": "flux", "biblio": "flux", "dossier": "flux", "direct": "flux" , "radio": "flux" };
 function creerNav() {
   const nav = document.createElement("nav");
   nav.className = "nav-bas" + (etat.route === "radio" || etat.route === "reels" || etat.route === "videos" || etat.route === "fil" ? " nav-sombre" : "");
@@ -3732,6 +3766,140 @@ function lecteurHTML(c) {
     <a class="btn" style="text-align:center;text-decoration:none;display:block" href="${esc(url)}" target="_blank" rel="noopener">${c.mime === "application/epub+zip" ? "Télécharger le livre" : "Ouvrir"}</a></div>`;
 }
 
+/* ---------- Parcours guidés (table lumu_parcours, créés dans Lumu Admin) : progression gardée sur le téléphone ---------- */
+const CHEMINS = {
+  prog() { return chargerLocal("chemins_prog", {}) || {}; },
+  marquer(pid, id) { const P = this.prog(), x = P[pid] = P[pid] || { faits: [], debut: Date.now() }; if (!x.faits.includes(id)) x.faits.push(id); x.dernier = Date.now(); x.dernierId = id; sauverLocal("chemins_prog", P); },
+  async liste() { const r = await sb.from("lumu_parcours").select("id,titre,description,emoji,couleur,etapes,ordre").eq("actif", true).order("ordre"); if (r.error) throw r.error; const l = r.data || []; sauverLocal("chemins_cache", l); return l; },
+  suivant(p) { const x = this.prog()[p.id]; const faits = new Set((x && x.faits) || []); const i = (p.etapes || []).findIndex(id => !faits.has(id)); return { i: i < 0 ? (p.etapes || []).length : i, n: faits.size, total: (p.etapes || []).length, commence: !!x }; },
+  async ouvrir(p, i) {
+    const id = p.etapes[i]; if (!id) return toast("Parcours terminé, machaAllah ! 🎉");
+    const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("id", id).maybeSingle();
+    if (!r.data) { CHEMINS.marquer(p.id, id); return CHEMINS.ouvrir(p, i + 1); }
+    router("contenu", { id, c: r.data, playlist: { nom: p.titre, titre: p.titre, ids: p.etapes, i, chemin: p.id } });
+  },
+  async carteAccueil(z) {
+    if (!z) return;
+    let l = chargerLocal("chemins_cache", null);
+    const dessiner = () => {
+      if (!z.isConnected || !l || !l.length) { if (z.isConnected) z.innerHTML = ""; return; }
+      const P = this.prog(), enCours = l.filter(p => P[p.id]).sort((a, b) => (P[b.id].dernier || 0) - (P[a.id].dernier || 0));
+      const p = enCours[0] || l[0], s = this.suivant(p), fini = s.i >= s.total;
+      if (enCours.length && fini && !l.some(x => !P[x.id])) { z.innerHTML = ""; return; }
+      z.innerHTML = `<button type="button" class="chemin-acc" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;margin:14px 0 4px;padding:14px;border-radius:16px;background:${esc(p.couleur || "#0B3D2E")} !important;color:#fff !important;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)">
+        <span style="font-size:30px">${esc(p.emoji || "🧭")}</span><span style="flex:1;min-width:0"><small style="opacity:.8;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.04em">${s.commence ? trad("Continuer mon parcours") : trad("Parcours guidé")}</small>
+        <b dir="auto" style="display:block;font-size:15px;margin:2px 0">${esc(p.titre)}</b><span style="display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden"><i style="display:block;height:100%;width:${s.total ? Math.round(s.n / s.total * 100) : 0}%;background:#F2C14E"></i></span>
+        <small style="opacity:.85">${s.commence ? trad("Leçon") + " " + Math.min(s.i + 1, s.total) + " / " + s.total : s.total + " " + trad("leçons · une par jour")}</small></span><span style="font-size:22px">›</span></button>`;
+      z.querySelector("button").onclick = () => s.commence && !fini ? CHEMINS.ouvrir(p, s.i) : router("chemin", { id: p.id });
+    };
+    dessiner();
+    try { l = await this.liste(); dessiner(); } catch (e) {}
+  }
+};
+async function vueChemins() {
+  const w = ecran(trad("Parcours guidés"), ["aujourdhui"], `<p class="sous">${trad("Suivez un enseignement dans l'ordre, une leçon par jour. Votre progression est gardée sur ce téléphone.")}</p><div id="cl">${squelettes(2)}</div>`);
+  try {
+    const l = await CHEMINS.liste(); if (!w.isConnected) return;
+    const z = w.querySelector("#cl"); z.innerHTML = l.length ? "" : `<p>${trad("Bientôt : les premiers parcours.")}</p>`;
+    l.forEach(p => { const s = CHEMINS.suivant(p); const b = document.createElement("button"); b.type = "button"; b.className = "carte";
+      b.style.cssText = "display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 10px;padding:14px;border-radius:16px;border:1px solid var(--bordure,#e5e5e5);background:var(--carte,#fff);color:inherit;cursor:pointer";
+      b.innerHTML = `<span style="font-size:32px;width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:${esc(p.couleur || "#0B3D2E")}">${esc(p.emoji || "🧭")}</span><span style="flex:1;min-width:0"><b dir="auto">${esc(p.titre)}</b><small style="display:block;opacity:.75" dir="auto">${esc(p.description || "")}</small><small style="display:block;margin-top:4px;font-weight:700;color:var(--vert,#0F8A5F)">${s.commence ? (s.i >= s.total ? "✓ " + trad("Terminé") : s.n + " / " + s.total) : s.total + " " + trad("leçons")}</small></span>`;
+      b.onclick = () => router("chemin", { id: p.id }); z.appendChild(b); });
+  } catch (e) { if (w.isConnected) w.querySelector("#cl").innerHTML = `<p class="erreur">${esc(txtErr(e, "Chargement impossible."))}</p>`; }
+}
+async function vueChemin() {
+  const w = ecran(trad("Parcours guidé"), ["chemins"], `<div id="ch">${squelettes(2)}</div>`);
+  try {
+    const l = await CHEMINS.liste(); const p = l.find(x => x.id === etat.params.id); if (!w.isConnected) return;
+    if (!p) { w.querySelector("#ch").innerHTML = `<p>${trad("Ce parcours n'est plus disponible.")}</p>`; return; }
+    const ids = p.etapes || [], objets = {};
+    for (let k = 0; k < ids.length; k += 80) { const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).in("id", ids.slice(k, k + 80)); (r.data || []).forEach(c => { objets[c.id] = c; }); }
+    if (!w.isConnected) return;
+    const dessiner = () => {
+      const s = CHEMINS.suivant(p), faits = new Set(((CHEMINS.prog()[p.id]) || {}).faits || []);
+      const z = w.querySelector("#ch");
+      z.innerHTML = `<div style="padding:16px;border-radius:18px;background:${esc(p.couleur || "#0B3D2E")};color:#fff;margin-bottom:14px"><div style="font-size:34px">${esc(p.emoji || "🧭")}</div><h2 dir="auto" style="margin:4px 0;color:#fff">${esc(p.titre)}</h2><p dir="auto" style="margin:0 0 10px;color:rgba(255,255,255,.85)">${esc(p.description || "")}</p>
+        <div style="height:6px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden"><i style="display:block;height:100%;width:${s.total ? Math.round(s.n / s.total * 100) : 0}%;background:#F2C14E"></i></div><small>${s.n} / ${s.total} ${trad("leçons écoutées")}</small>
+        ${s.i < s.total ? `<button class="btn" id="go" style="margin-top:12px;width:100%;background:#F2C14E;color:#1f2a24">${s.commence ? "▶ " + trad("Continuer : leçon") + " " + (s.i + 1) : "▶ " + trad("Commencer")}</button>` : `<p style="margin:12px 0 0;font-weight:800">🎉 ${trad("Parcours terminé, machaAllah !")}</p>`}</div><div id="et"></div>
+        ${s.commence ? `<button class="btn-text" id="raz" style="margin-top:10px">↺ ${trad("Recommencer le parcours")}</button>` : ""}`;
+      const et = z.querySelector("#et");
+      ids.forEach((id, i) => { const c = objets[id]; if (!c) return; const d = document.createElement("button"); d.type = "button";
+        d.style.cssText = "display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--bordure,#eee);background:none;color:inherit;cursor:pointer" + (i === s.i ? ";font-weight:800" : "");
+        d.innerHTML = `<span style="flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;${faits.has(id) ? "background:#0F8A5F;color:#fff" : i === s.i ? "background:#F2C14E;color:#1f2a24" : "background:var(--fond2,#f1f1f1)"}">${faits.has(id) ? "✓" : i + 1}</span><span style="flex:1;min-width:0" dir="auto" data-notrad>${esc(c.title)}</span>${c.duration_seconds ? `<small style="opacity:.6">${fmtDuree(c.duration_seconds)}</small>` : ""}`;
+        d.onclick = () => CHEMINS.ouvrir(p, i); et.appendChild(d); });
+      const g = z.querySelector("#go"); if (g) g.onclick = () => CHEMINS.ouvrir(p, s.i);
+      const rz = z.querySelector("#raz"); if (rz) rz.onclick = () => { if (!confirm(trad("Recommencer ce parcours depuis le début ?"))) return; const P = CHEMINS.prog(); delete P[p.id]; sauverLocal("chemins_prog", P); dessiner(); };
+    };
+    dessiner();
+  } catch (e) { if (w.isConnected) w.querySelector("#ch").innerHTML = `<p class="erreur">${esc(txtErr(e, "Chargement impossible."))}</p>`; }
+}
+
+/* ---------- Imams suivis : leurs nouveaux cours sont téléchargés automatiquement quand le téléphone est en Wi-Fi ---------- */
+const IMAMS_SUIVIS = {
+  cle(n) { return String(n || "").toLowerCase().split(/[,·]/)[0].trim(); },
+  nom(n) { return String(n || "").split(/[,·]/)[0].trim(); },
+  liste() { const l = chargerLocal("imams_suivis", []); return Array.isArray(l) ? l : []; },
+  suit(n) { const k = this.cle(n); return !!k && this.liste().some(x => this.cle(x) === k); },
+  basculer(n) { const k = this.cle(n); let l = this.liste(); const on = !l.some(x => this.cle(x) === k); l = on ? [...l, this.nom(n)] : l.filter(x => this.cle(x) !== k); sauverLocal("imams_suivis", l.slice(0, 30)); if (on) { const v = chargerLocal("wifi_vu", {}); v[k] = new Date().toISOString(); sauverLocal("wifi_vu", v); } return on; }
+};
+const WIFI = {
+  enWifi() { const c = navigator.connection; return !!(c && (c.type === "wifi" || c.type === "ethernet")); },
+  actif() { return chargerLocal("wifi_auto", true) !== false; },
+  async lancer() {
+    if (window.__LUMU_APERCU || this._enCours || !this.actif() || !this.enWifi() || navigator.onLine === false) return;
+    const l = IMAMS_SUIVIS.liste(); if (!l.length) return;
+    if (Date.now() - (chargerLocal("wifi_dernier", 0) || 0) < 30 * 60e3) return;
+    this._enCours = true; sauverLocal("wifi_dernier", Date.now());
+    let n = 0;
+    try {
+      const vu = chargerLocal("wifi_vu", {}) || {};
+      for (const nom of l) {
+        if (n >= 4 || !this.enWifi()) break;
+        const k = IMAMS_SUIVIS.cle(nom), depuis = vu[k] || new Date(Date.now() - 7 * 864e5).toISOString();
+        const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").eq("type", "audio").ilike("auteur", "%" + nom.replace(/[%_]/g, "") + "%").gt("published_at", depuis).order("published_at", { ascending: true }).limit(3);
+        for (const c of (r.data || [])) { if (n >= 4 || !this.enWifi()) break; if (HORS.ids && HORS.ids.has(c.id)) continue; if (await HORS.sauver(c, false)) n++; vu[k] = c.published_at; }
+        sauverLocal("wifi_vu", vu);
+      }
+      if (n) toast("📥 " + n + " " + (n > 1 ? "nouveaux cours téléchargés" : "nouveau cours téléchargé") + " · " + trad("Mes écoutes"));
+    } catch (e) {} finally { this._enCours = false; }
+  }
+};
+try { if (navigator.connection) navigator.connection.addEventListener("change", () => setTimeout(() => { try { WIFI.lancer(); } catch (e) {} }, 5000)); } catch (e) {}
+function vueImamsSuivis() {
+  const w = ecran(trad("Imams suivis"), ["profil"], `<p class="sous">${trad("Quand votre téléphone est en Wi-Fi, les nouveaux cours de ces imams sont téléchargés automatiquement : vous pouvez les écouter ensuite sans internet.")}</p>
+    <label style="display:flex;gap:10px;align-items:center;padding:10px 0"><input type="checkbox" id="wa" ${WIFI.actif() ? "checked" : ""}> ${trad("Téléchargement automatique en Wi-Fi")}</label><div id="il"></div>`);
+  w.querySelector("#wa").onchange = e => sauverLocal("wifi_auto", e.target.checked);
+  const dessiner = () => { const l = IMAMS_SUIVIS.liste(), z = w.querySelector("#il");
+    z.innerHTML = l.length ? "" : `<p>${trad("Vous ne suivez aucun imam. Ouvrez un cours audio et touchez « 🔕 Suivre ».")}</p>`;
+    l.forEach(n => { const d = document.createElement("div"); d.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bordure,#eee)";
+      d.innerHTML = `<span style="font-size:22px">🎙</span><b style="flex:1" dir="auto" data-notrad>${esc(n)}</b><button class="btn-text">${trad("Ne plus suivre")}</button>`;
+      d.querySelector("button").onclick = () => { IMAMS_SUIVIS.basculer(n); dessiner(); }; z.appendChild(d); }); };
+  dessiner();
+}
+
+/* ---------- Dons par Mobile Money (réglés dans Lumu Admin › Réglages › Dons) ---------- */
+const DONS = {
+  cfg() { return (CONFIG && CONFIG.dons) || {}; },
+  actif() { const d = this.cfg(); return !!(d.actif && (d.numeros || []).some(x => x && x.numero)); },
+  ussd(t, num, mt) { return String(t || "").replace(/\{num\}/g, num).replace(/\{montant\}/g, mt || ""); }
+};
+function vueSoutenir() {
+  const d = DONS.cfg(), nums = (d.numeros || []).filter(x => x && x.numero), montants = (d.montants && d.montants.length ? d.montants : [500, 1000, 2000, 5000]);
+  let mt = montants[1] || montants[0];
+  const w = ecran(trad("Soutenir Lumu"), ["profil"], `<div style="text-align:center;padding:10px 0 4px"><div style="font-size:44px">🤲</div><p dir="auto" style="white-space:pre-line">${esc(d.message || trad("Lumu est gratuite et sans publicité. Votre don aide à payer les serveurs et à ajouter de nouveaux cours. Qu'Allah vous récompense."))}</p></div>
+    <b>${trad("Montant")}</b><div id="mts" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px"></div><div id="ops"></div>
+    <p class="sous" style="margin-top:14px">${trad("Le paiement se fait dans le menu de votre opérateur : vous confirmez avec votre code secret. Lumu ne voit jamais votre code.")}</p>`);
+  if (!nums.length) { w.querySelector("#ops").innerHTML = `<p>${trad("Les dons ne sont pas encore ouverts.")}</p>`; return; }
+  const dessiner = () => {
+    w.querySelector("#mts").innerHTML = montants.map(m => `<button type="button" data-m="${m}" style="flex:none;width:auto;margin:0;padding:9px 16px;border-radius:99px;font-weight:700;font-size:15px;cursor:pointer;${m === mt ? "background:#0F8A5F;color:#fff;border:1.5px solid #0F8A5F" : "background:transparent;color:inherit;border:1.5px solid var(--bordure,#ccc)"}">${Number(m).toLocaleString("fr-FR")} F</button>`).join("");
+    w.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mt = +b.dataset.m; dessiner(); });
+    w.querySelector("#ops").innerHTML = nums.map((x, i) => `<div class="carte" style="padding:14px;border-radius:16px;margin-bottom:10px;border:1px solid var(--bordure,#e5e5e5)"><b>${esc(x.op || "Mobile Money")}</b><div style="opacity:.8">${esc(x.numero)}${x.nom ? " · " + esc(x.nom) : ""}</div>
+      <div style="display:flex;gap:8px;margin-top:10px">${x.ussd ? `<a href="tel:${encodeURIComponent(DONS.ussd(x.ussd, x.numero, mt))}" style="flex:1;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:12px;background:#0F8A5F;color:#fff;font-weight:800;text-decoration:none">📲 ${trad("Donner")} ${Number(mt).toLocaleString("fr-FR")} F</a>` : ""}<button type="button" data-cp="${i}" style="flex:none;width:auto;margin:0;padding:12px;border-radius:12px;border:1.5px solid var(--bordure,#ccc);background:transparent;color:inherit;font-weight:700;cursor:pointer">📋 ${trad("Copier")}</button></div></div>`).join("");
+    w.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(nums[+b.dataset.cp].numero); toast(trad("Numéro copié")); } catch (e) { toast(nums[+b.dataset.cp].numero); } });
+  };
+  dessiner();
+}
+
 async function vueContenu() {
   const wrap = document.createElement("div");
   wrap.className = "ecran";
@@ -3776,8 +3944,11 @@ async function vueContenu() {
     <div class="actions">
       <button class="ia" id="partager" aria-label="Partager"><span class="ia-i">↗</span><span class="ia-l">Partager</span></button>
       <button class="ia" id="favori" aria-label="Favori"><span class="ia-i">🤍</span><span class="ia-l">Favori</span></button>
+      ${c.auteur && c.type === "audio" ? `<button class="ia" id="suivre-imam" aria-label="Suivre l'imam"><span class="ia-i">${IMAMS_SUIVIS.suit(c.auteur) ? "🔔" : "🔕"}</span><span class="ia-l">${IMAMS_SUIVIS.suit(c.auteur) ? "Suivi" : "Suivre"}</span></button>` : ""}
     </div>
 `;
+  { const bs = wrap.querySelector("#suivre-imam"); if (bs) bs.onclick = () => { const on = IMAMS_SUIVIS.basculer(c.auteur); bs.querySelector(".ia-i").textContent = on ? "🔔" : "🔕"; bs.querySelector(".ia-l").textContent = on ? "Suivi" : "Suivre"; toast(on ? "🔔 Vous suivez " + IMAMS_SUIVIS.nom(c.auteur) + ". Ses nouveaux cours seront téléchargés en Wi-Fi." : "Vous ne suivez plus cet imam."); }; }
+  try { const pl = etat.params.playlist; if (pl && pl.chemin) CHEMINS.marquer(pl.chemin, c.id); } catch (e) {}
   { const bp = wrap.querySelector("#plus"), mp = wrap.querySelector("#menu-plus"); bp.onclick = ev => { ev.stopPropagation(); mp.hidden = !mp.hidden; bp.setAttribute("aria-expanded", mp.hidden ? "false" : "true"); }; mp.onclick = () => { setTimeout(() => { mp.hidden = true; }, 150); }; document.addEventListener("click", function f() { if (!wrap.isConnected) { document.removeEventListener("click", f); return; } mp.hidden = true; }); }
   wrap.querySelector("#signaler").onclick = () => ouvrirSignalement(c.id);
   try { contenuPlus(wrap, c); } catch (e) {}
@@ -7733,12 +7904,15 @@ async function vueAujourdhui() {
     <details id="aj-hab" data-sec="habitudes" class="aj-hab carte"${chargerLocal("aj_hab_ouvert", false) ? " open" : ""}><summary><b>Aujourd'hui</b><span class="aj-hab-n">${nbFait}/${HABITUDES.length}</span><span style="flex:1"></span><span style="font-weight:800;color:#e8590c">🔥 ${h.serie || 0} ${trad((h.serie || 0) > 1 ? "jours" : "jour")}</span><span class="aj-hab-chev" aria-hidden="true">⌄</span><i class="aj-hab-bar"><u style="width:${nbFait * 100 / HABITUDES.length}%"></u></i></summary>
     <div>
       ${HABITUDES.map(([k, ic, t]) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bordure,#eee)"><button type="button" data-h="${k}" aria-label="Cocher" style="width:32px;height:32px;flex:none;border-radius:50%;border:2px solid #1b6b5c;background:${faites[k] ? "#1b6b5c" : "transparent"};color:#fff;font-size:16px">${faites[k] ? "✓" : ""}</button><span style="font-size:20px">${ic}</span><span style="flex:1;${faites[k] ? "text-decoration:line-through;opacity:.6" : ""}">${t}</span><button type="button" data-o="${k}" class="btn-text" style="margin:0">Ouvrir ›</button></div>`).join("")}</div></details>
+    <div id="aj-chemin" data-sec="parcours"></div>
     ${(() => { const m = carteDuMoment(); return `<b class="acc-t" id="aj-vt" data-sec="invocation">${esc(trad(m.sec))}</b><div class="aj-verset" data-sec="invocation" data-cle="${m.cle}">${htmlCarteMoment(m)}</div>`; })()}
     <b class="acc-t" data-sec="continuer">Continuer</b><div id="aj-cont" data-sec="continuer"></div>
     <b class="acc-t" data-sec="rappels">Rappel du jour</b><div id="aj-rap" data-sec="rappels"><div class="centre"><div class="spin"></div></div></div>
     <div id="aj-ih" data-sec="islamhouse"></div>
     <div data-sec="outils" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 8px">${[["kaaba", "Direct", "direct"], ["radio", "Radios", "radios"], ["brain", "Mémoriser", "coran-accueil"], ["busts-in-silhouette", "Khatma", "khatma"]].map(([i, t, r]) => `<button type="button" data-r="${r}" class="acc-tuile" style="padding:12px 4px;border-radius:16px;border:1px solid var(--bordure,#e3dccb);background:var(--surface,#fff);color:var(--texte,#14201b);font:inherit;font-size:13px;font-weight:700"><div style="display:grid;place-items:center;margin-bottom:4px">${ic3d(i, 32)}</div>${t}</button>`).join("")}</div>`);
   w.classList.add("acc-b", "acc-a");
+  try { CHEMINS.carteAccueil(w.querySelector("#aj-chemin")); } catch (e) {}
+  try { WIFI.lancer(); } catch (e) {}
   organiserAccueil(w);
   try { const m = momentIslamique(); if (m && m.azkar) { const h1 = w.querySelector("#aj-hab"); barreAzkar(m, h1); const zb = w.querySelector("#ec-notif"); if (zb) { zb.style.margin = "0 0 12px"; zb.firstChild.style.width = "100%"; zb.firstChild.style.margin = "0"; } } } catch (e) {}
   /* Prière */
@@ -10899,6 +11073,11 @@ function vueProfil() {
     estCreateur() ? ["🗂️", "Mon espace", "Publier, statistiques, mes publications", () => router("espace")] : (p.role === "creator_pending" ? ["⏳", "Demande en cours", "", () => router("devenir-createur")] : ["✨", "Devenir créateur", "Publier mes prêches", () => router("devenir-createur")]),
     p.role === "admin" ? ["🛡️", "Demandes de créateurs", "", () => router("admin")] : null,
     p.role === "admin" ? ["🌅", "Lumière du matin", "Heure et contenu des notifications", () => router("push-admin")] : null
+  ]);
+  section("Grandir avec Lumu", [
+    ["🧭", "Parcours guidés", "Une leçon par jour, dans l'ordre", () => router("chemins")],
+    ["🔔", "Imams suivis", (IMAMS_SUIVIS.liste().length ? IMAMS_SUIVIS.liste().length + " · " : "") + "Nouveaux cours téléchargés en Wi-Fi", () => router("imams-suivis")],
+    DONS.actif() ? ["🤲", "Soutenir Lumu", "Un don par Mobile Money", () => router("soutenir")] : null
   ]);
   section("Pour les enfants", [["📚", "Tobi, le répétiteur", "Aide aux devoirs", () => router("choix-enfant")]]);
   section("À propos", [["✨", "Découvrir Lumu", "", () => router("presentation")], ["📄", "Conditions d'utilisation", "", () => router("legal", { page: "cgu" })], ["🔐", "Confidentialité", "", () => router("legal", { page: "confidentialite" })], ["📍", "Statistiques par ville", chargerLocal("lumu_stats_lieu", true) === false ? "Désactivé — touchez pour activer" : "Activé — touchez pour désactiver", () => { const on = chargerLocal("lumu_stats_lieu", true) !== false; sauverLocal("lumu_stats_lieu", !on); if (on) sauverLocal("lumu_lieu", null); toast(on ? "Votre ville ne sera plus partagée." : "Merci, votre ville est partagée de façon anonyme."); try { signalerAppareil(); } catch (e) {} router("profil"); }], ["©️", "Droits d'auteur", "", () => router("legal", { page: "droit-auteur" })]]);

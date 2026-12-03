@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<!-- lumu-admin-v6 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
+<!-- lumu-admin-v7 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -111,7 +111,7 @@ async function start(){
 }
 
 function shell(){
-  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['essai','🧪 Essai'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['lieux','🌍 Pays et villes'],['appareils','📱 Téléphones'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
+  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['essai','🧪 Essai'],['sante','🩺 Santé'],['parcours','🧭 Parcours'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['lieux','🌍 Pays et villes'],['appareils','📱 Téléphones'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
   app.innerHTML=`<header><b style="display:flex;align-items:center;gap:8px"><img src="favicon-32.png" width="24" height="24" alt="">Lumu Admin</b><button id="out">Quitter</button></header>
   <nav>${tabs.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join('')}</nav><main id="main"></main>`;
   document.getElementById('out').onclick=async()=>{await sb.auth.signOut();me=null;loginView()};
@@ -320,9 +320,9 @@ const views={
     const q=await sb.from('lumu_config').select('cle,valeur,maj').in('cle',['app','brouillon']);if(q.error)throw q.error;
     const enLigne=(q.data||[]).find(x=>x.cle==='app'),br=(q.data||[]).find(x=>x.cle==='brouillon'),r={data:br||enLigne};
     const diff=br&&enLigne&&JSON.stringify(br.valeur)!==JSON.stringify(enLigne.valeur);
-    const C=JSON.parse(JSON.stringify((r.data&&r.data.valeur)||{}));C.pages_off=C.pages_off||[];C.sections_off=C.sections_off||[];C.tv_off=C.tv_off||[];C.message=C.message||{};C.maintenance=C.maintenance||{};
+    const C=JSON.parse(JSON.stringify((r.data&&r.data.valeur)||{}));C.pages_off=C.pages_off||[];C.sections_off=C.sections_off||[];C.tv_off=C.tv_off||[];C.message=C.message||{};C.maintenance=C.maintenance||{};C.dons=C.dons||{};C.dons.numeros=C.dons.numeros||[];
     const PAGES=[['ecouter','🎧 Écouter (audios)'],['voir','🎬 Voir (vidéos, reels)'],['coran','📖 Coran'],['apprendre','🎓 Apprendre (livres, cours)'],['enfants','🧒 Enfants'],['direct','🕋 Direct / télévision'],['radios','📻 Radios'],['discussions','💬 Discussions et groupes'],['douas','🤲 Invocations'],['azkar','📿 Adhkâr'],['calendrier','📅 Calendrier hégirien'],['priere','🕌 Prière et Qibla'],['khatma','📚 Khatma'],['questions','❓ Questions aux imams'],['publier','➕ Publication par les créateurs'],['recherche','🔎 Recherche'],['telecharger','⬇️ Téléchargement hors connexion']];
-    const SECS=[['entete','En-tête (salutation, prochaine prière)'],['raccourcis','Raccourcis (Coran, Qibla, Invocations, Direct)'],['habitudes','Aujourd\'hui (habitudes du jour)'],['invocation','Invocation du moment'],['continuer','Continuer'],['rappels','Rappel du jour'],['islamhouse','Vidéos éducatives et cours audio'],['outils','Outils (Direct, Radios, Mémoriser, Khatma)']];
+    const SECS=[['entete','En-tête (salutation, prochaine prière)'],['raccourcis','Raccourcis (Coran, Qibla, Invocations, Direct)'],['habitudes','Aujourd\'hui (habitudes du jour)'],['invocation','Invocation du moment'],['continuer','Continuer'],['rappels','Rappel du jour'],['islamhouse','Vidéos éducatives et cours audio'],['outils','Outils (Direct, Radios, Mémoriser, Khatma)'],['parcours','Parcours guidés (continuer ma leçon)']];
     const TV=[['mecque','La Mecque'],['medine','Médine'],['zad','Zad TV'],['iqraa','Iqraa'],['huda','Huda TV'],['sunna_ng','Sunna TV'],['iqraa_coran','Iqraa Coran'],['qatar_coran','Qatar Coran'],['koweit_coran','Koweït Coran'],['sharjah_coran','Sharjah Coran'],['bahrein_coran','Bahreïn Coran'],['makkah_tv','Makkah TV'],['istiqama','Al-Istiqama'],['peace','Peace TV']];
     let ordre=(C.sections_ordre&&C.sections_ordre.length?C.sections_ordre:SECS.map(x=>x[0])).filter(k=>SECS.some(x=>x[0]===k));SECS.forEach(x=>{if(!ordre.includes(x[0]))ordre.push(x[0])});
     const sw=(id,on,l)=>`<label class="sw"><input type="checkbox" data-k="${esc(id)}" ${on?'checked':''}><span>${esc(l)}</span></label>`;
@@ -336,6 +336,12 @@ const views={
         ${sw('m:actif',!!C.message.actif,'Afficher le message')}
         <input id="m-ti" placeholder="Titre" maxlength="80" value="${esc(C.message.titre||'')}" style="width:100%;margin-top:8px"><textarea id="m-tx" placeholder="Message" maxlength="400" style="width:100%;margin-top:8px">${esc(C.message.texte||'')}</textarea>
         <input id="m-li" placeholder="Lien (facultatif)" value="${esc(C.message.lien||'')}" style="width:100%;margin-top:8px"><label class="mut" style="display:flex;align-items:center;gap:8px;margin-top:8px">Couleur <input type="color" id="m-co" value="${esc(C.message.couleur||'#0F8A5F')}"></label></div>
+      <div class="card"><b>🤲 Dons (Mobile Money)</b><p class="mut">Ajoute « Soutenir Lumu » dans le Profil de l'application. Le donneur choisit un montant et paie dans le menu de son opérateur. Dans le code, {num} = votre numéro, {montant} = le montant choisi.</p>
+        ${sw('d:actif',!!C.dons.actif,'Activer les dons')}
+        <textarea id="d-msg" placeholder="Message (facultatif)" maxlength="500" style="width:100%;margin-top:8px">${esc(C.dons.message||'')}</textarea>
+        <input id="d-mts" placeholder="Montants proposés, ex. 500, 1000, 2000, 5000" value="${esc((C.dons.montants||[500,1000,2000,5000]).join(', '))}" style="width:100%">
+        ${[0,1].map(i=>{const x=C.dons.numeros[i]||(i===0?{op:'Orange Money',ussd:'#150*1*1*{num}*{montant}#'}:{op:'MTN Mobile Money',ussd:'*126*1*1*{num}*{montant}#'});return `<div style="border-top:1px solid var(--bd);padding-top:8px;margin-top:4px"><input data-don="${i}" data-f="op" placeholder="Opérateur" value="${esc(x.op||'')}"><input data-don="${i}" data-f="numero" placeholder="Numéro qui reçoit les dons" value="${esc(x.numero||'')}" inputmode="tel"><input data-don="${i}" data-f="nom" placeholder="Nom affiché (titulaire du compte)" value="${esc(x.nom||'')}"><input data-don="${i}" data-f="ussd" placeholder="Code de paiement" value="${esc(x.ussd||'')}"></div>`}).join('')}
+        <p class="mut" style="font-size:12px">Vérifiez le code auprès de votre opérateur avant d'activer. Laissez le numéro vide pour masquer un opérateur.</p></div>
       <div class="card ${C.maintenance.actif?'alerte':''}"><b>🛠 Mode maintenance</b><p class="mut">Bloque l'application pour tout le monde (sauf les administrateurs) avec un message d'attente.</p>
         ${sw('x:actif',!!C.maintenance.actif,'Activer la maintenance')}<input id="x-tx" placeholder="Message (facultatif)" value="${esc(C.maintenance.texte||'')}" style="width:100%;margin-top:8px"></div>
       <div class="card" style="position:sticky;bottom:0;display:flex;gap:8px"><button class="b-gr" id="sv-e" style="flex:1">🧪 Essayer</button><button class="b-ok" id="sv" style="flex:1">🌐 Publier à tous</button></div>`;
@@ -354,7 +360,9 @@ const views={
       C.pages_off=PAGES.map(x=>x[0]).filter(k=>!v('p:'+k));C.sections_off=SECS.map(x=>x[0]).filter(k=>!v('s:'+k));C.tv_off=TV.map(x=>x[0]).filter(k=>!v('t:'+k));C.sections_ordre=ordre.slice();
       const ti=document.getElementById('m-ti');if(ti){const nv={actif:v('m:actif'),titre:ti.value.trim(),texte:document.getElementById('m-tx').value.trim(),lien:document.getElementById('m-li').value.trim(),couleur:document.getElementById('m-co').value};
         if(nv.titre!==C.message.titre||nv.texte!==C.message.texte)nv.id=String(Date.now());else nv.id=C.message.id;C.message=nv;
-        C.maintenance={actif:v('x:actif'),texte:document.getElementById('x-tx').value.trim()}}
+        C.maintenance={actif:v('x:actif'),texte:document.getElementById('x-tx').value.trim()};
+        const nums=[0,1].map(i=>{const o={};m.querySelectorAll(`[data-don="${i}"]`).forEach(e=>o[e.dataset.f]=e.value.trim());return o}).filter(o=>o.numero);
+        C.dons={actif:v('d:actif'),message:document.getElementById('d-msg').value.trim(),montants:document.getElementById('d-mts').value.split(/[^0-9]+/).map(Number).filter(x=>x>0).slice(0,6),numeros:nums}}
     };
     dessiner();
   },
@@ -401,6 +409,63 @@ const views={
       <div class="card"><b>🌍 Pays</b>${P.length?`<table class="tb">${P.map(x=>`<tr><td>${dr(x.code)} ${esc(x.pays)}</td><td style="width:45%"><div style="background:var(--bd);border-radius:6px;height:10px"><div style="background:#0F8A5F;height:10px;border-radius:6px;width:${Math.max(3,Math.round(x.n/tot*100))}%"></div></div></td><td style="text-align:right"><b>${x.n}</b> <span class="mut">(${x.actifs_7j} actifs)</span></td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de données.</div>'}</div>
       <div class="card"><b>🏙 Villes</b>${V.length?`<table class="tb">${V.map(x=>`<tr><td>${dr(x.code)} ${esc(x.ville)}<div class="mut">${esc(x.pays||'')}</div></td><td style="text-align:right"><b>${x.n}</b> <span class="mut">(${x.actifs_7j} actifs)</span></td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de données.</div>'}</div>
       <div class="card"><b>🗣 Langue de l'application</b><div class="chips">${Object.entries(d.langues||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="tag">${esc(LG[k]||k)} · ${n}</span>`).join(' ')}</div></div>`;
+  },
+  async sante(m){
+    /* Santé : erreurs et lenteurs remontées automatiquement par les téléphones */
+    const {data:d,error}=await sb.rpc('yt_admin_sante');if(error)throw error;
+    const L=d.liste||[],quand=t=>{const s=(Date.now()-new Date(t))/1000;return s<3600?Math.max(1,Math.round(s/60))+' min':s<86400?Math.round(s/3600)+' h':Math.round(s/86400)+' j'};
+    const ouv=L.filter(x=>!x.resolu);
+    m.innerHTML=`<div class="grid"><div class="card stat ${+d.erreurs_24h?'bad':''}"><b>${d.erreurs_24h||0}</b><span>Erreurs (24 h)</span></div><div class="card stat ${+d.lenteurs_24h?'warn':''}"><b>${d.lenteurs_24h||0}</b><span>Lenteurs (24 h)</span></div></div>
+      <p class="mut">Chaque problème rencontré sur un téléphone arrive ici automatiquement, regroupé (« ×12 » = 12 fois). Aucune donnée personnelle n'est envoyée. Quand c'est corrigé, touchez « Réglé » : il revient seulement s'il réapparaît dans une nouvelle version. Demandez-moi de corriger ceux qui reviennent souvent.</p>
+      ${ouv.length?`<div class="btns"><button class="b-gr" id="tout-ok">✓ Tout marquer comme réglé</button></div>`:''}
+      ${L.length?L.map(x=>`<div class="card ${x.resolu?'':x.type==='erreur'?'alerte':''}" style="${x.resolu?'opacity:.55':''}"><div class="row" style="align-items:center"><span style="min-width:0"><b>${x.type==='erreur'?'🐞':'🐢'} ${esc(x.message)}</b> <span class="tag">×${x.nb}</span>${x.resolu?' <span class="tag ok">réglé</span>':''}
+        <div class="mut">Page : ${esc(x.route||'?')} · ${esc(x.version||'')} · ${esc(x.plateforme||'')} · dernière fois il y a ${quand(x.derniere)} · depuis ${fmt(x.premiere)}</div>${x.detail?`<details><summary class="mut">Détail technique</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:180px;overflow:auto">${esc(x.detail)}</pre></details>`:''}</span>
+        <span style="flex:none">${x.resolu?`<button class="b-gr" data-rv="${x.id}">Rouvrir</button>`:`<button class="b-ok" data-ok="${x.id}">✓ Réglé</button>`}</span></div></div>`).join(''):'<div class="card tout-ok"><b>✅ Aucun problème signalé</b></div>'}`;
+    m.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>act(()=>sb.rpc('yt_admin_erreur_resolue',{p_id:+b.dataset.ok,p_resolu:true}),'Marqué comme réglé'));
+    m.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>act(()=>sb.rpc('yt_admin_erreur_resolue',{p_id:+b.dataset.rv,p_resolu:false}),'Rouvert'));
+    const t=document.getElementById('tout-ok');if(t)t.onclick=()=>{if(confirm('Marquer tous les problèmes comme réglés ?'))act(()=>sb.rpc('yt_admin_erreur_resolue',{p_id:null,p_resolu:true}),'Tout est marqué comme réglé')};
+  },
+  async parcours(m){
+    /* Parcours guidés : une suite de contenus à suivre dans l'ordre (une leçon par jour) */
+    const {data,error}=await sb.rpc('yt_admin_parcours');if(error)throw error;
+    const L=data||[],P=views._pe;
+    if(P){
+      const ids=P.etapes||[],obj={};
+      for(let k=0;k<ids.length;k+=80){const r=await sb.from('yt_contenus').select('id,title,auteur,type').in('id',ids.slice(k,k+80));(r.data||[]).forEach(c=>obj[c.id]=c)}
+      const dessiner=()=>{
+        m.innerHTML=`<div class="btns" style="margin-top:0"><button class="b-gr" id="pe-ret">← Retour aux parcours</button></div>
+        <div class="card"><b>${P.id?'Modifier le parcours':'Nouveau parcours'}</b>
+          <input id="pe-ti" placeholder="Titre (ex. Apprendre la prière en 7 jours)" maxlength="120" value="${esc(P.titre||'')}" style="margin-top:8px">
+          <textarea id="pe-de" placeholder="Description courte" maxlength="600" style="width:100%">${esc(P.description||'')}</textarea>
+          <div class="row" style="align-items:center"><input id="pe-em" maxlength="4" value="${esc(P.emoji||'🧭')}" style="width:70px;text-align:center;font-size:22px"><label class="mut" style="display:flex;align-items:center;gap:8px">Couleur <input type="color" id="pe-co" value="${esc(P.couleur||'#0B3D2E')}" style="width:60px;margin:0"></label><label class="sw" style="flex:none"><input type="checkbox" id="pe-ac" ${P.actif!==false?'checked':''}><span>Visible</span></label></div></div>
+        <div class="card"><b>Leçons (${ids.length})</b><p class="mut">Dans l'ordre où elles seront écoutées. ▲ ▼ pour déplacer, ✕ pour retirer.</p>
+          ${ids.map((id,i)=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--bd);padding:4px 0"><span style="min-width:0;flex:1"><b>${i+1}.</b> ${esc((obj[id]&&obj[id].title)||'Contenu introuvable')} <span class="mut">${esc((obj[id]&&obj[id].auteur)||'')}</span></span><span style="flex:none;display:flex;gap:4px"><button class="b-gr" data-u="${i}" ${i?'':'disabled'}>▲</button><button class="b-gr" data-d="${i}" ${i<ids.length-1?'':'disabled'}>▼</button><button class="b-bad" data-x="${i}">✕</button></span></div>`).join('')||'<p class="mut">Aucune leçon. Ajoutez-en ci-dessous.</p>'}
+          <p class="mut" style="margin-top:10px">Ajouter des leçons : cherchez un titre ou un imam</p>
+          <div class="row"><input id="pe-q" placeholder="ex. jalalayn, prière, Mahmoud Goni…" style="flex:1;margin:0"><button class="b-ok" id="pe-go">Chercher</button></div><div id="pe-res" style="margin-top:8px"></div></div>
+        <div class="card" style="position:sticky;bottom:0;display:flex;gap:8px">${P.id?'<button class="b-bad" id="pe-del">🗑 Supprimer</button>':''}<button class="b-ok" id="pe-sv" style="flex:1">💾 Enregistrer le parcours</button></div>`;
+        const lire=()=>{P.titre=document.getElementById('pe-ti').value.trim();P.description=document.getElementById('pe-de').value.trim();P.emoji=document.getElementById('pe-em').value.trim()||'🧭';P.couleur=document.getElementById('pe-co').value;P.actif=document.getElementById('pe-ac').checked};
+        document.getElementById('pe-ret').onclick=()=>{views._pe=null;show()};
+        m.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{lire();const i=+b.dataset.u;[ids[i-1],ids[i]]=[ids[i],ids[i-1]];dessiner()});
+        m.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{lire();const i=+b.dataset.d;[ids[i+1],ids[i]]=[ids[i],ids[i+1]];dessiner()});
+        m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{lire();ids.splice(+b.dataset.x,1);dessiner()});
+        const chercher=async()=>{const q=document.getElementById('pe-q').value.trim().replace(/[%,()]/g,' ');if(q.length<2)return;const z=document.getElementById('pe-res');z.innerHTML='<p class="mut">Recherche…</p>';
+          const r=await sb.from('yt_contenus').select('id,title,auteur,type').eq('status','published').or(`title.ilike.%${q}%,auteur.ilike.%${q}%`).order('title').limit(200);
+          const R=(r.data||[]).filter(c=>!ids.includes(c.id));R.sort((a,b)=>String(a.title).localeCompare(String(b.title),'fr',{numeric:true}));
+          z.innerHTML=R.length?`<div class="btns" style="margin-top:0"><button class="b-ok" id="pe-all">+ Tout ajouter (${R.length}) dans l'ordre</button></div>`+R.map(c=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--bd);padding:4px 0"><span style="flex:1;min-width:0">${c.type==='audio'?'🎧':'🎬'} ${esc(c.title)} <span class="mut">${esc(c.auteur||'')}</span></span><button class="b-ok" data-a="${c.id}">+</button></div>`).join(''):'<p class="mut">Rien trouvé.</p>';
+          R.forEach(c=>obj[c.id]=c);
+          z.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{lire();ids.push(b.dataset.a);b.closest('.row').remove();toast('Ajouté ('+ids.length+')')});
+          const all=document.getElementById('pe-all');if(all)all.onclick=()=>{lire();R.forEach(c=>{if(!ids.includes(c.id))ids.push(c.id)});dessiner()};};
+        document.getElementById('pe-go').onclick=chercher;document.getElementById('pe-q').onkeydown=e=>{if(e.key==='Enter')chercher()};
+        document.getElementById('pe-sv').onclick=async()=>{lire();if(!P.titre)return toast('Donnez un titre');const r=await sb.rpc('yt_admin_parcours_enregistrer',{p:{...P,etapes:ids}});if(r.error)return toast('Erreur : '+r.error.message);toast('Parcours enregistré ✓');views._pe=null;show()};
+        const dl=document.getElementById('pe-del');if(dl)dl.onclick=()=>{if(confirm('Supprimer ce parcours ? (les contenus ne sont pas supprimés)')){views._pe=null;act(()=>sb.rpc('yt_admin_parcours_supprimer',{p_id:P.id}),'Parcours supprimé')}};
+      };
+      dessiner();return;
+    }
+    m.innerHTML=`<p class="mut">Un parcours guide l'utilisateur dans un enseignement, une leçon par jour. Il apparaît sur l'Accueil (« Continuer mon parcours ») et dans Profil › Parcours guidés.</p>
+      <div class="btns" style="margin-top:0"><button class="b-ok" id="pn">+ Nouveau parcours</button></div>
+      ${L.map(p=>`<div class="card"><div class="row" style="align-items:center"><span style="display:flex;gap:10px;align-items:center;min-width:0"><span style="font-size:28px;width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:${esc(p.couleur||'#0B3D2E')}">${esc(p.emoji||'🧭')}</span><span style="min-width:0"><b>${esc(p.titre)}</b>${p.actif?'':' <span class="tag">masqué</span>'}<div class="mut">${(p.etapes||[]).length} leçons · ${esc(p.description||'')}</div></span></span><button class="b-gr" data-e="${p.id}">Modifier</button></div></div>`).join('')||'<div class="empty">Aucun parcours.</div>'}`;
+    document.getElementById('pn').onclick=()=>{views._pe={titre:'',description:'',emoji:'🧭',couleur:'#0B3D2E',etapes:[],actif:true,ordre:L.length+1};show()};
+    m.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const p=L.find(x=>x.id===b.dataset.e);views._pe=JSON.parse(JSON.stringify(p));show()});
   },
   async essai(m){
     /* Interface d'essai : aperçu de Lumu (réglages en essai ou en ligne, version publique ou d'essai) et téléphones d'essai */
@@ -465,12 +530,12 @@ const views={
   },
   async dash(m){
     /* Tableau de bord complet : tout ce qui se passe dans Lumu, mis à jour toutes les minutes */
-    const {data:d,error}=await sb.rpc('yt_admin_tableau');if(error)throw error;
+    const [{data:d,error},sa]=await Promise.all([sb.rpc('yt_admin_tableau'),sb.rpc('yt_admin_sante').then(x=>x.data||{},()=>({}))]);if(error)throw error;
     const U=d.utilisateurs,A=d.audience,C=d.contenus,K=d.communaute,T=d.a_traiter,n=x=>Number(x||0).toLocaleString('fr-FR');
     const st=(v,l,cl='')=>`<div class="card stat ${cl}"><b>${n(v)}</b><span>${l}</span></div>`;
     const quand=t=>{const s=(Date.now()-new Date(t))/1000;return s<3600?Math.max(1,Math.round(s/60))+' min':s<86400?Math.round(s/3600)+' h':Math.round(s/86400)+' j'};
     const ty=t=>t==='audio'?'🎧':t==='pdf'?'📄':'🎬';
-    const alertes=[[T.signalements,'signalement(s) ouvert(s)','sig'],[T.demandes_createur,'demande(s) de créateur','demandes'],[T.retraits,'retrait(s) d\'argent en attente',''],[K.questions_attente,'question(s) sans réponse',''],[C.appels_suspects,'audio(s) qui ressemblent à un appel téléphonique','contenus'],[C.titres_chiffres,'contenu(s) avec un titre en chiffres','contenus'],[C.sans_imam,'audio(s) sans nom d\'imam','contenus'],[T.notif_echecs,'téléphone(s) où les notifications échouent','']].filter(x=>+x[0]>0);
+    const alertes=[[sa.erreurs_24h,'erreur(s) dans l\'application (24 h)','sante'],[sa.lenteurs_24h,'lenteur(s) signalée(s) (24 h)','sante'],[T.signalements,'signalement(s) ouvert(s)','sig'],[T.demandes_createur,'demande(s) de créateur','demandes'],[T.retraits,'retrait(s) d\'argent en attente',''],[K.questions_attente,'question(s) sans réponse',''],[C.appels_suspects,'audio(s) qui ressemblent à un appel téléphonique','contenus'],[C.titres_chiffres,'contenu(s) avec un titre en chiffres','contenus'],[C.sans_imam,'audio(s) sans nom d\'imam','contenus'],[T.notif_echecs,'téléphone(s) où les notifications échouent','']].filter(x=>+x[0]>0);
     const max=Math.max(1,...A.jours.map(x=>x.n)),jl=['D','L','M','M','J','V','S'];
     const tendance=A.vues_hier?Math.round((A.vues_aujourdhui-A.vues_hier)/A.vues_hier*100):0;
     m.innerHTML=`<div class="row" style="align-items:center;margin-bottom:8px"><span class="mut">Mis à jour il y a <span id="d-age">0 s</span></span><button id="d-maj" class="b-pill">↻ Actualiser</button></div>
