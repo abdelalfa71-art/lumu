@@ -2,6 +2,26 @@
  "source": "IslamHouse.com",
  "maj": "2026-12-03",
  "langues": {
+  "ar": {
+   "audios": 1500,
+   "videos": 841,
+   "fichiers": 6325
+  },
+  "bn": {
+   "audios": 194,
+   "videos": 358,
+   "fichiers": 638
+  },
+  "de": {
+   "audios": 31,
+   "videos": 105,
+   "fichiers": 256
+  },
+  "en": {
+   "audios": 370,
+   "videos": 1499,
+   "fichiers": 2824
+  },
   "es": {
    "audios": 203,
    "videos": 462,
@@ -22,10 +42,30 @@
    "videos": 799,
    "fichiers": 1817
   },
+  "id": {
+   "audios": 106,
+   "videos": 353,
+   "fichiers": 533
+  },
   "ru": {
    "audios": 110,
    "videos": 212,
    "fichiers": 624
+  },
+  "sw": {
+   "audios": 248,
+   "videos": 1162,
+   "fichiers": 2269
+  },
+  "tr": {
+   "audios": 97,
+   "videos": 95,
+   "fichiers": 282
+  },
+  "ur": {
+   "audios": 273,
+   "videos": 1497,
+   "fichiers": 2054
   }
  }
 }
