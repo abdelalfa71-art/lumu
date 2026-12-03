@@ -1,1 +1,1 @@
-purger 1
+convertir 2 (48 kbit/s, Coran et invocations exclus)

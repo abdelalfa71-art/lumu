@@ -9,7 +9,11 @@ permissions:
 jobs:
   alleger:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +24,6 @@ jobs:
       - name: Convertir
         run: |
           set +e
-          node recompress/run.mjs > sortie.txt 2>&1; code=$?
+          SHARD=${{ matrix.shard }} SHARDS=4 node recompress/run.mjs > sortie.txt 2>&1; code=$?
           echo "::error::sortie: $(tail -c 700 sortie.txt | tr '\n' '|')"
           exit $code
