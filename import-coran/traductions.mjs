@@ -1,12 +1,14 @@
 // Traductions du sens du Coran (QuranEnc.com) : téléchargées telles quelles, sans modification,
 // avec le numéro de version (conditions de QuranEnc). Relancé chaque mois pour suivre la dernière version.
 import fs from "node:fs";
-const LANGUES = ["fr", "ff", "ha"];
+const LANGUES = ["fr", "ff", "ha", "en", "ur", "id", "tr", "bn", "sw", "es", "ru", "de"];
+/* Langues historiques : toutes les traductions ; autres langues : les 2 premières proposées par QuranEnc */
+const TOUTES = ["fr", "ff", "ha"];
 fs.mkdirSync("coran/trad", { recursive: true });
 const api = async u => { for (let i = 1; i <= 4; i++) { try { const r = await fetch("https://quranenc.com/api/v1/" + u); if (!r.ok) throw new Error(r.status); return await r.json(); } catch (e) { if (i === 4) throw e; await new Promise(o => setTimeout(o, 2000 * i)); } } };
 const index = [];
 for (const lg of LANGUES) {
-  const l = (await api(`translations/list/${lg}`)).translations || [];
+  const l = ((await api(`translations/list/${lg}`)) || {}).translations?.slice(0, TOUTES.includes(lg) ? 99 : 2) || [];
   console.log(lg, l.map(t => `${t.key} v${t.version} · ${t.title}`).join(" | "));
   for (const t of l) {
     const F = `coran/trad/${t.key}.json`;
