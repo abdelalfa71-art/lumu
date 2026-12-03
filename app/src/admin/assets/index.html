@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<!-- lumu-admin-v7 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
+<!-- lumu-admin-v8 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -111,7 +111,7 @@ async function start(){
 }
 
 function shell(){
-  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['essai','🧪 Essai'],['sante','🩺 Santé'],['parcours','🧭 Parcours'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['lieux','🌍 Pays et villes'],['appareils','📱 Téléphones'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
+  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['essai','🧪 Essai'],['sante','🩺 Santé'],['telegram','🤖 Telegram'],['parcours','🧭 Parcours'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['lieux','🌍 Pays et villes'],['appareils','📱 Téléphones'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
   app.innerHTML=`<header><b style="display:flex;align-items:center;gap:8px"><img src="favicon-32.png" width="24" height="24" alt="">Lumu Admin</b><button id="out">Quitter</button></header>
   <nav>${tabs.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join('')}</nav><main id="main"></main>`;
   document.getElementById('out').onclick=async()=>{await sb.auth.signOut();me=null;loginView()};
@@ -409,6 +409,61 @@ const views={
       <div class="card"><b>🌍 Pays</b>${P.length?`<table class="tb">${P.map(x=>`<tr><td>${dr(x.code)} ${esc(x.pays)}</td><td style="width:45%"><div style="background:var(--bd);border-radius:6px;height:10px"><div style="background:#0F8A5F;height:10px;border-radius:6px;width:${Math.max(3,Math.round(x.n/tot*100))}%"></div></div></td><td style="text-align:right"><b>${x.n}</b> <span class="mut">(${x.actifs_7j} actifs)</span></td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de données.</div>'}</div>
       <div class="card"><b>🏙 Villes</b>${V.length?`<table class="tb">${V.map(x=>`<tr><td>${dr(x.code)} ${esc(x.ville)}<div class="mut">${esc(x.pays||'')}</div></td><td style="text-align:right"><b>${x.n}</b> <span class="mut">(${x.actifs_7j} actifs)</span></td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de données.</div>'}</div>
       <div class="card"><b>🗣 Langue de l'application</b><div class="chips">${Object.entries(d.langues||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="tag">${esc(LG[k]||k)} · ${n}</span>`).join(' ')}</div></div>`;
+  },
+  async telegram(m){
+    /* Robot Telegram : importe automatiquement les audios des canaux choisis, et ceux qu'on lui transfère */
+    const fn=async(q)=>{const {data:{session}}=await sb.auth.getSession();const x=await fetch(SB_URL+'/functions/v1/lumu-telegram?'+q,{method:'POST',headers:{Authorization:'Bearer '+(session&&session.access_token),apikey:SB_KEY}});const j=await x.json().catch(()=>({}));if(!x.ok||j.erreur)throw new Error(j.erreur||('Erreur '+x.status));return j};
+    const {data:d,error}=await sb.rpc('yt_admin_telegram');if(error)throw error;
+    const IMAMS=[...new Set(((await sb.rpc('yt_admin_imams')).data||[]).map(x=>x.nom||x.name||x.auteur).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+    const ST={ok:['✅','Publié'],attente:['⏳','En attente'],en_cours:['🔄','En cours'],erreur:['❌','Erreur'],trop_gros:['⚠️','Plus de 20 Mo'],ignore:['➖','Ignoré']};
+    const LG=[['','Langue : automatique'],['fr','Français'],['ar','Arabe'],['ff','Fulfulde'],['ha','Haoussa'],['en','Anglais']];
+    if(!d.configure||!d.bot){
+      m.innerHTML=`<div class="card"><b>🤖 Installer le robot Telegram (5 minutes, une seule fois)</b>
+        <ol style="line-height:1.7;padding-left:20px;margin:8px 0">
+        <li>Dans Telegram, ouvrez <b>@BotFather</b> (le compte officiel avec le badge bleu) et touchez <b>Démarrer</b>.</li>
+        <li>Envoyez <b>/newbot</b>.</li>
+        <li>Nom du robot : par exemple <b>Lumu Import</b>.</li>
+        <li>Identifiant : un nom qui finit par <b>bot</b>, par exemple <b>LumuImportBot</b> (s'il est pris, ajoutez des chiffres).</li>
+        <li>BotFather répond avec une <b>clé</b> qui ressemble à <code>123456789:AAH…</code>. Copiez-la toute entière et collez-la ci-dessous.</li></ol>
+        <input id="tg-cle" placeholder="Collez la clé ici" autocomplete="off" style="width:100%"><button class="b-ok" id="tg-ok" style="width:100%;margin-top:8px">Installer le robot</button>
+        <p class="mut" style="font-size:12px">La clé reste secrète : elle est gardée dans le coffre de Lumu, jamais dans l'application.</p></div>`;
+      document.getElementById('tg-ok').onclick=async()=>{const v=document.getElementById('tg-cle').value.trim();if(!v)return toast('Collez la clé');
+        const b=document.getElementById('tg-ok');b.disabled=true;b.textContent='Installation…';
+        try{const r=await sb.rpc('yt_admin_telegram_cle',{p_token:v});if(r.error)throw r.error;const j=await fn('action=installer');toast('Robot @'+j.bot+' installé ✓');show()}catch(e){toast('Erreur : '+e.message);b.disabled=false;b.textContent='Installer le robot'}};
+      return;
+    }
+    const canaux=d.canaux||[],imps=d.imports||[],users=d.utilisateurs||[];
+    const opt=(v,l,sel)=>`<option value="${esc(v)}" ${sel?'selected':''}>${esc(l)}</option>`;
+    m.innerHTML=`<div class="card tout-ok"><b>🤖 Robot actif : <a href="https://t.me/${esc(d.bot)}" target="_blank" rel="noopener">@${esc(d.bot)}</a></b>
+        <p class="mut" style="margin:6px 0 0">${users.length?'Comptes reliés : '+users.map(u=>esc(u.nom||u.tg_id)+` <a href="#" data-ru="${u.tg_id}" class="mut">(retirer)</a>`).join(', '):'Aucun compte relié pour l\'instant.'}</p></div>
+      <div class="card"><b>1. Relier votre compte Telegram</b><p class="mut">Ouvrez <b>@${esc(d.bot)}</b> dans Telegram et envoyez ce message :</p>
+        <div class="row" style="align-items:center"><code style="font-size:18px;padding:8px 12px;background:#eef2f7;border-radius:8px">/start ${esc(d.code||'')}</code><a style="padding:8px 12px;border-radius:8px;color:#fff;background:#229ED9;text-decoration:none;font-weight:600" href="https://t.me/${esc(d.bot)}?start=${esc(d.code||'')}" target="_blank" rel="noopener">Ouvrir Telegram</a></div>
+        <p class="mut" style="font-size:12px">Ensuite, transférez-lui n'importe quel audio : il le publie dans Lumu et vous répond.</p></div>
+      <div class="card"><b>2. Importer un canal automatiquement</b><p class="mut">Dans Telegram : ouvrez le canal › Administrateurs › Ajouter un administrateur › cherchez <b>@${esc(d.bot)}</b> › Valider. Le canal apparaît ci-dessous dès qu'un audio y est publié. Activez-le et choisissez l'imam.</p></div>
+      ${canaux.map(c=>`<div class="card ${c.actif?'':'alerte'}" data-c="${c.chat_id}">
+        <div class="row" style="align-items:center"><b>${c.chat_id==0?'📨 Audios transférés au robot':'📢 '+esc(c.titre||c.chat_id)}</b><label class="sw" style="flex:none"><input type="checkbox" data-f="actif" ${c.actif?'checked':''}><span>${c.actif?'Activé':'Désactivé'}</span></label></div>
+        <div class="mut">${c.importes||0} importé(s)${+c.attente?` · <b>${c.attente} en attente</b>`:''}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
+          <select data-f="auteur">${opt('','Imam : aucun',!c.auteur)}${IMAMS.map(i=>opt(i,i,i===c.auteur)).join('')}${c.auteur&&!IMAMS.includes(c.auteur)?opt(c.auteur,c.auteur,true):''}</select>
+          <select data-f="langue">${LG.map(([v,l])=>opt(v,l,(c.langue||'')===v)).join('')}</select>
+          <input data-f="categorie" value="${esc(c.categorie||'Cours')}" placeholder="Catégorie">
+          <input data-f="compteur" type="number" min="1" value="${c.compteur||1}" title="Prochain numéro">
+        </div>
+        <input data-f="modele" value="${esc(c.modele||'{titre}')}" placeholder="Modèle de titre" style="width:100%">
+        <p class="mut" style="font-size:12px;margin:2px 0 8px">Modèle : <b>{titre}</b> = titre ou légende de l'audio · <b>{n}</b> = numéro (prochain : ${c.compteur||1}) · <b>{imam}</b> = nom de l'imam. Ex. : <code>Question réponse {n}/ الشيخ محمود غني حفظه الله</code></p>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><button class="b-ok" data-sv>💾 Enregistrer</button>${+c.attente&&c.actif?`<button class="b-gr" data-imp>⬇️ Importer les ${c.attente} en attente</button>`:''}${+c.attente?`<button class="b-gr" data-ign>Ignorer les en attente</button>`:''}${c.chat_id!=0?`<button class="b-bad" data-del>Oublier ce canal</button>`:''}</div></div>`).join('')}
+      <div class="card"><b>Derniers imports</b>${imps.length?imps.map(i=>`<div style="border-bottom:1px solid var(--bd);padding:5px 0">${(ST[i.statut]||['•',''])[0]} <b>${esc(i.titre||i.nom||'Audio')}</b> <span class="mut">${(ST[i.statut]||['',i.statut])[1]} · ${fmt(i.cree)}${i.taille?' · '+(i.taille/1048576).toFixed(1)+' Mo':''}${i.detail?' · '+esc(i.detail):''}</span></div>`).join(''):'<p class="mut">Aucun pour l\'instant.</p>'}</div>
+      <div class="btns"><button class="b-gr" id="tg-test">🔍 Vérifier la connexion</button><button class="b-gr" id="tg-cle2">🔑 Changer la clé du robot</button></div>`;
+    m.querySelectorAll('[data-c]').forEach(card=>{const id=card.dataset.c,val=f=>{const e=card.querySelector(`[data-f="${f}"]`);return e.type==='checkbox'?e.checked:e.value};
+      const enr=()=>sb.rpc('yt_admin_telegram_canal',{p:{chat_id:id,actif:val('actif'),auteur:val('auteur'),langue:val('langue'),categorie:val('categorie'),modele:val('modele'),compteur:+val('compteur')||1}});
+      card.querySelector('[data-sv]').onclick=()=>act(enr,'Canal enregistré ✓');
+      const im=card.querySelector('[data-imp]');if(im)im.onclick=async()=>{im.disabled=true;let tot=0;try{await enr();for(let k=0;k<40;k++){im.textContent='Import… '+tot;const j=await fn('action=attente&chat='+id);tot+=j.traites;if(!j.reste||!j.traites)break}toast(tot+' audio(s) traité(s) ✓');show()}catch(e){toast('Erreur : '+e.message);im.disabled=false}};
+      const ig=card.querySelector('[data-ign]');if(ig)ig.onclick=()=>{if(confirm('Ignorer les audios en attente de ce canal ?'))act(()=>sb.rpc('yt_admin_telegram_retirer',{p_chat:id,p_ignorer_attente:true}),'Ignorés')};
+      const dl=card.querySelector('[data-del]');if(dl)dl.onclick=()=>{if(confirm('Oublier ce canal ? (pensez aussi à retirer le robot des administrateurs du canal)'))act(()=>sb.rpc('yt_admin_telegram_retirer',{p_chat:id}),'Canal oublié')};
+      card.querySelector('[data-f="actif"]').onchange=e=>{e.target.nextElementSibling.textContent=e.target.checked?'Activé':'Désactivé'}});
+    m.querySelectorAll('[data-ru]').forEach(a=>a.onclick=e=>{e.preventDefault();if(confirm('Retirer ce compte du robot ?'))act(()=>sb.rpc('yt_admin_telegram_retirer',{p_tg:a.dataset.ru}),'Compte retiré')});
+    document.getElementById('tg-test').onclick=async()=>{try{const j=await fn('action=etat');const w=j.webhook||{};toast(w.url?(w.last_error_message?'⚠️ Dernière erreur : '+w.last_error_message:'✅ Connexion OK'+(w.pending_update_count?' · '+w.pending_update_count+' en file':'')):'⚠️ Robot non branché : changez la clé')}catch(e){toast('Erreur : '+e.message)}};
+    document.getElementById('tg-cle2').onclick=async()=>{const v=prompt('Nouvelle clé du robot (donnée par @BotFather) :');if(!v)return;try{const r=await sb.rpc('yt_admin_telegram_cle',{p_token:v.trim()});if(r.error)throw r.error;const j=await fn('action=installer');toast('Robot @'+j.bot+' installé ✓');show()}catch(e){toast('Erreur : '+e.message)}};
   },
   async sante(m){
     /* Santé : erreurs et lenteurs remontées automatiquement par les téléphones */
