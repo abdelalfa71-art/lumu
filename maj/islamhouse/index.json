@@ -81,6 +81,11 @@
    "audios": 273,
    "videos": 1497,
    "fichiers": 2054
+  },
+  "zh": {
+   "audios": 50,
+   "videos": 720,
+   "fichiers": 940
   }
  }
 }
