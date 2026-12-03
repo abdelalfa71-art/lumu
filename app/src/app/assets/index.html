@@ -3119,7 +3119,7 @@ function render(rafraichi) {
     "mot-de-passe-oublie": vueMotDePasseOublie, "nouveau-mot-de-passe": vueNouveauMotDePasse,
     "changer-mot-de-passe": vueChangerMotDePasse,
     "pin-verrou": vuePinVerrou, "pin-creation": vuePinCreation, "arabe": vueArabe,
-    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "chemins": vueChemins, "chemin": vueChemin, "soutenir": vueSoutenir, "imams-suivis": vueImamsSuivis, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
+    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "serie": vueSerie, "chemins": vueChemins, "chemin": vueChemin, "soutenir": vueSoutenir, "imams-suivis": vueImamsSuivis, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
     "langue": vueLangue, "fil": vueFlux, "flux": vueEcouter, "radio": vueFlux, "recherche": vueRecherche, "abos": vueAbos, "espace": vueEspace, "importer": vueImport, "reels": vueFlux, "groupes": vueGroupes, "douas": vueDouas, "groupe": vueGroupe, "discussions": vueDiscussions, "conv": vueConv, "groupe-nouveau": vueNouveauGroupe, "livres": vueBibliotheque, "regroupements": vueRegroupements, "biblio-lire": vueBiblioLire, "azkar": vueAzkar, "bases": vueBases, "livre": vueLivre, "mes-livres": vueMesLivres, "livre-edition": vueEditeurLivre, "lives": vueLives, "live": vueLive, "live-nouveau": vueNouveauLive, "devenir-createur": vueDevenirCreateur, "admin": vueAdmin, "push-admin": vuePushAdmin, "mes-contenus": vueMesContenus, "legal": vueLegal, "lien": vueLien, "chaine": vueChaine, "playlist": vuePlaylist, "playlists": vuePlaylists, "stats": vueStats, "abonnements": vueAbonnements, "favoris": vueListeUtilisateur, "historique": vueListeUtilisateur, "hors": vueHors
   };
   document.body.classList.toggle("branche-tobi", TOBI_ROUTES.includes(etat.route));
@@ -3519,7 +3519,7 @@ function ico(n, taille, plein) {
 /* 4 onglets simples : Écouter, Voir, Apprendre, Moi (Publier se trouve dans Moi pour les créateurs) */
 const NAV_BASE = [{ r: "aujourdhui", i: "home", t: "Accueil" }, { r: "flux", i: "ecouter", t: "Écouter" }, { r: "videos", i: "video", t: "Voir" }, { r: "coran-accueil", i: "coran", t: "Coran" }, { r: "livres", i: "apprendre", t: "Apprendre" }];
 function navActuelle() { return NAV_BASE.filter(n => n.r === "aujourdhui" || !routeBloquee(n.r)); }
-const ONGLET_DE = { "aujourdhui": "aujourdhui", "calendrier": "aujourdhui", "chemins": "aujourdhui", "chemin": "aujourdhui", "soutenir": "aujourdhui", "imams-suivis": "aujourdhui", "rappels": "aujourdhui", "reels": "videos", "arabe": "livres", "hadiths": "livres", "essentiel": "livres", "enfants": "livres", "azkar": "livres", "douas": "livres", "bases": "livres", "coran": "coran-accueil", "coran-accueil": "coran-accueil", "questions": "", "questions-imam": "", "priere": "flux", "parcours": "livres", "parcours-voir": "livres", "passage": "livres", "parcours-revoir": "livres", "mes-parcours": "", "parcours-edit": "", "passage-edit": "", "savants": "flux", "chaine-edit": "", "notifications": "", "tarifs": "", "flux": "flux", "fil": "flux", "reels": "reels", "recherche": "flux", "home": "flux", "contenu": "*", "chaine": "*", "playlist": "*", "groupes": "flux", "discussions": "discussions", "livres": "livres", "biblio-lire": "livres", "regroupements": "flux", "livre": "flux", "lives": "flux", "live": "flux", "arabe": "flux", "espace": "", "publier": "", "je-publie": "je-publie", "groupe-nouveau": "", "mes-livres": "", "livre-edition": "", "live-nouveau": "", "importer": "", "lien": "", "mes-contenus": "", "devenir-createur": "", "playlists": "", "stats": "", "abos": "flux", "profil": "profil", "videos": "videos", "admin": "", "push-admin": "", "langue": "", "abonnements": "", "legal": "", "favoris": "", "historique": "", "hors": "", "preches": "flux", "biblio": "flux", "dossier": "flux", "direct": "flux" , "radio": "flux" };
+const ONGLET_DE = { "aujourdhui": "aujourdhui", "calendrier": "aujourdhui", "serie": "flux", "chemins": "aujourdhui", "chemin": "aujourdhui", "soutenir": "aujourdhui", "imams-suivis": "aujourdhui", "rappels": "aujourdhui", "reels": "videos", "arabe": "livres", "hadiths": "livres", "essentiel": "livres", "enfants": "livres", "azkar": "livres", "douas": "livres", "bases": "livres", "coran": "coran-accueil", "coran-accueil": "coran-accueil", "questions": "", "questions-imam": "", "priere": "flux", "parcours": "livres", "parcours-voir": "livres", "passage": "livres", "parcours-revoir": "livres", "mes-parcours": "", "parcours-edit": "", "passage-edit": "", "savants": "flux", "chaine-edit": "", "notifications": "", "tarifs": "", "flux": "flux", "fil": "flux", "reels": "reels", "recherche": "flux", "home": "flux", "contenu": "*", "chaine": "*", "playlist": "*", "groupes": "flux", "discussions": "discussions", "livres": "livres", "biblio-lire": "livres", "regroupements": "flux", "livre": "flux", "lives": "flux", "live": "flux", "arabe": "flux", "espace": "", "publier": "", "je-publie": "je-publie", "groupe-nouveau": "", "mes-livres": "", "livre-edition": "", "live-nouveau": "", "importer": "", "lien": "", "mes-contenus": "", "devenir-createur": "", "playlists": "", "stats": "", "abos": "flux", "profil": "profil", "videos": "videos", "admin": "", "push-admin": "", "langue": "", "abonnements": "", "legal": "", "favoris": "", "historique": "", "hors": "", "preches": "flux", "biblio": "flux", "dossier": "flux", "direct": "flux" , "radio": "flux" };
 function creerNav() {
   const nav = document.createElement("nav");
   nav.className = "nav-bas" + (etat.route === "radio" || etat.route === "reels" || etat.route === "videos" || etat.route === "fil" ? " nav-sombre" : "");
@@ -3766,6 +3766,57 @@ function lecteurHTML(c) {
     <a class="btn" style="text-align:center;text-decoration:none;display:block" href="${esc(url)}" target="_blank" rel="noopener">${c.mime === "application/epub+zip" ? "Télécharger le livre" : "Ouvrir"}</a></div>`;
 }
 
+/* ---------- Série (ouverte depuis Écouter › Séries) : même style que la liste d'écoute, avec lecture/pause et téléchargement sur chaque audio ---------- */
+function vueSerie() {
+  const x = (etat.params && etat.params.x) || null;
+  if (!x || !x.items || !x.items.length) { router("flux"); return document.createElement("div"); }
+  const items = x.items;
+  const ecoute = c => { const q = chargerLocal("pos_" + c.id, 0), d = c.duration_seconds || 0; return d ? q >= d * 0.9 : q > 60; };
+  /* Partie commune des titres retirée : on voit tout de suite ce qui distingue chaque audio */
+  const mots = items.map(c => String(c.title || "").split(/\s+/));
+  let k = 0; while (mots[0] && k < mots[0].length - 1 && mots.every(m => m[k] === mots[0][k])) k++;
+  const court = (c, i) => { const t = mots[i].slice(k).join(" ").trim(); const m = t.match(/^\(?(\d+)\)?(.*)$/); return !t ? c.title : m ? trad("Partie") + " " + m[1] + (m[2].trim() ? " · " + m[2].trim() : "") : t; };
+  const cover = (items.find(c => c.cover_path) || {}).cover_path;
+  const suivant = items.findIndex(c => !ecoute(c)), depart = suivant < 0 ? 0 : suivant, nb = items.filter(ecoute).length;
+  const w = ecran(trad("Série"), ["flux"], `<div class="se-h" style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:20px;background:linear-gradient(135deg,#0B3D2E,#0F7B6C);color:#fff;margin-bottom:14px">
+      <img src="${cover ? esc(urlMedia(cover)) : "icon-192.png"}" alt="" style="width:84px;height:84px;border-radius:18px;object-fit:cover;flex:none;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25)">
+      <div style="flex:1;min-width:0"><b dir="auto" data-notrad style="display:block;font-size:17px;line-height:1.25">${esc(x.nom)}</b><small style="display:block;opacity:.85;margin:2px 0 8px" data-notrad>${esc(x.auteur || "Lumu")} · ${items.length} ${trad("cours")}</small>
+      <span style="display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(100 * nb / items.length)}%;background:#F2C14E"></i></span><small style="opacity:.85">${nb} / ${items.length} ${trad("écoutés")}</small></div></div>
+    <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" id="se-go" style="margin:0;flex:1">▶ ${suivant > 0 ? trad("Continuer : cours") + " " + (depart + 1) : trad("Commencer au cours 1")}</button><button type="button" id="se-tout" class="btn-outline" style="margin:0;flex:none;width:auto;padding:0 14px" aria-label="${trad("Tout télécharger")}">${ico("telecharger", 20)}</button></div>
+    <div id="se-l" style="display:flex;flex-direction:column;gap:10px"></div>`);
+  const jouer = i => { AUD.file = items.slice(i + 1, i + 40); lireDirect(items[i]); };
+  const joue = c => !!(AUD.c && AUD.c.id === c.id && AUD.a && !AUD.a.paused);
+  const dlIco = c => HORS.ids && HORS.ids.has(c.id) ? `<span style="color:#0F8A5F;font-weight:900;font-size:18px">✓</span>` : ico("telecharger", 20);
+  const z = w.querySelector("#se-l");
+  items.forEach((c, i) => {
+    const el = ligneAudio(c); el._c = c;
+    const b = el.querySelector(".ec-tx b"); if (b) { b.textContent = court(c, i); b.style.whiteSpace = "normal"; b.style.display = "-webkit-box"; b.style.webkitLineClamp = "2"; b.style.webkitBoxOrient = "vertical"; b.style.overflow = "hidden"; }
+    const sm = el.querySelector(".ec-tx small"); if (sm) sm.textContent = trad("Cours") + " " + (i + 1) + (c.duration_seconds ? " · " + fmtDuree(c.duration_seconds) : "") + (ecoute(c) ? " · ✔ " + trad("écouté") : "");
+    const pl = el.querySelector(".ec-pl");
+    pl.onclick = ev => { ev.stopPropagation(); if (AUD.c && AUD.c.id === c.id) AUD.basculer(); else jouer(i); setTimeout(synchro, 150); };
+    const dl = document.createElement("button"); dl.type = "button"; dl.className = "se-dl"; dl.setAttribute("aria-label", trad("Télécharger"));
+    dl.style.cssText = "flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--bordure,#ddd);background:transparent;color:inherit;display:grid;place-items:center;margin-inline-end:6px;cursor:pointer";
+    dl.innerHTML = dlIco(c);
+    dl.onclick = async ev => { ev.stopPropagation(); if (HORS.ids && HORS.ids.has(c.id)) return toast(trad("Déjà téléchargé : disponible sans internet")); dl.disabled = true; dl.innerHTML = "<small>0%</small>";
+      const ok = await HORS.sauver(c, true, (n, len) => { if (len) dl.innerHTML = "<small>" + Math.floor(n * 100 / len) + "%</small>"; }).catch(() => false);
+      dl.disabled = false; dl.innerHTML = dlIco(c); toast(ok ? "📥 " + trad("Téléchargé : disponible sans internet") : trad("Téléchargement impossible")); };
+    pl.parentNode.insertBefore(dl, pl);
+    z.appendChild(el);
+  });
+  const synchro = () => z.querySelectorAll(".ec-row").forEach(r => { const c = r._c; if (!c) return; r.classList.toggle("lit", !!(AUD.c && AUD.c.id === c.id)); const p = r.querySelector(".ec-pl"); const j = joue(c); if (p._j !== j) { p._j = j; p.innerHTML = ico(j ? "pause" : "play", 26, true); } });
+  synchro();
+  const tic = setInterval(() => { if (!w.isConnected) { clearInterval(tic); return; } synchro(); }, 700);
+  w.querySelector("#se-go").onclick = () => { jouer(depart); setTimeout(synchro, 150); };
+  w.querySelector("#se-tout").onclick = async () => {
+    const reste = items.filter(c => !(HORS.ids && HORS.ids.has(c.id)));
+    if (!reste.length) return toast(trad("Toute la série est déjà téléchargée"));
+    if (!confirm(trad("Télécharger") + " " + reste.length + " " + trad("audios pour les écouter sans internet ?"))) return;
+    toast("📥 " + trad("Téléchargement en cours…")); let n = 0;
+    for (const c of reste) { if (!w.isConnected) break; if (await HORS.sauver(c, true).catch(() => false)) n++; const r = [...z.querySelectorAll(".ec-row")].find(e => e._c === c); if (r) r.querySelector(".se-dl").innerHTML = dlIco(c); }
+    toast("✓ " + n + " " + trad("audios téléchargés"));
+  };
+  return w;
+}
 /* ---------- Parcours guidés (table lumu_parcours, créés dans Lumu Admin) : progression gardée sur le téléphone ---------- */
 const CHEMINS = {
   prog() { return chargerLocal("chemins_prog", {}) || {}; },
@@ -10168,7 +10219,9 @@ async function vueEcouter() {
     return [...g.values()].filter(x => x.items.length >= 4).map(x => {
       x.items.sort((p, q) => coll.compare(p.title || "", q.title || ""));
       const t0 = String(x.items[0].title || "").replace(/\(\d+\)/g, " ").replace(/\d+/g, " ").replace(/[_]+/g, " ").replace(/\s+/g, " ").replace(/[\s\-.,:;|/]+$/, "").trim();
-      x.nom = t0 ? t0.charAt(0).toUpperCase() + t0.slice(1) : "Série";
+      const ms = x.items.map(c => String(c.title || "").split(/\s+/)); let k = 0; while (k < ms[0].length && ms.every(m => m[k] === ms[0][k])) k++;
+      const commun = ms[0].slice(0, k).join(" ").replace(/[\s\-.,:;|/(]+$/, "").trim();
+      x.nom = commun.split(" ").length >= 2 ? commun : (t0 ? t0.charAt(0).toUpperCase() + t0.slice(1) : "Série");
       return x;
     }).sort((p, q) => q.items.length - p.items.length).slice(0, 12);
   }
@@ -10182,14 +10235,7 @@ async function vueEcouter() {
     z.innerHTML = `<div class="ec-ser-t"><b>Séries</b><small>${L.length} cours complets</small></div><div class="ec-ser">${L.map((x, i) => { const n = x.items.filter(ecoute).length, pc = Math.round(100 * n / x.items.length); return `<button type="button" class="ec-sc" data-s="${i}"><span class="ec-sc-h" style="background:${fonds[i % fonds.length]}"><b dir="auto" data-notrad>${esc(x.nom)}</b><span>${x.items.length} cours</span></span><span class="ec-sc-c"><small dir="auto">${esc(x.auteur || "Lumu")}</small><i><u style="width:${pc}%"></u></i><em>${n ? "▶ Continuer · " + n + "/" + x.items.length : "▶ Commencer"}</em></span></button>`; }).join("")}</div>`;
     z.querySelectorAll("[data-s]").forEach(b => b.onclick = () => ouvrirSerie(L[+b.dataset.s]));
   }
-  function ouvrirSerie(x) {
-    const suivant = x.items.findIndex(c => !ecoute(c)), depart = suivant < 0 ? 0 : suivant;
-    ouvrirFeuille(x.nom, `<p style="margin:0 0 10px;opacity:.75">${esc(x.auteur || "")} · ${x.items.length} cours</p><button class="btn" id="se-go" style="margin:0 0 12px">▶ ${suivant > 0 ? "Continuer : cours " + (depart + 1) : "Commencer au cours 1"}</button><div id="se-l">${x.items.map((c, i) => `<button type="button" data-i="${i}" style="display:flex;align-items:center;gap:10px;width:100%;padding:10px 4px;border:0;border-bottom:1px solid var(--bordure,#eee);background:none;color:inherit;font:inherit;text-align:start"><span style="flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;${ecoute(c) ? "background:#0F7B6C;color:#fff" : "background:var(--bordure,#e1e7e2)"}">${ecoute(c) ? "✓" : i + 1}</span><span style="flex:1;min-width:0"><b dir="auto" data-notrad style="display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title)}</b><small style="opacity:.7">${c.duration_seconds ? fmtDuree(c.duration_seconds) : ""}</small></span></button>`).join("")}</div>`, (corps, fermer) => {
-      const jouer = i => { fermer(); AUD.file = x.items.slice(i + 1, i + 30); lireDirect(x.items[i]); };
-      corps.querySelector("#se-go").onclick = () => jouer(depart);
-      corps.querySelectorAll("[data-i]").forEach(b => b.onclick = () => jouer(+b.dataset.i));
-    });
-  }
+  function ouvrirSerie(x) { router("serie", { x: { nom: x.nom, auteur: x.auteur, items: x.items } }); }
   /* Liste gardée en mémoire : au retour sur Écouter, affichage immédiat sans rien recharger */
   const appliquer = brut => {
     tous = brut.filter(c => c.fichier_path && !c.embed_id && langOk(c)); ecCharge = true;
