@@ -2857,6 +2857,14 @@ function appliquerConfig() {
   /* Maintenance : écran d'attente pour tout le monde sauf les administrateurs */
   let mt = document.getElementById("lumu-maint");
   const m = CONFIG.maintenance || {};
+  /* Téléphones d'essai et aperçu : jamais bloqués, un simple rappel en bas de l'écran */
+  let mb = document.getElementById("lumu-maint-essai");
+  if (m.actif && essaiActif()) {
+    if (mt) mt.remove();
+    if (!mb) { mb = document.createElement("div"); mb.id = "lumu-maint-essai"; mb.style.cssText = "position:fixed;left:10px;right:10px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:9650;padding:6px 10px;border-radius:10px;background:#b45309;color:#fff;font:600 12px system-ui;text-align:center;pointer-events:none;opacity:.92"; document.body.appendChild(mb); }
+    mb.textContent = "🛠 Maintenance active — les autres utilisateurs sont bloqués, ce téléphone d'essai reste libre";
+    return;
+  } else if (mb) mb.remove();
   if (m.actif && !(etat.profil && etat.profil.role === "admin")) {
     if (!mt) { mt = document.createElement("div"); mt.id = "lumu-maint"; document.body.appendChild(mt); }
     mt.innerHTML = `<img src="icon-192.png" alt="" width="84" height="84"><b>${esc(m.titre || trad("Lumu revient bientôt"))}</b><p>${esc(m.texte || trad("Nous améliorons l'application. Merci de revenir dans quelques instants."))}</p>`;
