@@ -2,6 +2,11 @@
  "source": "IslamHouse.com",
  "maj": "2026-12-03",
  "langues": {
+  "am": {
+   "audios": 77,
+   "videos": 1353,
+   "fichiers": 2759
+  },
   "ar": {
    "audios": 1500,
    "videos": 841,
@@ -47,11 +52,6 @@
    "videos": 799,
    "fichiers": 1817
   },
-  "hi": {
-   "audios": 25,
-   "videos": 81,
-   "fichiers": 120
-  },
   "id": {
    "audios": 106,
    "videos": 353,
@@ -76,11 +76,6 @@
    "audios": 273,
    "videos": 1497,
    "fichiers": 2054
-  },
-  "yo": {
-   "audios": 145,
-   "videos": 317,
-   "fichiers": 701
   }
  }
 }
