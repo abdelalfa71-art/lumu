@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<!-- lumu-admin-v2 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
+<!-- lumu-admin-v3 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -57,6 +57,7 @@ h3{margin:18px 2px 8px;font-size:16px}
 ol.ls{counter-reset:r}ol.ls li::before{counter-increment:r;content:counter(r);font-weight:700;color:var(--mut);min-width:18px}ol.ls li span{flex:1}
 .chips{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
 .b-pill{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:20px;padding:6px 12px}
+.sw{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px;cursor:pointer;flex:1}.sw input{width:22px;height:22px;flex:none}
 </style>
 </head>
 <body>
@@ -109,7 +110,7 @@ async function start(){
 }
 
 function shell(){
-  const tabs=[['dash','Tableau de bord'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['contenus','Contenus'],['sig','Signalements'],['audit','Journal']];
+  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
   app.innerHTML=`<header><b style="display:flex;align-items:center;gap:8px"><img src="favicon-32.png" width="24" height="24" alt="">Lumu Admin</b><button id="out">Quitter</button></header>
   <nav>${tabs.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join('')}</nav><main id="main"></main>`;
   document.getElementById('out').onclick=async()=>{await sb.auth.signOut();me=null;loginView()};
@@ -312,6 +313,74 @@ const views={
     $('n-n').onclick=async()=>{if(!confirm('Envoyer la notification maintenant à tous les abonnés ?'))return;const r=await sb.rpc('push_envoyer_maintenant');
       if(r.error)toast('Erreur : '+r.error.message);else toast('Envoi lancé ✓')};
   },
+
+  async reglages(m){
+    /* Réglages de l'application : pages, fonctionnalités, sections de l'Accueil, chaînes TV, message à tous, maintenance */
+    const r=await sb.from('lumu_config').select('valeur,maj').eq('cle','app').maybeSingle();
+    const C=JSON.parse(JSON.stringify((r.data&&r.data.valeur)||{}));C.pages_off=C.pages_off||[];C.sections_off=C.sections_off||[];C.tv_off=C.tv_off||[];C.message=C.message||{};C.maintenance=C.maintenance||{};
+    const PAGES=[['ecouter','🎧 Écouter (audios)'],['voir','🎬 Voir (vidéos, reels)'],['coran','📖 Coran'],['apprendre','🎓 Apprendre (livres, cours)'],['enfants','🧒 Enfants'],['direct','🕋 Direct / télévision'],['radios','📻 Radios'],['discussions','💬 Discussions et groupes'],['douas','🤲 Invocations'],['azkar','📿 Adhkâr'],['calendrier','📅 Calendrier hégirien'],['priere','🕌 Prière et Qibla'],['khatma','📚 Khatma'],['questions','❓ Questions aux imams'],['publier','➕ Publication par les créateurs'],['recherche','🔎 Recherche'],['telecharger','⬇️ Téléchargement hors connexion']];
+    const SECS=[['entete','En-tête (salutation, prochaine prière)'],['raccourcis','Raccourcis (Coran, Qibla, Invocations, Direct)'],['habitudes','Aujourd\'hui (habitudes du jour)'],['invocation','Invocation du moment'],['continuer','Continuer'],['rappels','Rappel du jour'],['islamhouse','Vidéos éducatives et cours audio'],['outils','Outils (Direct, Radios, Mémoriser, Khatma)']];
+    const TV=[['mecque','La Mecque'],['medine','Médine'],['zad','Zad TV'],['iqraa','Iqraa'],['huda','Huda TV'],['sunna_ng','Sunna TV'],['iqraa_coran','Iqraa Coran'],['qatar_coran','Qatar Coran'],['koweit_coran','Koweït Coran'],['sharjah_coran','Sharjah Coran'],['bahrein_coran','Bahreïn Coran'],['makkah_tv','Makkah TV'],['istiqama','Al-Istiqama'],['peace','Peace TV']];
+    let ordre=(C.sections_ordre&&C.sections_ordre.length?C.sections_ordre:SECS.map(x=>x[0])).filter(k=>SECS.some(x=>x[0]===k));SECS.forEach(x=>{if(!ordre.includes(x[0]))ordre.push(x[0])});
+    const sw=(id,on,l)=>`<label class="sw"><input type="checkbox" data-k="${esc(id)}" ${on?'checked':''}><span>${esc(l)}</span></label>`;
+    const dessiner=()=>{
+      m.innerHTML=`<p class="mut">Les changements arrivent sur les téléphones en quelques minutes (à la prochaine ouverture de Lumu au plus tard).${r.data?' Dernière modification : '+fmt(r.data.maj):''}</p>
+      <div class="card"><b>📱 Pages et fonctionnalités</b><p class="mut">Décochez pour retirer une page ou une fonctionnalité de l'application (boutons, onglets et liens disparaissent).</p><div id="g-pages">${PAGES.map(([k,l])=>sw('p:'+k,!C.pages_off.includes(k),l)).join('')}</div></div>
+      <div class="card"><b>🏠 Sections de l'Accueil</b><p class="mut">Cochez pour afficher, utilisez ▲ ▼ pour changer l'ordre.</p><div id="g-secs">${ordre.map((k,i)=>{const l=SECS.find(x=>x[0]===k)[1];return `<div class="row" style="align-items:center;border-bottom:1px solid var(--bd);padding:4px 0">${sw('s:'+k,!C.sections_off.includes(k),l)}<span style="flex:none;display:flex;gap:4px"><button class="b-gr" data-up="${i}" ${i?'':'disabled'}>▲</button><button class="b-gr" data-dn="${i}" ${i<ordre.length-1?'':'disabled'}>▼</button></span></div>`}).join('')}</div></div>
+      <div class="card"><b>📺 Chaînes de télévision</b><div>${TV.map(([k,l])=>sw('t:'+k,!C.tv_off.includes(k),l)).join('')}</div></div>
+      <div class="card"><b>📣 Message à tous les utilisateurs</b><p class="mut">S'affiche en haut de l'Accueil. Chacun peut le fermer ; un nouveau message réapparaît.</p>
+        ${sw('m:actif',!!C.message.actif,'Afficher le message')}
+        <input id="m-ti" placeholder="Titre" maxlength="80" value="${esc(C.message.titre||'')}" style="width:100%;margin-top:8px"><textarea id="m-tx" placeholder="Message" maxlength="400" style="width:100%;margin-top:8px">${esc(C.message.texte||'')}</textarea>
+        <input id="m-li" placeholder="Lien (facultatif)" value="${esc(C.message.lien||'')}" style="width:100%;margin-top:8px"><label class="mut" style="display:flex;align-items:center;gap:8px;margin-top:8px">Couleur <input type="color" id="m-co" value="${esc(C.message.couleur||'#0F8A5F')}"></label></div>
+      <div class="card ${C.maintenance.actif?'alerte':''}"><b>🛠 Mode maintenance</b><p class="mut">Bloque l'application pour tout le monde (sauf les administrateurs) avec un message d'attente.</p>
+        ${sw('x:actif',!!C.maintenance.actif,'Activer la maintenance')}<input id="x-tx" placeholder="Message (facultatif)" value="${esc(C.maintenance.texte||'')}" style="width:100%;margin-top:8px"></div>
+      <div class="card" style="position:sticky;bottom:0"><button class="b-ok" id="sv" style="width:100%">💾 Enregistrer les réglages</button></div>`;
+      m.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{lire();const i=+b.dataset.up;[ordre[i-1],ordre[i]]=[ordre[i],ordre[i-1]];dessiner()});
+      m.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{lire();const i=+b.dataset.dn;[ordre[i+1],ordre[i]]=[ordre[i],ordre[i+1]];dessiner()});
+      document.getElementById('sv').onclick=async()=>{lire();
+        if(C.maintenance.actif&&!confirm('La maintenance va bloquer Lumu pour tous les utilisateurs. Continuer ?'))return;
+        const rr=await sb.rpc('yt_admin_config_ecrire',{p_cle:'app',p_valeur:C});if(rr.error)toast('Erreur : '+rr.error.message);else{toast('Réglages enregistrés ✓');show()}};
+    };
+    const lire=()=>{
+      const v=k=>{const e=m.querySelector(`[data-k="${k}"]`);return e?e.checked:true};
+      C.pages_off=PAGES.map(x=>x[0]).filter(k=>!v('p:'+k));C.sections_off=SECS.map(x=>x[0]).filter(k=>!v('s:'+k));C.tv_off=TV.map(x=>x[0]).filter(k=>!v('t:'+k));C.sections_ordre=ordre.slice();
+      const ti=document.getElementById('m-ti');if(ti){const nv={actif:v('m:actif'),titre:ti.value.trim(),texte:document.getElementById('m-tx').value.trim(),lien:document.getElementById('m-li').value.trim(),couleur:document.getElementById('m-co').value};
+        if(nv.titre!==C.message.titre||nv.texte!==C.message.texte)nv.id=String(Date.now());else nv.id=C.message.id;C.message=nv;
+        C.maintenance={actif:v('x:actif'),texte:document.getElementById('x-tx').value.trim()}}
+    };
+    dessiner();
+  },
+  async imams(m){
+    const {data,error}=await sb.rpc('yt_admin_imams');if(error)throw error;
+    const L=(data||[]).sort((a,b)=>b.n-a.n),noms=L.map(x=>x.nom);
+    m.innerHTML=`<p class="mut">${L.length} imams. Touchez « Modifier » pour renommer (tous ses contenus suivent), ajouter une description ou une photo, ou fusionner deux noms qui désignent la même personne.</p>
+      ${L.map((x,i)=>`<div class="card"><div class="row" style="align-items:center"><span style="display:flex;gap:10px;align-items:center;min-width:0">${x.photo_url?`<img src="${esc(x.photo_url)}" width="44" height="44" style="border-radius:50%;object-fit:cover;flex:none" alt="">`:'<span style="font-size:30px">🎙</span>'}<span style="min-width:0"><b>${esc(x.nom)}</b><div class="mut">${x.audios} audios · ${x.videos} vidéos · ${x.vues} vues</div>${x.description?`<div class="mut">${esc(x.description)}</div>`:''}</span></span>
+      <span class="btns" style="flex:none"><button class="b-gr" data-ed="${i}">✏️ Modifier</button><button class="b-gr" data-fu="${i}">🔗 Fusionner</button><button class="b-gr" data-vo="${i}">📂 Contenus</button></span></div></div>`).join('')}`;
+    m.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.ed];const nn=prompt('Nom de l\'imam :',x.nom);if(nn===null)return;const de=prompt('Description (facultatif) :',x.description||'');if(de===null)return;const ph=prompt('Adresse d\'une photo (facultatif, seulement si vous avez le droit de l\'utiliser) :',x.photo_url||'');if(ph===null)return;
+      act(()=>sb.rpc('yt_admin_imam_enregistrer',{p_nom:x.nom,p_nouveau_nom:nn.trim()||x.nom,p_description:de.trim(),p_photo_url:ph.trim()}),'Imam enregistré')});
+    m.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.fu];const v=prompt('Fusionner « '+x.nom+' » avec quel imam ? Écrivez le nom exact :\n\n'+noms.filter(n=>n!==x.nom).slice(0,40).join('\n'));if(!v||!v.trim()||v.trim()===x.nom)return;
+      if(!noms.includes(v.trim())&&!confirm('« '+v.trim()+' » n\'existe pas encore. Le créer ?'))return;
+      if(confirm('Tous les contenus de « '+x.nom+' » passeront à « '+v.trim()+' ». Continuer ?'))act(()=>sb.rpc('yt_admin_imam_fusionner',{p_de:x.nom,p_vers:v.trim()}),'Imams fusionnés')});
+    m.querySelectorAll('[data-vo]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.vo];views._F={q:'',st:'',ty:'',cat:'',ch:'',im:x.nom==='(sans imam)'?'__sans':x.nom,lg:''};tab='contenus';show()});
+  },
+  async communaute(m){
+    const {data:d,error}=await sb.rpc('yt_admin_communaute');if(error)throw error;
+    const Q=d.questions||[],K=d.commentaires||[],S=d.statuts||[],G=d.groupes||[],med=p=>p?SB_URL+'/storage/v1/object/public/yt-media/'+p:'';
+    const ouv=Q.filter(q=>q.statut==='ouverte').length;
+    m.innerHTML=`<h3>❓ Questions aux imams ${ouv?`<span class="tag bad">${ouv} sans réponse</span>`:''}</h3>
+      ${Q.length?Q.map((q,i)=>`<div class="card ${q.statut==='ouverte'?'alerte':''}"><div class="mut">${esc(q.nom||'Utilisateur')} · ${fmt(q.created_at)}${q.chaine?' · pour '+esc(q.chaine):''} · <b>${esc(q.statut)}</b></div><p>${esc(q.question)}</p>${q.question_audio?`<audio controls preload="none" src="${esc(med(q.question_audio))}" style="width:100%"></audio>`:''}${q.reponse_texte?`<p class="ok">↳ ${esc(q.reponse_texte)}</p>`:''}
+        <div class="btns"><button class="b-ok" data-rep="${i}">✍️ Répondre</button>${q.statut!=='masquee'?`<button class="b-bad" data-mq="${i}">Masquer</button>`:`<button class="b-gr" data-ou="${i}">Rouvrir</button>`}</div></div>`).join(''):'<div class="empty">Aucune question.</div>'}
+      <h3>💬 Derniers commentaires</h3>${K.length?K.map((c,i)=>`<div class="card"><div class="mut">${esc(c.nom||'Utilisateur')} · ${fmt(c.created_at)} · sur « ${esc(c.contenu||'—')} »</div><p>${esc(c.content)}</p><button class="b-bad" data-dc="${i}">🗑 Supprimer</button></div>`).join(''):'<div class="empty">Aucun commentaire.</div>'}
+      <h3>🟢 Statuts</h3>${S.length?S.map((x,i)=>`<div class="card"><div class="mut">${esc(x.chaine||'—')} · ${fmt(x.created_at)} · ${esc(x.type)}${new Date(x.expire_le)<new Date()?' · expiré':''}</div>${x.texte?`<p>${esc(x.texte)}</p>`:''}${x.fichier_path?`<a class="mut" href="${esc(med(x.fichier_path))}" target="_blank" rel="noopener">Voir le fichier</a>`:''}<div><button class="b-bad" data-ds="${i}">🗑 Supprimer</button></div></div>`).join(''):'<div class="empty">Aucun statut.</div>'}
+      <h3>👥 Groupes</h3>${G.length?G.map((g,i)=>`<div class="card"><div class="row"><span><b>${esc(g.nom)}</b><div class="mut">${g.membres} membres · ${g.messages} messages · créé ${fmt(g.created_at)}</div>${g.description?`<div class="mut">${esc(g.description)}</div>`:''}</span><button class="b-bad" data-dg="${i}">🗑 Supprimer</button></div></div>`).join(''):'<div class="empty">Aucun groupe.</div>'}`;
+    const on=(sel,f)=>m.querySelectorAll(sel).forEach(b=>b.onclick=()=>f(+Object.values(b.dataset)[0]));
+    on('[data-rep]',i=>{const t=prompt('Votre réponse (elle sera visible par la personne) :',Q[i].reponse_texte||'');if(t&&t.trim())act(()=>sb.rpc('yt_admin_question',{p_id:Q[i].id,p_reponse:t.trim()}),'Réponse envoyée')});
+    on('[data-mq]',i=>{if(confirm('Masquer cette question ?'))act(()=>sb.rpc('yt_admin_question',{p_id:Q[i].id,p_statut:'masquee'}),'Question masquée')});
+    on('[data-ou]',i=>act(()=>sb.rpc('yt_admin_question',{p_id:Q[i].id,p_statut:'ouverte'}),'Question rouverte'));
+    on('[data-dc]',i=>{if(confirm('Supprimer ce commentaire ?'))act(()=>sb.rpc('yt_admin_supprimer',{p_type:'commentaire',p_id:K[i].id}),'Commentaire supprimé')});
+    on('[data-ds]',i=>{if(confirm('Supprimer ce statut ?'))act(()=>sb.rpc('yt_admin_supprimer',{p_type:'statut',p_id:S[i].id}),'Statut supprimé')});
+    on('[data-dg]',i=>{if(confirm('Supprimer le groupe « '+G[i].nom+' » et tous ses messages ?')&&prompt('Pour confirmer, écrivez SUPPRIMER')==='SUPPRIMER')act(()=>sb.rpc('yt_admin_supprimer',{p_type:'groupe',p_id:G[i].id}),'Groupe supprimé')});
+  },
   async dash(m){
     /* Tableau de bord complet : tout ce qui se passe dans Lumu, mis à jour toutes les minutes */
     const {data:d,error}=await sb.rpc('yt_admin_tableau');if(error)throw error;
@@ -378,10 +447,14 @@ const views={
     document.getElementById('q').oninput=draw;draw();
   },
   async contenus(m){
-    const F=views._F=views._F||{q:'',st:'',ty:'',cat:'',ch:''}, SEL=views._sel=views._sel||new Set();
+    const F=views._F=views._F||{q:'',st:'',ty:'',cat:'',ch:'',im:'',lg:''}, SEL=views._sel=views._sel||new Set();
+    const IMS=((await sb.rpc('yt_admin_imams')).data||[]).map(x=>x.nom).sort((a,b)=>a.localeCompare(b));
+    const LGS=[['fr','Français'],['ff','Foulfouldé'],['ha','Haoussa'],['ar','Arabe'],['en','Anglais']];
     const [chs,pls]=await Promise.all([sb.from('yt_channels').select('id,name').order('name').limit(500),sb.from('yt_playlists').select('id,titre,yt_channels(name)').order('created_at',{ascending:false}).limit(300)]);
     const CH=chs.data||[],PL=pls.data||[],CATS=['Rappel','Coran','Invocation','Patrimoine','Cours','Conférence','Éducation','Enfants','Ramadan','Autre'];
-    let q=sb.from('yt_contenus').select('id,title,type,status,category,mots_cles,views_count,created_at,channel_id,yt_channels(name)').order('created_at',{ascending:false}).limit(300);
+    let q=sb.from('yt_contenus').select('id,title,type,status,category,mots_cles,views_count,created_at,channel_id,auteur,langue_contenu,duration_seconds,fichier_path,embed_source,embed_id,yt_channels(name)').order('created_at',{ascending:false}).limit(500);
+    if(F.im==='__sans')q=q.is('auteur',null);else if(F.im)q=q.eq('auteur',F.im);
+    if(F.lg==='__sans')q=q.is('langue_contenu',null);else if(F.lg)q=q.eq('langue_contenu',F.lg);
     if(F.st)q=q.eq('status',F.st);if(F.ty)q=q.eq('type',F.ty);if(F.cat)q=q.eq('category',F.cat);if(F.ch)q=q.eq('channel_id',F.ch);
     if(F.q.trim())q=q.ilike('title','%'+F.q.trim().replace(/[%,]/g,' ')+'%');
     const {data,error}=await q;if(error)throw error;
@@ -391,10 +464,12 @@ const views={
       <select id="fs"><option value="">Statut</option>${opt([['published','Publiés'],['processing','En traitement'],['hidden','Masqués']],F.st)}</select>
       <select id="ft"><option value="">Type</option>${opt([['audio','Audio'],['video','Vidéo'],['reel','Reel'],['pdf','Document'],['image','Image']],F.ty)}</select>
       <select id="fc"><option value="">Catégorie</option>${opt(CATS.map(c=>[c,c]),F.cat)}</select>
-      <select id="fh"><option value="">Chaîne</option>${opt(CH.map(c=>[c.id,c.name]),F.ch)}</select></div></div>
+      <select id="fh"><option value="">Chaîne</option>${opt(CH.map(c=>[c.id,c.name]),F.ch)}</select>
+      <select id="fi"><option value="">Imam</option><option value="__sans"${F.im==='__sans'?' selected':''}>(sans imam)</option>${opt(IMS.map(x=>[x,x]),F.im)}</select>
+      <select id="fl"><option value="">Langue</option><option value="__sans"${F.lg==='__sans'?' selected':''}>(non précisée)</option>${opt(LGS,F.lg)}</select></div></div>
       <div class="card" id="bar" style="position:sticky;top:0;z-index:5"></div><div id="list"></div>`;
     const bind=(id,k)=>{const e=document.getElementById(id);e.onchange=()=>{F[k]=e.value;show()}};
-    bind('fs','st');bind('ft','ty');bind('fc','cat');bind('fh','ch');
+    bind('fs','st');bind('ft','ty');bind('fc','cat');bind('fh','ch');bind('fi','im');bind('fl','lg');
     let tm;document.getElementById('cq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{F.q=e.target.value;show()},500)};
     const ids=()=>[...SEL];
     const bar=()=>{
@@ -405,7 +480,23 @@ const views={
       <select id="bc"><option value="">📂 Classer dans…</option>${CATS.map(c=>`<option>${esc(c)}</option>`).join('')}</select>
       <select id="bh"><option value="">➡️ Déplacer vers la chaîne…</option>${opt(CH.map(c=>[c.id,c.name]),'')}</select>
       <select id="bp"><option value="">🗂 Regrouper dans la liste…</option><option value="__new">➕ Nouvelle liste…</option>${opt(PL.map(p=>[p.id,p.titre+' · '+(p.yt_channels?.name||'')]),'')}</select>
-      <button class="b-gr" id="tg">🏷 Mots-clés</button><button class="b-ok" data-s="published">Publier</button><button class="b-bad" data-s="hidden">Masquer</button></div>`;
+      <select id="bi"><option value="">🎙 Imam…</option><option value="__autre">✏️ Autre nom…</option><option value="__sans">(retirer l'imam)</option>${opt(IMS.map(x=>[x,x]),'')}</select>
+      <select id="bl"><option value="">🌐 Langue…</option>${opt(LGS,'')}<option value="-">(non précisée)</option></select>
+      <button class="b-gr" id="tg">🏷 Mots-clés</button>${n>1?'<button class="b-gr" id="nu">🔢 Numéroter</button>':''}<button class="b-ok" data-s="published">Publier</button><button class="b-bad" data-s="hidden">Masquer</button><button class="b-bad" id="sup">🗑 Supprimer</button></div>`;
+      document.getElementById('bi').onchange=e=>{let v=e.target.value;if(!v)return;
+        if(v==='__autre'){v=prompt('Nom de l\'imam :');if(!v||!v.trim()){e.target.value='';return}}
+        const sans=v==='__sans';if(!confirm((sans?'Retirer l\'imam de ':'Mettre « '+v+' » comme imam de ')+n+' contenu(s) ?')){e.target.value='';return}
+        act(()=>sb.rpc('yt_admin_contenus_champs',{p_ids:ids(),p_auteur:sans?null:v.trim(),p_sans_imam:sans}),'Imam mis à jour')};
+      document.getElementById('bl').onchange=e=>{const v=e.target.value;if(!v)return;if(!confirm('Changer la langue de '+n+' contenu(s) ?')){e.target.value='';return}
+        act(()=>sb.rpc('yt_admin_contenus_champs',{p_ids:ids(),p_langue:v}),'Langue mise à jour')};
+      const nu=document.getElementById('nu');
+      if(nu)nu.onclick=()=>{const pre=prompt('Nom de la série (le numéro sera ajouté après, dans l\'ordre de publication) :');if(!pre||!pre.trim())return;
+        const ordre=data.filter(c=>SEL.has(c.id)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)).map(c=>c.id);
+        act(()=>sb.rpc('yt_admin_numeroter',{p_ids:ordre,p_prefixe:pre.trim()}),'Série numérotée')};
+      document.getElementById('sup').onclick=async()=>{if(!confirm('Supprimer DÉFINITIVEMENT '+n+' contenu(s) et leurs fichiers ? Impossible d\'annuler.'))return;if(prompt('Pour confirmer, écrivez SUPPRIMER')!=='SUPPRIMER')return;
+        try{const r=await sb.rpc('yt_admin_supprimer_contenus',{p_ids:ids()});if(r.error)throw r.error;SEL.clear();
+          const ch=r.data||[];if(ch.length)fetch(SB_URL+'/functions/v1/lumu-orphelins',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chemins:ch})}).catch(()=>{});
+          toast(n+' contenu(s) supprimé(s)');show()}catch(e){toast('Erreur : '+(e.message||e))}};
       document.getElementById('no').onclick=()=>{SEL.clear();draw()};
       const r=document.getElementById('ren');
       if(r)r.onclick=()=>{const c=data.find(x=>x.id===ids()[0]);const t=prompt('Nouveau titre :',c?c.title:'');if(t&&t.trim())act(()=>sb.rpc('yt_admin_modifier_contenus',{p_ids:ids(),p_titre:t.trim()}),'Titre modifié')};
@@ -418,7 +509,7 @@ const views={
       b.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{if(confirm('Confirmer : '+x.textContent+' ('+n+') ?'))Promise.all(ids().map(i=>sb.rpc('yt_admin_moderer_contenu',{p_id:i,p_status:x.dataset.s}))).then(()=>{toast('Contenus mis à jour');show()})});
     };
     const draw=()=>{
-      document.getElementById('list').innerHTML=data.length?data.map(c=>`<div class="card"><label class="row" style="gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-i="${esc(c.id)}" ${SEL.has(c.id)?'checked':''} style="width:22px;height:22px;flex:none"><span style="flex:1"><b>${esc(c.title)}</b><div class="mut">${esc(c.type)} · ${esc(c.category||'—')} · ${esc(c.yt_channels?.name||'—')} · ${esc(c.views_count)} vues · ${fmt(c.created_at)}</div>${(c.mots_cles||[]).length?`<div class="mut">🏷 ${esc(c.mots_cles.join(', '))}</div>`:''}</span><span class="tag">${esc(c.status)}</span></label></div>`).join(''):'<div class="empty">Aucun contenu.</div>';
+      document.getElementById('list').innerHTML=data.length?data.map(c=>`<div class="card"><label class="row" style="gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-i="${esc(c.id)}" ${SEL.has(c.id)?'checked':''} style="width:22px;height:22px;flex:none"><span style="flex:1"><b>${esc(c.title)}</b><div class="mut">${c.type==='audio'?'🎧':c.type==='pdf'?'📄':'🎬'} ${esc(c.category||'—')} · 🎙 ${esc(c.auteur||'sans imam')} · 🌐 ${esc(c.langue_contenu||'—')} · ${c.duration_seconds?Math.floor(c.duration_seconds/60)+' min · ':''}${esc(c.views_count)} vues · ${fmt(c.created_at)}</div>${c.fichier_path?`<a class="mut" href="${esc(SB_URL+'/storage/v1/object/public/yt-media/'+c.fichier_path)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ Écouter / voir</a>`:c.embed_id?`<a class="mut" href="https://www.youtube.com/watch?v=${esc(c.embed_id)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ Voir</a>`:''}${(c.mots_cles||[]).length?`<div class="mut">🏷 ${esc(c.mots_cles.join(', '))}</div>`:''}</span><span class="tag">${esc(c.status)}</span></label></div>`).join(''):'<div class="empty">Aucun contenu.</div>';
       document.querySelectorAll('#list input[type=checkbox]').forEach(x=>x.onchange=()=>{x.checked?SEL.add(x.dataset.i):SEL.delete(x.dataset.i);bar()});
       bar();
     };
