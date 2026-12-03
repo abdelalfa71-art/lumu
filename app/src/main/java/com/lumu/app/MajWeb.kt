@@ -27,6 +27,20 @@ object MajWeb {
     private val ADMIN = BuildConfig.FLAVOR == "admin"
     private val DOSSIER = if (ADMIN) "admin" else "app"
     private val MANIFESTE = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/" + (if (ADMIN) "admin.json" else "web.json")
+    /** Téléphones d'essai (choisis dans Lumu Admin) : ils reçoivent aussi les versions d'essai (maj/essai.json) */
+    private const val MANIFESTE_ESSAI = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/essai.json"
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("lumu_maj", Context.MODE_PRIVATE)
+    fun estEssai(ctx: Context) = !ADMIN && prefs(ctx).getBoolean("essai", false)
+    /** Appelé par la page. En quittant le mode essai, la version d'essai est retirée : la version publique revient. */
+    fun reglerEssai(ctx: Context, oui: Boolean) {
+        if (ADMIN || estEssai(ctx) == oui) return
+        prefs(ctx).edit().putBoolean("essai", oui).apply()
+        if (!oui) try {
+            val d = dossierActif(ctx)
+            if (d != null && File(d, ".essai").isFile) { File(racine(ctx), "actuel").delete(); actif = null; lu = true; d.deleteRecursively() }
+        } catch (e: Exception) {}
+        derniere = 0L
+    }
     private val CDN = "https://cdn.jsdelivr.net/gh/abdelalfa71-art/lumu@%s/app/src/$DOSSIER/assets/%s"
     /** Secours (jsDelivr refuse certains fichiers, comme les SVG) : GitHub, épinglé sur le même commit */
     private val BRUT = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/%s/app/src/$DOSSIER/assets/%s"
@@ -106,7 +120,13 @@ object MajWeb {
         enCours = true; derniere = maintenant
         Thread {
             try {
-                val m = JSONObject(String(lire(MANIFESTE + "?t=" + System.currentTimeMillis() / 60000, 200_000), Charsets.UTF_8))
+                val t = "?t=" + System.currentTimeMillis() / 60000
+                var m = JSONObject(String(lire(MANIFESTE + t, 200_000), Charsets.UTF_8))
+                var versionEssai = false
+                if (estEssai(ctx)) try {
+                    val e = JSONObject(String(lire(MANIFESTE_ESSAI + t, 200_000), Charsets.UTF_8))
+                    if (e.getInt("v") > m.getInt("v")) { m = e; versionEssai = true }
+                } catch (x: Exception) {}
                 val v = m.getInt("v"); val commit = m.getString("commit"); val natifMin = m.optInt("natif_min", 1)
                 val deja = dossierActif(ctx)?.let { versionDe(it) } ?: 0
                 if (!COMMIT_SUR.matches(commit) || natifMin > NATIF || v <= maxOf(versionLivree(ctx), deja)) return@Thread
@@ -123,6 +143,7 @@ object MajWeb {
                     File(tmp, n).writeBytes(b)
                 }
                 File(tmp, ".v").writeText(v.toString())
+                if (versionEssai) File(tmp, ".essai").writeText("1")
                 val fin = File(r, commit); fin.deleteRecursively()
                 if (!tmp.renameTo(fin)) throw Exception("renommage")
                 File(r, "actuel").writeText(commit)

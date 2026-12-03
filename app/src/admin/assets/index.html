@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<!-- lumu-admin-v5 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
+<!-- lumu-admin-v6 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -32,6 +32,7 @@ main{padding:12px;max-width:900px;margin:auto}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .btns button,.login button{border:0;border-radius:8px;padding:8px 12px;color:#fff;background:var(--pri);font-size:14px}
+main button.b-ok,main button.b-gr,main button.b-bad{border:0;border-radius:8px;padding:8px 12px;color:#fff;font-size:14px}main button.b-ok{background:var(--ok)}main button.b-gr{background:#6b7686}main button.b-bad{background:var(--bad)}main button:disabled{opacity:.45}.es-ch{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .btns .b-ok{background:var(--ok)}.btns .b-warn{background:var(--warn)}.btns .b-bad{background:var(--bad)}.btns .b-gr{background:#6b7686}
 input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font-size:15px;margin-bottom:10px}
 .login{max-width:380px;margin:12vh auto;padding:0 16px}
@@ -110,7 +111,7 @@ async function start(){
 }
 
 function shell(){
-  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['lieux','🌍 Pays et villes'],['appareils','📱 Téléphones'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
+  const tabs=[['dash','Tableau de bord'],['reglages','⚙️ Réglages de l\'appli'],['essai','🧪 Essai'],['contenus','Contenus'],['imams','🎙 Imams'],['communaute','💬 Communauté'],['lieux','🌍 Pays et villes'],['appareils','📱 Téléphones'],['demandes','Demandes'],['users','Utilisateurs'],['pub','Publier'],['notif','🌅 Notifications'],['sig','Signalements'],['audit','Journal']];
   app.innerHTML=`<header><b style="display:flex;align-items:center;gap:8px"><img src="favicon-32.png" width="24" height="24" alt="">Lumu Admin</b><button id="out">Quitter</button></header>
   <nav>${tabs.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join('')}</nav><main id="main"></main>`;
   document.getElementById('out').onclick=async()=>{await sb.auth.signOut();me=null;loginView()};
@@ -316,7 +317,9 @@ const views={
 
   async reglages(m){
     /* Réglages de l'application : pages, fonctionnalités, sections de l'Accueil, chaînes TV, message à tous, maintenance */
-    const r=await sb.from('lumu_config').select('valeur,maj').eq('cle','app').maybeSingle();
+    const q=await sb.from('lumu_config').select('cle,valeur,maj').in('cle',['app','brouillon']);if(q.error)throw q.error;
+    const enLigne=(q.data||[]).find(x=>x.cle==='app'),br=(q.data||[]).find(x=>x.cle==='brouillon'),r={data:br||enLigne};
+    const diff=br&&enLigne&&JSON.stringify(br.valeur)!==JSON.stringify(enLigne.valeur);
     const C=JSON.parse(JSON.stringify((r.data&&r.data.valeur)||{}));C.pages_off=C.pages_off||[];C.sections_off=C.sections_off||[];C.tv_off=C.tv_off||[];C.message=C.message||{};C.maintenance=C.maintenance||{};
     const PAGES=[['ecouter','🎧 Écouter (audios)'],['voir','🎬 Voir (vidéos, reels)'],['coran','📖 Coran'],['apprendre','🎓 Apprendre (livres, cours)'],['enfants','🧒 Enfants'],['direct','🕋 Direct / télévision'],['radios','📻 Radios'],['discussions','💬 Discussions et groupes'],['douas','🤲 Invocations'],['azkar','📿 Adhkâr'],['calendrier','📅 Calendrier hégirien'],['priere','🕌 Prière et Qibla'],['khatma','📚 Khatma'],['questions','❓ Questions aux imams'],['publier','➕ Publication par les créateurs'],['recherche','🔎 Recherche'],['telecharger','⬇️ Téléchargement hors connexion']];
     const SECS=[['entete','En-tête (salutation, prochaine prière)'],['raccourcis','Raccourcis (Coran, Qibla, Invocations, Direct)'],['habitudes','Aujourd\'hui (habitudes du jour)'],['invocation','Invocation du moment'],['continuer','Continuer'],['rappels','Rappel du jour'],['islamhouse','Vidéos éducatives et cours audio'],['outils','Outils (Direct, Radios, Mémoriser, Khatma)']];
@@ -324,7 +327,8 @@ const views={
     let ordre=(C.sections_ordre&&C.sections_ordre.length?C.sections_ordre:SECS.map(x=>x[0])).filter(k=>SECS.some(x=>x[0]===k));SECS.forEach(x=>{if(!ordre.includes(x[0]))ordre.push(x[0])});
     const sw=(id,on,l)=>`<label class="sw"><input type="checkbox" data-k="${esc(id)}" ${on?'checked':''}><span>${esc(l)}</span></label>`;
     const dessiner=()=>{
-      m.innerHTML=`<p class="mut">Les changements arrivent sur les téléphones en quelques minutes (à la prochaine ouverture de Lumu au plus tard).${r.data?' Dernière modification : '+fmt(r.data.maj):''}</p>
+      m.innerHTML=`<p class="mut">« 🧪 Essayer » envoie les réglages seulement aux téléphones d'essai et à l'aperçu (onglet 🧪 Essai). « 🌐 Publier à tous » les envoie à tout le monde, en quelques minutes.${r.data?' Dernière modification : '+fmt(r.data.maj):''}</p>
+      ${diff?`<div class="card alerte"><b>🧪 Des réglages en essai ne sont pas encore publiés.</b><div class="row" style="margin-top:8px;gap:8px"><button class="b-gr" id="voir-ap">👁 Voir l'aperçu</button><button class="b-gr" id="abandon">↩️ Abandonner l'essai</button></div></div>`:''}
       <div class="card"><b>📱 Pages et fonctionnalités</b><p class="mut">Décochez pour retirer un espace ou une fonctionnalité : son onglet, ses boutons, ses pages et tous ses contenus disparaissent de l'application (Accueil, recherche, chaînes…). Recochez pour tout remettre.</p><div id="g-pages">${PAGES.map(([k,l])=>sw('p:'+k,!C.pages_off.includes(k),l)).join('')}</div></div>
       <div class="card"><b>🏠 Sections de l'Accueil</b><p class="mut">Cochez pour afficher, utilisez ▲ ▼ pour changer l'ordre.</p><div id="g-secs">${ordre.map((k,i)=>{const l=SECS.find(x=>x[0]===k)[1];return `<div class="row" style="align-items:center;border-bottom:1px solid var(--bd);padding:4px 0">${sw('s:'+k,!C.sections_off.includes(k),l)}<span style="flex:none;display:flex;gap:4px"><button class="b-gr" data-up="${i}" ${i?'':'disabled'}>▲</button><button class="b-gr" data-dn="${i}" ${i<ordre.length-1?'':'disabled'}>▼</button></span></div>`}).join('')}</div></div>
       <div class="card"><b>📺 Chaînes de télévision</b><div>${TV.map(([k,l])=>sw('t:'+k,!C.tv_off.includes(k),l)).join('')}</div></div>
@@ -334,12 +338,16 @@ const views={
         <input id="m-li" placeholder="Lien (facultatif)" value="${esc(C.message.lien||'')}" style="width:100%;margin-top:8px"><label class="mut" style="display:flex;align-items:center;gap:8px;margin-top:8px">Couleur <input type="color" id="m-co" value="${esc(C.message.couleur||'#0F8A5F')}"></label></div>
       <div class="card ${C.maintenance.actif?'alerte':''}"><b>🛠 Mode maintenance</b><p class="mut">Bloque l'application pour tout le monde (sauf les administrateurs) avec un message d'attente.</p>
         ${sw('x:actif',!!C.maintenance.actif,'Activer la maintenance')}<input id="x-tx" placeholder="Message (facultatif)" value="${esc(C.maintenance.texte||'')}" style="width:100%;margin-top:8px"></div>
-      <div class="card" style="position:sticky;bottom:0"><button class="b-ok" id="sv" style="width:100%">💾 Enregistrer les réglages</button></div>`;
+      <div class="card" style="position:sticky;bottom:0;display:flex;gap:8px"><button class="b-gr" id="sv-e" style="flex:1">🧪 Essayer</button><button class="b-ok" id="sv" style="flex:1">🌐 Publier à tous</button></div>`;
+      const va=document.getElementById('voir-ap');if(va)va.onclick=()=>{tab='essai';show()};
+      const ab=document.getElementById('abandon');if(ab)ab.onclick=async()=>{if(!confirm('Abandonner les réglages en essai et revenir à ceux en ligne ?'))return;const rr=await sb.rpc('yt_admin_config_ecrire',{p_cle:'brouillon',p_valeur:enLigne.valeur});if(rr.error)toast('Erreur : '+rr.error.message);else{toast('Essai abandonné');show()}};
+      document.getElementById('sv-e').onclick=async()=>{lire();const rr=await sb.rpc('yt_admin_config_ecrire',{p_cle:'brouillon',p_valeur:C});if(rr.error)toast('Erreur : '+rr.error.message);else{toast('Envoyé aux téléphones d\'essai 🧪');tab='essai';show()}};
       m.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{lire();const i=+b.dataset.up;[ordre[i-1],ordre[i]]=[ordre[i],ordre[i-1]];dessiner()});
       m.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{lire();const i=+b.dataset.dn;[ordre[i+1],ordre[i]]=[ordre[i],ordre[i+1]];dessiner()});
       document.getElementById('sv').onclick=async()=>{lire();
         if(C.maintenance.actif&&!confirm('La maintenance va bloquer Lumu pour tous les utilisateurs. Continuer ?'))return;
-        const rr=await sb.rpc('yt_admin_config_ecrire',{p_cle:'app',p_valeur:C});if(rr.error)toast('Erreur : '+rr.error.message);else{toast('Réglages enregistrés ✓');show()}};
+        const rr=await sb.rpc('yt_admin_config_ecrire',{p_cle:'app',p_valeur:C});if(rr.error)return toast('Erreur : '+rr.error.message);
+        await sb.rpc('yt_admin_config_ecrire',{p_cle:'brouillon',p_valeur:C});toast('Publié à tous ✓');show()};
     };
     const lire=()=>{
       const v=k=>{const e=m.querySelector(`[data-k="${k}"]`);return e?e.checked:true};
@@ -394,6 +402,50 @@ const views={
       <div class="card"><b>🏙 Villes</b>${V.length?`<table class="tb">${V.map(x=>`<tr><td>${dr(x.code)} ${esc(x.ville)}<div class="mut">${esc(x.pays||'')}</div></td><td style="text-align:right"><b>${x.n}</b> <span class="mut">(${x.actifs_7j} actifs)</span></td></tr>`).join('')}</table>`:'<div class="empty">Pas encore de données.</div>'}</div>
       <div class="card"><b>🗣 Langue de l'application</b><div class="chips">${Object.entries(d.langues||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<span class="tag">${esc(LG[k]||k)} · ${n}</span>`).join(' ')}</div></div>`;
   },
+  async essai(m){
+    /* Interface d'essai : aperçu de Lumu (réglages en essai ou en ligne, version publique ou d'essai) et téléphones d'essai */
+    const E=views._es=views._es||{cfg:'brouillon',ver:'pub',page:'aujourdhui'};
+    const RAW='https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/';
+    const lireJ=u=>fetch(u+'?t='+Date.now()).then(x=>x.ok?x.json():null).catch(()=>null);
+    const [cq,pub,ess,ap]=await Promise.all([sb.from('lumu_config').select('cle,valeur,maj').in('cle',['app','brouillon']),lireJ(RAW+'web.json'),lireJ(RAW+'essai.json'),sb.rpc('yt_admin_appareils')]);
+    const cfgs={};(cq.data||[]).forEach(x=>cfgs[x.cle]=x.valeur||{});
+    const diff=JSON.stringify(cfgs.brouillon||{})!==JSON.stringify(cfgs.app||{});
+    const essNeuf=ess&&pub&&ess.v>pub.v;if(!essNeuf)E.ver='pub';
+    const tels=(ap.data||[]).filter(x=>x.essai),autres=(ap.data||[]).filter(x=>!x.essai&&!x.bloque).slice(0,60);
+    const PG=[['aujourdhui','🏠 Accueil'],['ecouter','🎧 Écouter'],['voir','🎬 Voir'],['direct','🕋 Direct'],['coran','📖 Coran'],['profil','👤 Profil']];
+    const ch=(id,v,opts)=>`<div class="es-ch" id="${id}">${opts.map(([k,l,dis])=>`<button class="${v===k?'b-ok':'b-gr'}" data-v="${k}" ${dis?'disabled':''}>${l}</button>`).join('')}</div>`;
+    m.innerHTML=`<p class="mut">Testez avant de publier : l'aperçu montre Lumu comme un utilisateur sans compte. Les téléphones d'essai reçoivent les réglages en essai et les versions d'essai avant tout le monde ; un badge « 🧪 Essai » s'y affiche.</p>
+      <div class="card"><b>⚙️ Réglages affichés</b>${ch('c-cfg',E.cfg,[['brouillon','🧪 En essai'+(diff?' (non publiés)':'')],['app','🌐 En ligne']])}
+        <b style="display:block;margin-top:10px">📦 Version de l'interface</b>${ch('c-ver',E.ver,[['pub','🌐 Publique'+(pub?' v'+pub.v:'')],['essai',essNeuf?'🧪 Essai v'+ess.v:'🧪 Essai (aucune)',!essNeuf]])}
+        <b style="display:block;margin-top:10px">📄 Page</b>${ch('c-pg',E.page,PG)}
+        ${diff?`<button class="b-ok" id="pub-cfg" style="width:100%;margin-top:12px">🌐 Publier ces réglages à tous</button>`:''}</div>
+      <div style="display:flex;justify-content:center;margin:12px 0"><div style="width:min(380px,100%);aspect-ratio:9/18.5;border:10px solid #111;border-radius:34px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.35);position:relative">
+        <div id="ap-load" class="empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff">Chargement de l'aperçu…</div>
+        <iframe id="ap" title="Aperçu de Lumu" sandbox="allow-scripts allow-popups allow-forms" style="width:100%;height:100%;border:0;background:#fff"></iframe></div></div>
+      <div style="text-align:center"><button class="b-gr" id="ap-re">🔄 Recharger l'aperçu</button></div>
+      <div class="card" style="margin-top:12px"><b>📱 Téléphones d'essai (${tels.length})</b>
+        ${tels.length?tels.map(x=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--bd);padding:6px 0"><span style="min-width:0"><b>${esc(x.modele||'Téléphone')}</b> <span class="mut">${esc(x.nom||'Sans compte')}${x.ville?' · '+esc(x.ville):''} · ${esc(x.version_app||'')}</span></span><button class="b-gr" data-rm="${esc(x.id)}">Retirer</button></div>`).join(''):'<p class="mut">Aucun pour l\'instant.</p>'}
+        <p class="mut" style="margin-top:10px">Ajouter un téléphone (il doit avoir ouvert Lumu une fois) :</p>
+        <div class="row" style="gap:6px"><select id="es-sel" style="flex:1;min-width:0"><option value="">Choisir un téléphone récent…</option>${autres.map(x=>`<option value="${esc(x.id)}">${esc((x.modele||'Téléphone')+' — '+(x.nom||'sans compte')+(x.ville?' — '+x.ville:''))}</option>`).join('')}</select><button class="b-ok" id="es-add">Ajouter</button></div>
+        <p class="mut" style="font-size:12px;margin-top:8px">Les réglages en essai arrivent tout de suite. Les versions d'essai de l'interface nécessitent la dernière version de l'application Lumu (APK) sur le téléphone.</p></div>`;
+    const fr=document.getElementById('ap'),ld=document.getElementById('ap-load');
+    const envoyer=()=>{try{fr.contentWindow.postMessage({lumu:'config',cfg:cfgs[E.cfg]||{}},'*')}catch(e){}};
+    const charger=async()=>{ld.style.display='flex';ld.textContent='Chargement de l\'aperçu…';
+      const man=E.ver==='essai'&&essNeuf?ess:pub;if(!man){ld.textContent='Aperçu indisponible (pas de connexion ?)';return}
+      const base=`https://cdn.jsdelivr.net/gh/abdelalfa71-art/lumu@${man.commit}/app/src/app/assets/`;
+      let h;try{const x=await fetch(base+'index.html');if(!x.ok)throw 0;h=await x.text()}catch(e){try{h=await (await fetch(`https://raw.githubusercontent.com/abdelalfa71-art/lumu/${man.commit}/app/src/app/assets/index.html`)).text()}catch(e2){ld.textContent='Aperçu indisponible';return}}
+      const pre=`<base href="${base}"><script>window.__LUMU_APERCU=1;(function(){function M(i){const d=Object.assign({},i);return{getItem:k=>k in d?d[k]:null,setItem:(k,v)=>{d[k]=String(v)},removeItem:k=>{delete d[k]},clear:()=>{for(const k in d)delete d[k]},key:n=>Object.keys(d)[n]||null,get length(){return Object.keys(d).length}}}let ok=1;try{window.localStorage.length}catch(e){ok=0}if(!ok){try{Object.defineProperty(window,'localStorage',{value:M({mes_langues:'["fr"]',langue:'"fr"'}),configurable:true})}catch(e){}try{Object.defineProperty(window,'sessionStorage',{value:M({}),configurable:true})}catch(e){}}})();<\/script>`;
+      h=h.replace(/<head([^>]*)>/i,m0=>m0+pre);
+      fr.onload=()=>{ld.style.display='none';[300,1500,4000].forEach(t=>setTimeout(()=>{envoyer();if(E.page!=='aujourdhui')try{fr.contentWindow.postMessage({lumu:'route',r:E.page},'*')}catch(e){}},t))};
+      fr.srcdoc=h};
+    const lier=(id,k,re)=>document.querySelectorAll(`#${id} [data-v]`).forEach(b=>b.onclick=()=>{E[k]=b.dataset.v;document.querySelectorAll(`#${id} [data-v]`).forEach(x=>x.className=x.dataset.v===E[k]?'b-ok':'b-gr');re()});
+    lier('c-cfg','cfg',envoyer);lier('c-ver','ver',charger);lier('c-pg','page',()=>{try{fr.contentWindow.postMessage({lumu:'route',r:E.page},'*')}catch(e){}});
+    document.getElementById('ap-re').onclick=charger;
+    const pc=document.getElementById('pub-cfg');if(pc)pc.onclick=async()=>{if(!confirm('Publier les réglages en essai à tous les utilisateurs ?'))return;const rr=await sb.rpc('yt_admin_config_ecrire',{p_cle:'app',p_valeur:cfgs.brouillon});if(rr.error)toast('Erreur : '+rr.error.message);else{toast('Publié à tous ✓');show()}};
+    m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>act(()=>sb.rpc('yt_admin_appareil_essai',{p_id:b.dataset.rm,p_essai:false}),'Retiré de l\'essai'));
+    document.getElementById('es-add').onclick=()=>{const v=document.getElementById('es-sel').value;if(!v)return toast('Choisissez un téléphone');act(()=>sb.rpc('yt_admin_appareil_essai',{p_id:v,p_essai:true}),'Téléphone d\'essai ajouté 🧪')};
+    charger();
+  },
   async appareils(m){
     /* Téléphones qui utilisent Lumu : bloquer ou débloquer l'accès d'un téléphone */
     const {data,error}=await sb.rpc('yt_admin_appareils');if(error)throw error;
@@ -403,11 +455,12 @@ const views={
       <p class="mut">Un téléphone bloqué voit un écran « Accès bloqué » et ne peut plus utiliser Lumu, même sans compte. Le blocage arrive en quelques minutes. Si la personne efface les données de l'application, son téléphone apparaît comme nouveau : bloquez aussi son compte dans « Utilisateurs ».</p>
       <input id="aq" placeholder="Rechercher un nom ou un modèle…" value="${esc(F.q)}" style="width:100%;margin-bottom:8px"><div id="al"></div>`;
     const draw=()=>{const q=F.q.trim().toLowerCase();const V=L.filter(x=>!q||(x.nom||'').toLowerCase().includes(q)||(x.modele||'').toLowerCase().includes(q)||x.id.includes(q));
-      document.getElementById('al').innerHTML=V.length?V.map(x=>`<div class="card ${x.bloque?'alerte':''}"><div class="row" style="align-items:center"><span style="min-width:0"><b>📱 ${esc(x.modele||'Téléphone inconnu')}</b>${x.ville||x.pays?` <span class="mut">· ${esc([x.ville,x.pays].filter(Boolean).join(', '))}</span>`:''} <span class="tag">${esc(x.plateforme||'')}</span>${x.bloque?' <span class="tag bad">bloqué</span>':''}
+      document.getElementById('al').innerHTML=V.length?V.map(x=>`<div class="card ${x.bloque?'alerte':''}"><div class="row" style="align-items:center"><span style="min-width:0"><b>📱 ${esc(x.modele||'Téléphone inconnu')}</b>${x.ville||x.pays?` <span class="mut">· ${esc([x.ville,x.pays].filter(Boolean).join(', '))}</span>`:''} <span class="tag">${esc(x.plateforme||'')}</span>${x.bloque?' <span class="tag bad">bloqué</span>':''}${x.essai?' <span class="tag" style="background:#7c3aed;color:#fff">🧪 essai</span>':''}
         <div class="mut">${x.nom?'👤 '+esc(x.nom)+(x.role==='admin'?' (admin)':''):'Sans compte'} · vu il y a ${quand(x.derniere_vue)} · depuis ${fmt(x.premiere_vue)}</div>${x.bloque&&x.raison?`<div class="mut">Raison : ${esc(x.raison)}</div>`:''}<div class="mut" style="font-size:11px">${esc(x.id)}</div></span>
-        <span style="flex:none">${x.bloque?`<button class="b-ok" data-db="${esc(x.id)}">Débloquer</button>`:x.role==='admin'?'':`<button class="b-bad" data-bq="${esc(x.id)}">⛔ Bloquer</button>`}</span></div></div>`).join(''):'<div class="empty">Aucun téléphone.</div>';
+        <span style="flex:none;display:flex;flex-direction:column;gap:6px"><button class="b-gr" data-es="${esc(x.id)}" data-v="${x.essai?0:1}">${x.essai?'Retirer de l\'essai':'🧪 Essai'}</button>${x.bloque?`<button class="b-ok" data-db="${esc(x.id)}">Débloquer</button>`:x.role==='admin'?'':`<button class="b-bad" data-bq="${esc(x.id)}">⛔ Bloquer</button>`}</span></div></div>`).join(''):'<div class="empty">Aucun téléphone.</div>';
       m.querySelectorAll('[data-bq]').forEach(b=>b.onclick=()=>{const r=prompt('Raison affichée sur le téléphone (facultatif) :','');if(r===null)return;if(confirm('Bloquer l\'accès à Lumu sur ce téléphone ?'))act(()=>sb.rpc('yt_admin_appareil_bloquer',{p_id:b.dataset.bq,p_bloque:true,p_raison:r}),'Téléphone bloqué')});
-      m.querySelectorAll('[data-db]').forEach(b=>b.onclick=()=>act(()=>sb.rpc('yt_admin_appareil_bloquer',{p_id:b.dataset.db,p_bloque:false}),'Téléphone débloqué'));};
+      m.querySelectorAll('[data-db]').forEach(b=>b.onclick=()=>act(()=>sb.rpc('yt_admin_appareil_bloquer',{p_id:b.dataset.db,p_bloque:false}),'Téléphone débloqué'));
+      m.querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>act(()=>sb.rpc('yt_admin_appareil_essai',{p_id:b.dataset.es,p_essai:b.dataset.v==='1'}),b.dataset.v==='1'?'Téléphone d\'essai ajouté 🧪':'Retiré de l\'essai'));};
     let tm;document.getElementById('aq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{F.q=e.target.value;draw()},300)};draw();
   },
   async dash(m){

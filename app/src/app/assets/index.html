@@ -2150,7 +2150,7 @@ const NATIF = !!(window.LumuNative && window.LumuNative.site);
 const SITE_PUBLIC = "https://lumuapk.netlify.app";
 const SITE = (NATIF ? (window.LumuNative.site() || SITE_PUBLIC) : location.origin).replace(/\/$/, "");
 let OG_DISPO = false;
-if ("serviceWorker" in navigator) {
+if (!window.__LUMU_APERCU && "serviceWorker" in navigator) {
   /* Une nouvelle version n'est signalée que si une ancienne version contrôlait déjà la page */
   const avecVersion = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "maj" && avecVersion) montrerMaj(); });
@@ -2820,6 +2820,27 @@ const PAGES_PILOTEES = {
   douas: ["douas"], azkar: ["azkar"], calendrier: ["calendrier"], priere: ["priere"], khatma: ["khatma"], questions: ["questions", "questions-imam"],
   publier: ["je-publie", "publier", "importer", "lien", "devenir-createur"], recherche: ["recherche"], telecharger: ["hors"]
 };
+/* Mode essai : téléphone d'essai (choisi dans Lumu Admin) ou aperçu affiché dans Lumu Admin.
+   Il reçoit les réglages en brouillon avant tout le monde, et les versions d'essai de l'interface. */
+const APERCU = !!window.__LUMU_APERCU;
+function essaiActif() { return APERCU || chargerLocal("lumu_essai", false) === true; }
+function badgeEssai() {
+  try {
+    let b = document.getElementById("lumu-essai");
+    if (!essaiActif()) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement("div"); b.id = "lumu-essai"; b.textContent = APERCU ? "🧪 Aperçu" : "🧪 Essai";
+    b.style.cssText = "position:fixed;bottom:calc(78px + env(safe-area-inset-bottom,0px));left:10px;z-index:9700;padding:3px 10px;border-radius:99px;background:#7c3aed;color:#fff;font:700 11px system-ui;pointer-events:none;opacity:.9";
+    document.body.appendChild(b);
+  } catch (e) {}
+}
+if (APERCU) window.addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.lumu === "config" && d.cfg && typeof d.cfg === "object") {
+    CONFIG = d.cfg; try { appliquerConfig(); } catch (x) {}
+    try { if (routeBloquee(etat.route)) router("aujourdhui"); else router(etat.route || "aujourdhui", etat.params || {}, { remplacer: true }); } catch (x) {}
+  } else if (d.lumu === "route" && d.r) { try { router(d.r, {}); } catch (x) {} }
+});
 let CONFIG = (() => { try { return chargerLocal("lumu_config", {}) || {}; } catch (e) { return {}; } })();
 function routeBloquee(r) { const off = CONFIG.pages_off || []; return off.some(k => (PAGES_PILOTEES[k] || []).includes(r)); }
 function appliquerConfig() {
@@ -2870,17 +2891,25 @@ async function lieuAppareil() {
   return base;
 }
 async function signalerAppareil() {
+  if (APERCU) return;
   try { ecranBloque(chargerLocal("lumu_bloque", null)); } catch (e) {}
   try {
     const ua = navigator.userAgent || "", mod = (ua.match(/Android [\d.]+; ([^;)]+)/) || ua.match(/\(([^;)]+)/) || [])[1] || "";
     const lieu = await lieuAppareil().catch(() => null);
     const r = await sb.rpc("lumu_appareil_signaler", { p_id: idAppareil(), p_modele: mod.trim().slice(0, 120), p_plateforme: window.LumuNative ? "android" : "web", p_version: String((document.documentElement.dataset.v || "")).slice(0, 20) || null, p_lieu: lieu });
-    if (!r.error && r.data) { const b = r.data.bloque ? { bloque: true, raison: r.data.raison } : null; sauverLocal("lumu_bloque", b); ecranBloque(b); }
+    if (!r.error && r.data) { const b = r.data.bloque ? { bloque: true, raison: r.data.raison } : null; sauverLocal("lumu_bloque", b); ecranBloque(b);
+      const es = r.data.essai === true, avant = chargerLocal("lumu_essai", false) === true;
+      try { if (window.LumuNative && window.LumuNative.essai) window.LumuNative.essai(es); } catch (e) {}
+      if (es !== avant) { sauverLocal("lumu_essai", es); badgeEssai(); toast(es ? "🧪 Ce téléphone est maintenant un téléphone d'essai" : "Mode essai terminé"); chargerConfig(true); } }
   } catch (e) {}
 }
-async function chargerConfig() {
-  signalerAppareil();
-  try { const r = await sb.from("lumu_config").select("valeur").eq("cle", "app").maybeSingle(); if (!r.error && r.data) { const avant = JSON.stringify(CONFIG); CONFIG = r.data.valeur || {}; sauverLocal("lumu_config", CONFIG); appliquerConfig(); if (avant !== JSON.stringify(CONFIG) && etat.route) { if (routeBloquee(etat.route)) router("aujourdhui"); else if (etat.route === "aujourdhui") router("aujourdhui", {}, { remplacer: true }); else { const n = document.querySelector(".nav-bas"); if (n) n.replaceWith(creerNav()); } } } } catch (e) {}
+async function chargerConfig(sansSignal) {
+  if (!sansSignal) signalerAppareil();
+  badgeEssai();
+  if (APERCU) return;
+  try { const es = essaiActif(); const q = await sb.from("lumu_config").select("cle,valeur").in("cle", es ? ["app", "brouillon"] : ["app"]); const lignes = q.data || [];
+    const r = { error: q.error, data: lignes.find(x => x.cle === "brouillon") || lignes.find(x => x.cle === "app") || null };
+    if (!r.error && r.data) { const avant = JSON.stringify(CONFIG); CONFIG = r.data.valeur || {}; sauverLocal("lumu_config", CONFIG); appliquerConfig(); if (avant !== JSON.stringify(CONFIG) && etat.route) { if (routeBloquee(etat.route)) router("aujourdhui"); else if (etat.route === "aujourdhui") router("aujourdhui", {}, { remplacer: true }); else { const n = document.querySelector(".nav-bas"); if (n) n.replaceWith(creerNav()); } } } } catch (e) {}
 }
 /* Accueil : ordre des sections choisi dans Lumu Admin, et message affiché à tous */
 function organiserAccueil(w) {
@@ -10740,7 +10769,7 @@ try { if (ACCES.grand()) document.documentElement.style.zoom = "1.2"; const th =
 /* ---------- Notifications quotidiennes (Web Push) ---------- */
 const PUSH = (() => {
   const CLE = "BBTk3ckpTtOF3zvR8gUoB1yq-jhExwFwr_pBnKj-ORRH6MLfxnoTVAWsdEFOfhSpNhxzE8ASh6DcxbTKOzRHesk";
-  const dispo = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const dispo = () => !window.__LUMU_APERCU && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const b64 = v => { const p = "=".repeat((4 - v.length % 4) % 4), r = atob((v + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
   const ab = x => btoa(String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const lire = k => { try { return localStorage.getItem(k) !== "0"; } catch (e) { return true; } };

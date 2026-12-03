@@ -65,6 +65,9 @@ class MainActivity : AppCompatActivity() {
     /** Exposé à la page : adresse publique du site pour les liens de partage. */
     inner class PontNatif {
         @JavascriptInterface fun site(): String = BuildConfig.SITE_URL
+        @JavascriptInterface fun essai(oui: Boolean) {
+            try { MajWeb.reglerEssai(applicationContext, oui); MajWeb.verifier(applicationContext) { v -> runOnUiThread { try { webView.evaluateJavascript("window.__lumuMajWeb&&window.__lumuMajWeb($v)", null) } catch (e: Exception) {} } } } catch (e: Exception) {}
+        }
         // Adhan : la page envoie les prochaines heures de prière ; l'application sonne même fermée
         @JavascriptInterface fun programmerAdhan(json: String?) { try { Adhan.programmer(applicationContext, json ?: "[]") } catch (e: Exception) {} }
         /** Plein écran sans changer l'orientation (lecture du Coran) : barres du téléphone cachées, un glissement les fait réapparaître */
