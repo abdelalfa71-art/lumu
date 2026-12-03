@@ -423,7 +423,8 @@ html:root .ec-row.lit { background: color-mix(in srgb, #0F7B6C 10%, transparent)
 html:root .ec-row::after, html:root .ec-radio::before { content: ""; position: absolute; left: 82px; right: 0; bottom: 0; height: 1px; background: var(--bordure); }
 html:root .ec-radio::before { display: block; }
 html:root .ec-row .ec-cv, html:root .ec-reprise .ec-cv { width: 52px; height: 52px; border-radius: 50% !important; box-shadow: none; }
-html:root .ec-tx b { font-size: 17px; font-weight: 700; }
+html:root .ec-long .ec-tx b { font-size: 15px !important; }
+html:root .ec-tx b { font-size: 17px; font-weight: 700; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; -webkit-line-clamp: unset !important; overflow-wrap: anywhere; line-height: 1.3; }
 html:root .ec-tx small { font-size: 14px; color: var(--texte-doux); font-weight: 500; }
 html:root .ec-dl { width: 40px; height: 40px; border: 0; background: transparent; color: var(--texte-doux); }
 html:root .ec-dl.fait { background: transparent; color: #0F7B6C; }
@@ -1270,7 +1271,7 @@ html.nuit .lm-logo .ar-lumu { color: #F6D56A; }
 .ec-row { gap: 10px; }
 .ec-cv { width: 52px; height: 52px; border-radius: 14px; overflow: hidden; flex: none; background: #0b2f2a; display: grid; place-items: center; }
 .ec-cv img { width: 100%; height: 100%; object-fit: cover; } .ec-cv .ec-logo-ph { object-fit: contain; }
-.ec-tx { flex: 1; min-width: 0; } .ec-tx b { display: block; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ec-tx small { color: var(--texte-doux); font-size: 14px; font-weight: 600; }
+.ec-tx { flex: 1; min-width: 0; } .ec-tx b { display: block; font-size: 17px; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.3; } .ec-tx small { color: var(--texte-doux); font-size: 14px; font-weight: 600; }
 .ec-dl { width: 46px; height: 46px; border-radius: 50%; background: var(--surface); border: 2px solid var(--vert); color: var(--vert); display: grid; place-items: center; flex: none; padding: 0; }
 .ec-dl.fait { background: var(--vert); color: #fff; }
 .ec-dl svg { display: block; }
@@ -2369,7 +2370,7 @@ function ouvrirCommentaires(c, apres) {
 function ligneAudio(c) {
   const el = document.createElement("div");
   if (contenuRetire(c)) { el.hidden = true; el.style.display = "none"; }
-  el.className = "ec-row"; el.tabIndex = 0; el.setAttribute("role", "button");
+  el.className = "ec-row" + (String(c.title || "").length > 55 ? " ec-long" : ""); el.tabIndex = 0; el.setAttribute("role", "button");
   const cover = c.cover_path ? urlMedia(c.cover_path) : "";
   const nom = c.source_nom || (c.yt_channels && c.yt_channels.name) || c.auteur || "";
   el.innerHTML = `<span class="ec-cv">${cover ? `<img src="${esc(cover)}" alt="" loading="lazy">` : `<img class="ec-logo-ph" src="icon-192.png" alt="" loading="lazy">`}</span><div class="ec-tx"><b dir="auto" data-notrad>${esc(c.title)}</b><small dir="auto" data-notrad>${esc(nom)}${c.duration_seconds ? " · " + esc(fmtDuree(c.duration_seconds)) : ""}${chargerLocal("fini_" + c.id, 0) ? " · ✔" : ""}</small></div><button class="ec-pl" aria-label="Lecture">${ico("play", 26, true)}</button>`;
@@ -3790,7 +3791,8 @@ function vueSerie() {
   const z = w.querySelector("#se-l");
   items.forEach((c, i) => {
     const el = ligneAudio(c); el._c = c;
-    const b = el.querySelector(".ec-tx b"); if (b) { b.textContent = court(c, i); b.style.whiteSpace = "normal"; b.style.display = "-webkit-box"; b.style.webkitLineClamp = "2"; b.style.webkitBoxOrient = "vertical"; b.style.overflow = "hidden"; }
+    const b = el.querySelector(".ec-tx b"); if (b) b.textContent = c.title || court(c, i);
+    el.style.margin = "0";
     const sm = el.querySelector(".ec-tx small"); if (sm) sm.textContent = trad("Cours") + " " + (i + 1) + (c.duration_seconds ? " · " + fmtDuree(c.duration_seconds) : "") + (ecoute(c) ? " · ✔ " + trad("écouté") : "");
     const pl = el.querySelector(".ec-pl");
     pl.onclick = ev => { ev.stopPropagation(); if (AUD.c && AUD.c.id === c.id) AUD.basculer(); else jouer(i); setTimeout(synchro, 150); };
