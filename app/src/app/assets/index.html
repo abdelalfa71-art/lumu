@@ -8228,20 +8228,27 @@ function chargerRadios() {
 function radioEnContenu(x) { return { id: "radio-" + x.id, type: "radio", title: x.fr && !/[\u0600-\u06FF]/.test(x.fr) ? x.fr : x.ar, fichier_path: x.url, yt_channels: { name: "📻 Radio en direct · " + x.ar }, radio: x }; }
 function ecouterRadio(x) { try { if (RADIO.actif) RADIO.stop(); } catch (e) {} AUD.jouer(radioEnContenu(x)); }
 async function vueRadios() {
-  const w = ecran("Radios du Coran", null, `<p style="margin:0 0 10px;opacity:.75">En direct 24 h/24 · très peu de données · continue écran éteint.</p>
-    <input class="champ" id="rd-q" type="search" placeholder="Chercher un récitateur" aria-label="Chercher un récitateur" style="margin:0 0 12px"><div id="rd-l"><div class="centre"><div class="spin"></div></div></div>`);
+  const w = ecran(trad("Radios du Coran"), null, `<div style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:20px;background:linear-gradient(135deg,#0B3D2E,#0F7B6C);color:#fff;margin-bottom:12px">
+      <span style="width:72px;height:72px;border-radius:18px;flex:none;display:grid;place-items:center;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);position:relative"><img src="icon-192.png" alt="" style="width:56px;height:56px;border-radius:12px"><span style="position:absolute;right:-6px;bottom:-6px;font-size:22px">📻</span></span>
+      <div style="flex:1;min-width:0"><b style="display:block;font-size:17px">${trad("Radios du Coran en direct")}</b><small style="display:block;opacity:.88;margin-top:3px">${trad("24 h/24 · très peu de données · continue écran éteint")}</small><small style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;background:rgba(255,255,255,.18);padding:2px 9px;border-radius:99px;font-weight:700"><i style="width:7px;height:7px;border-radius:50%;background:#ff4d4d;display:inline-block"></i>${trad("EN DIRECT")}</small></div></div>
+    <input class="champ" id="rd-q" type="search" placeholder="${trad("Chercher un récitateur")}" aria-label="${trad("Chercher un récitateur")}" style="margin:0 0 12px"><div id="rd-l"><div class="centre"><div class="spin"></div></div></div>`);
   const l = await chargerRadios(); if (!w.isConnected) return;
   const vedette = /السعودية|تفسير|الرقية|أذكار|السيرة|المختصر/;
-  const ligne = x => `<button class="carte rd-it" data-id="${x.id}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-bottom:8px;font:inherit;background:var(--surface,#fff);color:var(--texte,#14201b)"><span style="font-size:24px">📻</span><span style="flex:1;min-width:0"><b dir="rtl" data-notrad style="display:block;font-size:17px">${esc(x.ar)}</b>${x.fr && x.fr !== x.ar ? `<small data-notrad style="display:block;opacity:.7">${esc(x.fr)}</small>` : ""}</span><span class="rd-on" style="font-size:12px;font-weight:700;color:#d93025"></span></button>`;
+  const enCours = x => !!(AUD.c && AUD.c.radio && String(AUD.c.radio.id) === String(x.id));
+  const joue = x => enCours(x) && AUD.a && !AUD.a.paused;
+  const ligne = x => `<div class="ec-row rd-it" role="button" tabindex="0" data-id="${x.id}" style="margin:0"><span class="ec-cv" style="display:grid;place-items:center;background:linear-gradient(135deg,#0F7B6C,#0B3D2E);font-size:24px">📻</span><div class="ec-tx"><b dir="rtl" data-notrad>${esc(x.ar)}</b><small data-notrad>${x.fr && x.fr !== x.ar ? esc(x.fr) + " · " : ""}<span class="rd-on" style="color:#d93025;font-weight:700"></span>${trad("En direct")}</small></div><button class="ec-pl" aria-label="${trad("Lecture")}">${ico("play", 26, true)}</button></div>`;
+  const synchro = () => w.querySelectorAll(".rd-it").forEach(b => { const x = l.find(y => String(y.id) === b.dataset.id); if (!x) return; const e = enCours(x), j = joue(x); b.classList.toggle("lit", e); b.querySelector(".rd-on").textContent = e ? "● " : ""; const p = b.querySelector(".ec-pl"); if (p._j !== j) { p._j = j; p.innerHTML = ico(j ? "pause" : "play", 26, true); } });
   const dessiner = q => {
     const re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;
     const ok = l.filter(x => !re || re.test(x.ar) || re.test(x.fr || ""));
     const v = ok.filter(x => vedette.test(x.ar)).sort((a, b) => (/السعودية/.test(b.ar) ? 1 : 0) - (/السعودية/.test(a.ar) ? 1 : 0)), autres = ok.filter(x => !vedette.test(x.ar));
-    w.querySelector("#rd-l").innerHTML = (v.length ? `<div class="ec-tit">⭐ À la une</div>${v.map(ligne).join("")}` : "") + (autres.length ? `<div class="ec-tit">🎙️ Récitateurs</div>${autres.map(ligne).join("")}` : "") || `<p class="centre">Aucune radio trouvée.</p>`;
-    const actuel = AUD.c && AUD.c.radio && AUD.c.radio.id;
-    w.querySelectorAll(".rd-it").forEach(b => { const x = l.find(y => String(y.id) === b.dataset.id); if (String(actuel) === b.dataset.id) b.querySelector(".rd-on").textContent = "● EN COURS"; b.onclick = () => { ecouterRadio(x); dessiner(w.querySelector("#rd-q").value.trim()); }; });
+    const bloc = (t, L) => `<div class="ec-tit" style="margin:14px 0 8px">${t}</div><div style="display:flex;flex-direction:column;gap:10px">${L.map(ligne).join("")}</div>`;
+    w.querySelector("#rd-l").innerHTML = (v.length ? bloc("⭐ " + trad("À la une"), v) : "") + (autres.length ? bloc("🎙️ " + trad("Récitateurs"), autres) : "") || `<p class="centre">${trad("Aucune radio trouvée.")}</p>`;
+    w.querySelectorAll(".rd-it").forEach(b => { const x = l.find(y => String(y.id) === b.dataset.id); const go = () => { if (enCours(x)) AUD.basculer(); else ecouterRadio(x); setTimeout(synchro, 200); }; b.onclick = go; b.querySelector(".ec-pl").onclick = ev => { ev.stopPropagation(); go(); }; });
+    synchro();
   };
   dessiner(""); w.querySelector("#rd-q").oninput = e => dessiner(e.target.value.trim());
+  const tic = setInterval(() => { if (!w.isConnected) { clearInterval(tic); return; } synchro(); }, 800);
 }
 /* ---------- Lumu Radio ---------- */
 const RADIO = {
