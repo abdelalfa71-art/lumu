@@ -1,0 +1,24 @@
+name: Textes à traduire (interface)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/src/app/assets/index.html"
+permissions:
+  contents: write
+jobs:
+  cles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node import-coran/i18n-cles.mjs
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add maj/i18n-cles.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Textes à traduire mis à jour [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase -q -X theirs && git push -q && break; sleep 5; done

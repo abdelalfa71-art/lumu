@@ -13511,7 +13511,8 @@ const LANGUES = [
   ["fr", "Français"], ["en", "English"], ["ar", "العربية"], ["ff", "Fulfulde"], ["de", "Deutsch"], ["es", "Español"],
   ["pt", "Português"], ["it", "Italiano"], ["nl", "Nederlands"], ["tr", "Türkçe"], ["ru", "Русский"],
   ["zh", "中文"], ["ja", "日本語"], ["ha", "Hausa"], ["hi", "हिन्दी"], ["ur", "اردو"],
-  ["fa", "فارسی"], ["id", "Bahasa Indonesia"], ["sw", "Kiswahili"], ["bn", "বাংলা"], ["pl", "Polski"]
+  ["fa", "فارسی"], ["id", "Bahasa Indonesia"], ["sw", "Kiswahili"], ["bn", "বাংলা"], ["pl", "Polski"],
+  ["ms", "Bahasa Melayu"], ["yo", "Yorùbá"], ["so", "Soomaali"], ["am", "አማርኛ"]
 ];
 const RTL = ["ar", "ur", "fa"];
 const CLES_I18N = ["Accueil", "Publier", "Arabe", "Profil", "Rechercher un titre, un auteur…", "Tout", "Toutes les catégories",
@@ -13624,9 +13625,9 @@ const DICO = {"Accès bloqué":["Access blocked", "تم حظر الوصول", "N
 const DICO_IDX = { en: 0, ar: 1, ff: 2, ha: 3 };
 /* Autres langues (espagnol, allemand, turc, russe, indonésien, ourdou, bengali, swahili…) : dictionnaire complet gardé dans la base
    (table lumu_traductions), chargé une fois puis gardé sur le téléphone. Sans traduction, on retombe sur l'anglais. */
-let DICO_EXT = (() => { try { return DICO_IDX[langue] == null && langue !== "fr" ? chargerLocal("i18n_" + langue, null) : null; } catch (e) { return null; } })();
+let DICO_EXT = (() => { try { return langue !== "fr" ? chargerLocal("i18n_" + langue, null) : null; } catch (e) { return null; } })();
 async function chargerTraductions() {
-  if (langue === "fr" || DICO_IDX[langue] != null) return;
+  if (langue === "fr") return;
   try {
     const r = await sb.from("lumu_traductions_pack").select("dico,maj").eq("lg", langue).maybeSingle();
     if (r.error || !r.data) return;
@@ -13752,7 +13753,7 @@ function vueLangue() {
     el.tabIndex = 0; el.setAttribute("role", "button");
     el.lang = code;
     el.innerHTML = `<span>${code === langue ? "✅" : "◻️"}</span><span data-notrad>${esc(nom)}</span>`;
-    const choisir = () => { langue = code; sauverLocal("langue", code); appliquerLangue(); DICO_EXT = DICO_IDX[code] == null && code !== "fr" ? chargerLocal("i18n_" + code, null) : null; router("profil"); chargerTraductions(); };
+    const choisir = () => { langue = code; sauverLocal("langue", code); appliquerLangue(); DICO_EXT = code !== "fr" ? chargerLocal("i18n_" + code, null) : null; router("profil"); chargerTraductions(); };
     el.onclick = choisir;
     el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); choisir(); } };
     liste.appendChild(el);
