@@ -14,16 +14,26 @@ def appel(corps):
     r = urllib.request.Request(FN, data=json.dumps(corps).encode(), method="POST", headers={"content-type": "application/json", "authorization": "Bearer " + jeton(), "apikey": ANON})
     return json.load(urllib.request.urlopen(r, timeout=120))
 
+import time
+T0 = time.time()
+
 async def main():
+    # Plusieurs passages tant qu'il reste des fichiers et qu'on a le temps (limite du robot : 3 h)
+    while time.time() - T0 < 150 * 60:
+        fait = await passage()
+        if not fait: break
+
+async def passage():
     d = appel({"a": "liste", "n": int(os.environ.get("N", "60"))})
     liste, cles = d.get("liste") or [], d.get("cles")
-    if not cles: print("::notice::Clés API Telegram absentes (Lumu Admin › Telegram) : rien à faire"); return
-    if not liste: print("Aucun gros fichier en attente"); return
+    if not cles: print("::notice::Clés API Telegram absentes (Lumu Admin › Telegram) : rien à faire"); return 0
+    if not liste: print("Aucun gros fichier en attente"); return 0
     print(len(liste), "gros fichiers à importer")
     from pyrogram import Client
     ok = ko = 0
     async with Client("lumu", api_id=cles["api_id"], api_hash=cles["api_hash"], bot_token=cles["token"], in_memory=True, no_updates=True) as app:
         for i in liste:
+            if time.time() - T0 > 165 * 60: break
             try:
                 src = await app.download_media(i["file_id"], file_name="in.bin")
                 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", "32000", "-c:a", "libmp3lame", "-b:a", "48k", "out.mp3"], check=True)
@@ -41,6 +51,7 @@ async def main():
                 ko += 1; print("ÉCHEC", i["id"], e)
                 try: appel({"a": "echec", "id": i["id"], "detail": str(e)})
                 except Exception: pass
-    print(f"::notice::Terminé : {ok} importés, {ko} échecs")
+    print(f"::notice::Passage terminé : {ok} importés, {ko} échecs")
+    return ok
 
 asyncio.run(main())
