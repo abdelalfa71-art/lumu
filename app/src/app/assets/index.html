@@ -2328,13 +2328,19 @@ function dessinerCarteContenu(c) {
   if (l) lignes.push(l);
   const titres = lignes.slice(0, 5);
   titres.forEach((t, i) => ctx.fillText(t, 360, 380 + i * 60));
-  const source = (c.yt_channels && c.yt_channels.name) || c.auteur || "";
-  if (source) { ctx.fillStyle = "#D7B66D"; ctx.font = "600 32px system-ui, sans-serif"; ctx.fillText(source, 360, 380 + titres.length * 60 + 30); }
+  const source = c.auteur || (c.yt_channels && c.yt_channels.name) || "";
+  if (source && !String(c.title || "").includes(source)) { ctx.fillStyle = "#D7B66D"; ctx.font = "600 32px system-ui, sans-serif"; ctx.fillText(source, 360, 380 + titres.length * 60 + 30); }
   ctx.fillStyle = "#F6F5EF"; ctx.font = "600 30px system-ui, sans-serif"; ctx.fillText("Écouter sur Lumu", 360, 820);
   ctx.font = "500 24px system-ui, sans-serif"; ctx.fillText(SITE_PUBLIC.replace("https://", ""), 360, 862);
   return cv;
 }
 /* Partage d'abord en image (WhatsApp, etc.), puis repli sur le lien seul */
+/* Texte qui accompagne un partage (WhatsApp…) : titre, imam, et lien vers Lumu */
+function textePartage(c, lien) {
+  const imam = c.auteur || (c.yt_channels && c.yt_channels.name) || "";
+  const verbe = c.type === "video" || c.type === "reel" ? "▶️ " + trad("À regarder sur Lumu") : c.type === "livre" || c.type === "pdf" ? "📖 " + trad("À lire sur Lumu") : "🎧 " + trad("À écouter sur Lumu");
+  return "🕌 " + (c.title || "Lumu") + (imam && !String(c.title || "").includes(imam) ? "\n🎙 " + imam : "") + "\n" + verbe + " :\n" + lien;
+}
 async function partagerContenu(c, bouton) {
   const lien = lienPartage(c.id);
   try {
@@ -2342,17 +2348,17 @@ async function partagerContenu(c, bouton) {
     if (b) {
       const nom = "lumu-" + String(c.id).slice(0, 8) + ".png";
       if (window.LumuNative && LumuNative.partagerImage) {
-        const rd = new FileReader(); rd.onload = () => LumuNative.partagerImage(String(rd.result).split(",")[1], nom, c.title || "Lumu"); rd.readAsDataURL(b); return;
+        const rd = new FileReader(); rd.onload = () => LumuNative.partagerImage(String(rd.result).split(",")[1], nom, textePartage(c, lien)); rd.readAsDataURL(b); return;
       }
       const f = new File([b], nom, { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: c.title || "Lumu", text: "🕌 " + (c.title || "") + "\n" + lien }); return; }
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: c.title || "Lumu", text: textePartage(c, lien) }); return; }
     }
   } catch (e) { if (e && e.name === "AbortError") return; }
   return partagerContenuLien(c, bouton);
 }
 async function partagerContenuLien(c, bouton) {
   const lien = lienPartage(c.id);
-  const r = await partagerLien(c.title, "🕌 " + c.title + " — à écouter sur Lumu", lien);
+  const r = await partagerLien(c.title, textePartage(c, lien).replace("\n" + lien, "").trim(), lien);
   if (r === "copie" && bouton) { const sp = bouton.querySelector("span"); if (sp) { const v = sp.textContent; sp.textContent = "Copié ✓"; setTimeout(() => { sp.textContent = v; }, 1500); } }
 }
 function ouvrirCommentaires(c, apres) {
@@ -3893,6 +3899,17 @@ const IMAMS_SUIVIS = {
   nom(n) { return String(n || "").split(/[,·]/)[0].trim(); },
   liste() { const l = chargerLocal("imams_suivis", []); return Array.isArray(l) ? l : []; },
   suit(n) { const k = this.cle(n); return !!k && this.liste().some(x => this.cle(x) === k); },
+  /* Accueil : nouveaux cours des imams suivis depuis la dernière visite de leur page */
+  async nouveautes(z) {
+    const l = this.liste(); if (!z || !l.length || window.__LUMU_APERCU) return;
+    const vu = chargerLocal("suivi_vu", {}) || {}, res = [];
+    await Promise.all(l.slice(0, 12).map(async n => { const k = this.cle(n); const depuis = vu[k] || new Date(Date.now() - 7 * 864e5).toISOString();
+      const r = await sb.from("yt_contenus").select("id", { count: "exact", head: true }).eq("status", "published").ilike("auteur", "%" + n.replace(/[%_]/g, "") + "%").gt("published_at", depuis);
+      if (r.count) res.push([n, r.count]); }));
+    if (!z.isConnected || !res.length) return;
+    z.innerHTML = `<div style="margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--bordure,#e3e8e4)"><b style="display:block;margin-bottom:8px">🔔 ${trad("Nouveaux cours de vos imams")}</b><div style="display:flex;gap:8px;flex-wrap:wrap">${res.map(([n, c], i) => `<button type="button" data-i="${i}" style="border:0;border-radius:99px;padding:7px 12px;font:inherit;font-weight:700;background:#E7F3EE;color:#0B3D2E;cursor:pointer"><span data-notrad>${esc(n)}</span> · ${c}</button>`).join("")}</div></div>`;
+    z.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const n = res[+b.dataset.i][0]; const v = chargerLocal("suivi_vu", {}) || {}; v[this.cle(n)] = new Date().toISOString(); sauverLocal("suivi_vu", v); router("auteur", { nom: n }); });
+  },
   basculer(n) { const k = this.cle(n); let l = this.liste(); const on = !l.some(x => this.cle(x) === k); l = on ? [...l, this.nom(n)] : l.filter(x => this.cle(x) !== k); sauverLocal("imams_suivis", l.slice(0, 30)); if (on) { const v = chargerLocal("wifi_vu", {}); v[k] = new Date().toISOString(); sauverLocal("wifi_vu", v); } return on; }
 };
 const WIFI = {
@@ -4058,7 +4075,7 @@ async function vueContenu() {
   const lien = lienPartage(c.id);
   const bp = wrap.querySelector("#partager");
   bp.onclick = async () => {
-    const r = await partagerLien(c.title, "🕌 " + c.title + " — à écouter sur Lumu", lien);
+    const r = await partagerLien(c.title, textePartage(c, lien).replace("\n" + lien, "").trim(), lien);
     if (r === "copie") bp.textContent = "Lien copié ✓";
   };
   try {
@@ -6335,24 +6352,47 @@ const IMAMS_DEFUNTS = /mouhammad ali dewa|mohammed ali dewa|mohamed ali dewa|ja'
 async function vueAuteur() {
   const nom = etat.params.nom; if (!nom) { router("flux"); return; }
   const defunt = IMAMS_DEFUNTS.test(nom);
-  const w = ecran("", ["flux"], `<div style="text-align:center;margin:4px 0 14px"><div style="width:84px;height:84px;margin:0 auto 8px;border-radius:50%;background:hsl(${teinte(nom)} 45% 32%);color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800">${esc(avatarLettre(nom.replace(/^cheikh /i, "")))}</div>
-    <h1 dir="auto" style="margin:0;font-size:24px">${esc(nom)}</h1>${defunt ? `<p dir="rtl" data-notrad style="margin:4px 0 0;font-family:'Amiri',serif;font-size:20px;color:#1b6b5c">رَحِمَهُ اللَّهُ</p>` : ""}<p id="au-nb" style="margin:6px 0 0;opacity:.75"></p></div><div id="au-l"><div class="centre"><div class="spin"></div></div></div>`);
-  const { data } = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").ilike("auteur", nom).order("published_at", { ascending: false }).limit(1000);
+  try { if (IMAMS_SUIVIS.suit(nom)) { const v = chargerLocal("suivi_vu", {}) || {}; v[IMAMS_SUIVIS.cle(nom)] = new Date().toISOString(); sauverLocal("suivi_vu", v); } } catch (e) {}
+  const w = ecran("", ["flux"], `<div id="au-h"></div><div id="au-l"><div class="centre"><div class="spin"></div></div></div>`);
+  const [r, fi] = await Promise.all([
+    sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").ilike("auteur", nom).order("published_at", { ascending: false }).limit(2000),
+    sb.from("yt_imams").select("nom,description,photo_url").ilike("nom", nom).maybeSingle().then(x => x.data, () => null)
+  ]);
   if (!w.isConnected) return;
-  const l = (data || []).filter(c => c.fichier_path || c.embed_id).sort((x, y) => String(x.title || "").localeCompare(String(y.title || ""), "fr", { numeric: true, sensitivity: "base" })), z = w.querySelector("#au-l");
-  w.querySelector("#au-nb").textContent = l.length + " prêche" + (l.length > 1 ? "s" : "") + (defunt ? " · qu'Allah lui fasse miséricorde" : "");
-  if (!l.length) { z.innerHTML = `<p class="centre">Aucun prêche publié pour l'instant. Publiez-en en indiquant « ${esc(nom)} » comme imam.</p>`; return; }
-  const nA = l.filter(c => !c.embed_id).length, nV = l.length - nA;
-  let filtre = "";
-  const dessiner = () => {
-    const v = l.map((c, i) => [c, i]).filter(([c]) => !filtre || (filtre === "v" ? c.embed_id : !c.embed_id));
-    z.innerHTML = (nA && nV ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${[["", "Tout (" + l.length + ")"], ["a", "🎧 Audios (" + nA + ")"], ["v", "▶ Vidéos (" + nV + ")"]].map(([k, t]) => `<button type="button" class="pilule${filtre === k ? " actif" : ""}" data-f="${k}" style="padding:7px 14px;border-radius:20px;border:1px solid #1b6b5c;font:inherit;${filtre === k ? "background:#1b6b5c;color:#fff" : "background:transparent;color:inherit"}">${t}</button>`).join("")}</div>` : "") +
-      v.map(([c, i]) => { const mini = c.embed_id ? ytMini(c) : ""; return `<button type="button" class="carte" data-i="${i}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-bottom:8px;font:inherit;background:var(--surface,#fff);color:var(--texte,#14201b)"><img src="${esc(mini || "icon-192.png")}" alt="" loading="lazy" style="${mini ? "width:84px;height:48px;border-radius:8px;object-fit:cover" : "width:52px;height:52px;border-radius:50%"};flex:none"><span style="flex:1;min-width:0"><b dir="auto" data-notrad style="display:block">${esc(c.title)}</b><small style="opacity:.7">${c.embed_id ? "▶ YouTube" + (c.source_nom ? " · " + esc(c.source_nom) : "") + " · " : "👁 " + esc(fmtNb(c.views_count || 0)) + " · "}${c.duration_seconds ? fmtDuree(c.duration_seconds) : ""}${c.category ? " · " + esc(c.category) : ""}</small></span><span style="color:#1b6b5c;font-size:22px">▶</span></button>`; }).join("");
-    z.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtre = b.dataset.f; dessiner(); });
-    const cartes = [...z.querySelectorAll("[data-i]")];
-    cartes.forEach((b, k) => b.onclick = () => { const c = l[+b.dataset.i]; if (c.type === "audio" && c.fichier_path) AUD.jouer(c, cartes[k + 1] ? () => cartes[k + 1].click() : null, cartes[k - 1] ? () => cartes[k - 1].click() : null); else lireDirect(c); });
+  const coll = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+  const l = ((r && r.data) || []).filter(c => (c.fichier_path || c.embed_id) && !contenuRetire(c)).sort((x, y) => coll.compare(String(x.title || ""), String(y.title || "")));
+  const nA = l.filter(c => !c.embed_id && c.type === "audio").length, nV = l.length - nA;
+  const ecoutes = l.filter(c => { const q = chargerLocal("pos_" + c.id, 0), d = c.duration_seconds || 0; return d ? q >= d * 0.9 : q > 60; }).length;
+  const photo = fi && fi.photo_url;
+  const h = w.querySelector("#au-h");
+  const dessinerTete = () => {
+    const suit = IMAMS_SUIVIS.suit(nom);
+    h.innerHTML = `<div style="padding:18px 16px 16px;border-radius:22px;background:linear-gradient(135deg,#0B3D2E,#0F7B6C);color:#fff;text-align:center;margin-bottom:14px">
+      <div style="width:92px;height:92px;margin:0 auto 10px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px #F2C43D,0 8px 20px rgba(0,0,0,.3);background:hsl(${teinte(nom)} 45% 32%);display:grid;place-items:center;font-size:36px;font-weight:800">${photo ? `<img src="${esc(photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(avatarLettre(nom.replace(/^cheikh /i, "")))}</div>
+      <h1 dir="auto" data-notrad style="margin:0;font-size:22px;color:#fff">${esc((fi && fi.nom) || nom)}</h1>${defunt ? `<p dir="rtl" data-notrad style="margin:4px 0 0;font-family:'Amiri',serif;font-size:20px;color:#F2C43D">رَحِمَهُ اللَّهُ</p>` : ""}
+      ${fi && fi.description ? `<p dir="auto" data-notrad style="margin:8px auto 0;max-width:520px;opacity:.9;font-size:14px;line-height:1.45">${esc(fi.description)}</p>` : ""}
+      <div style="display:flex;justify-content:center;gap:18px;margin:12px 0 4px">${[[nA, trad("audios")], [nV, trad("vidéos")], [ecoutes, trad("écoutés")]].filter(x => x[0] || x[1] === trad("écoutés")).map(([n, t]) => `<span><b style="display:block;font-size:20px">${n}</b><small style="opacity:.85">${t}</small></span>`).join("")}</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap">${nA ? `<button type="button" id="au-go" style="border:0;border-radius:99px;padding:10px 18px;font:inherit;font-weight:800;background:#F2C43D;color:#14201b;cursor:pointer">▶ ${trad("Tout écouter")}</button>` : ""}
+      <button type="button" id="au-suivre" style="border:1.5px solid rgba(255,255,255,.7);border-radius:99px;padding:10px 18px;font:inherit;font-weight:800;background:${suit ? "rgba(255,255,255,.95)" : "transparent"};color:${suit ? "#0B3D2E" : "#fff"};cursor:pointer">${suit ? "🔔 " + trad("Suivi") : "🔕 " + trad("Suivre")}</button></div></div>`;
+    h.querySelector("#au-suivre").onclick = () => { const on = IMAMS_SUIVIS.basculer(nom); toast(on ? "🔔 " + trad("Vous serez prévenu de ses nouveaux cours, téléchargés en Wi-Fi.") : trad("Vous ne suivez plus cet imam.")); dessinerTete(); };
+    const go = h.querySelector("#au-go"); if (go) go.onclick = () => { const a = l.filter(c => !c.embed_id && c.type === "audio"); AUD.file = a.slice(1, 40); lireDirect(a[0]); };
   };
-  dessiner();
+  dessinerTete();
+  const z = w.querySelector("#au-l");
+  if (!l.length) { z.innerHTML = `<p class="centre">${trad("Aucun cours publié pour l'instant.")}</p>`; return; }
+  /* Séries : titres qui commencent pareil (au moins 4 cours) */
+  const groupes = new Map();
+  l.forEach(c => { if (c.embed_id) return; const k = String(c.title || "").replace(/\(\d+\)|\d+/g, " ").replace(/[_/|\-–]+/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, 4).join(" ").toLowerCase(); if (k.length < 4) return; if (!groupes.has(k)) groupes.set(k, []); groupes.get(k).push(c); });
+  const series = [...groupes.values()].filter(g => g.length >= 4).map(items => { const ms = items.map(c => String(c.title || "").split(/\s+/)); let k = 0; while (k < ms[0].length && ms.every(m => m[k] === ms[0][k])) k++; const nomS = ms[0].slice(0, k).join(" ").replace(/[\s\-.,:;|/(]+$/, "").trim(); return { nom: nomS.split(" ").length >= 2 ? nomS : String(items[0].title || "").replace(/\(?\d+\)?/g, "").trim(), auteur: nom, items }; }).sort((a, b) => b.items.length - a.items.length);
+  const dansSerie = new Set(series.flatMap(s => s.items.map(c => c.id)));
+  const autres = l.filter(c => !dansSerie.has(c.id));
+  const fonds = ["#123C2B", "#0F7B6C", "#2F4B7C", "#7A4E12", "#5B3A6B"];
+  z.innerHTML = (series.length ? `<div style="margin:6px 2px 8px;font-weight:800;font-size:16px">📚 ${trad("Séries")} (${series.length})</div><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px">${series.map((s, i) => { const n = s.items.filter(c => { const q = chargerLocal("pos_" + c.id, 0), d = c.duration_seconds || 0; return d ? q >= d * 0.9 : q > 60; }).length; return `<button type="button" data-s="${i}" style="display:flex;flex-direction:column;gap:6px;padding:12px;border:0;border-radius:16px;text-align:start;color:#fff;background:${fonds[i % fonds.length]};font:inherit;cursor:pointer;min-height:110px"><b dir="auto" data-notrad style="font-size:14px;line-height:1.3">${esc(s.nom)}</b><small style="opacity:.85;margin-top:auto">${s.items.length} ${trad("cours")}${n ? " · " + n + " ✔" : ""}</small><i style="display:block;height:4px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden"><u style="display:block;height:100%;width:${Math.round(100 * n / s.items.length)}%;background:#F2C43D"></u></i></button>`; }).join("")}</div>` : "")
+    + (autres.length ? `<div style="margin:6px 2px 8px;font-weight:800;font-size:16px">🎧 ${series.length ? trad("Autres cours") : trad("Tous les cours")} (${autres.length})</div><div id="au-a" style="display:flex;flex-direction:column;gap:10px"></div>` : "");
+  z.querySelectorAll("[data-s]").forEach(b => b.onclick = () => router("serie", { x: series[+b.dataset.s] }));
+  const za = z.querySelector("#au-a");
+  if (za) autres.forEach((c, i) => { if (c.embed_id) { const b = document.createElement("button"); b.type = "button"; b.className = "ec-row"; b.style.margin = "0"; b.innerHTML = `<span class="ec-cv" style="display:grid;place-items:center;font-size:22px">▶</span><div class="ec-tx"><b dir="auto" data-notrad>${esc(c.title)}</b><small>${trad("Vidéo")}</small></div>`; b.onclick = () => lireDirect(c); za.appendChild(b); return; }
+    const el = ligneAudio(c); el.style.margin = "0"; el.querySelector(".ec-pl").onclick = ev => { ev.stopPropagation(); if (AUD.c && AUD.c.id === c.id) AUD.basculer(); else { AUD.file = autres.slice(i + 1, i + 30).filter(x => !x.embed_id); lireDirect(c); } }; za.appendChild(el); });
 }
 const SERIE_OBJ = {};
 function jouerSerie(sr, i) {
@@ -7979,7 +8019,7 @@ async function vueAujourdhui() {
     <details id="aj-hab" data-sec="habitudes" class="aj-hab carte"${chargerLocal("aj_hab_ouvert", false) ? " open" : ""}><summary><b>Aujourd'hui</b><span class="aj-hab-n">${nbFait}/${HABITUDES.length}</span><span style="flex:1"></span><span style="font-weight:800;color:#e8590c">🔥 ${h.serie || 0} ${trad((h.serie || 0) > 1 ? "jours" : "jour")}</span><span class="aj-hab-chev" aria-hidden="true">⌄</span><i class="aj-hab-bar"><u style="width:${nbFait * 100 / HABITUDES.length}%"></u></i></summary>
     <div>
       ${HABITUDES.map(([k, ic, t]) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bordure,#eee)"><button type="button" data-h="${k}" aria-label="Cocher" style="width:32px;height:32px;flex:none;border-radius:50%;border:2px solid #1b6b5c;background:${faites[k] ? "#1b6b5c" : "transparent"};color:#fff;font-size:16px">${faites[k] ? "✓" : ""}</button><span style="font-size:20px">${ic}</span><span style="flex:1;${faites[k] ? "text-decoration:line-through;opacity:.6" : ""}">${t}</span><button type="button" data-o="${k}" class="btn-text" style="margin:0">Ouvrir ›</button></div>`).join("")}</div></details>
-    <div id="aj-chemin" data-sec="parcours"></div>
+    <div id="aj-suivis"></div><div id="aj-chemin" data-sec="parcours"></div>
     ${(() => { const m = carteDuMoment(); return `<b class="acc-t" id="aj-vt" data-sec="invocation">${esc(trad(m.sec))}</b><div class="aj-verset" data-sec="invocation" data-cle="${m.cle}">${htmlCarteMoment(m)}</div>`; })()}
     <b class="acc-t" data-sec="continuer">Continuer</b><div id="aj-cont" data-sec="continuer"></div>
     <b class="acc-t" data-sec="rappels">Rappel du jour</b><div id="aj-rap" data-sec="rappels"><div class="centre"><div class="spin"></div></div></div>
@@ -7987,6 +8027,7 @@ async function vueAujourdhui() {
     <div data-sec="outils" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 8px">${[["kaaba", "Direct", "direct"], ["radio", "Radios", "radios"], ["brain", "Mémoriser", "coran-accueil"], ["busts-in-silhouette", "Khatma", "khatma"]].map(([i, t, r]) => `<button type="button" data-r="${r}" class="acc-tuile" style="padding:12px 4px;border-radius:16px;border:1px solid var(--bordure,#e3dccb);background:var(--surface,#fff);color:var(--texte,#14201b);font:inherit;font-size:13px;font-weight:700"><div style="display:grid;place-items:center;margin-bottom:4px">${ic3d(i, 32)}</div>${t}</button>`).join("")}</div>`);
   w.classList.add("acc-b", "acc-a");
   try { CHEMINS.carteAccueil(w.querySelector("#aj-chemin")); } catch (e) {}
+  try { IMAMS_SUIVIS.nouveautes(w.querySelector("#aj-suivis")); } catch (e) {}
   try { WIFI.lancer(); } catch (e) {}
   organiserAccueil(w);
   try { const m = momentIslamique(); if (m && m.azkar) { const h1 = w.querySelector("#aj-hab"); barreAzkar(m, h1); const zb = w.querySelector("#ec-notif"); if (zb) { zb.style.margin = "0 0 12px"; zb.firstChild.style.width = "100%"; zb.firstChild.style.margin = "0"; } } } catch (e) {}
@@ -8264,7 +8305,7 @@ async function vueRadios() {
     const re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;
     const ok = l.filter(x => !re || re.test(x.ar) || re.test(x.fr || ""));
     const v = ok.filter(x => vedette.test(x.ar)).sort((a, b) => (/السعودية/.test(b.ar) ? 1 : 0) - (/السعودية/.test(a.ar) ? 1 : 0)), autres = ok.filter(x => !vedette.test(x.ar));
-    const bloc = (t, L) => `<div class="ec-tit" style="margin:14px 0 8px">${t}</div><div style="display:flex;flex-direction:column;gap:10px">${L.map(ligne).join("")}</div>`;
+    const bloc = (t, L) => `<div style="margin:16px 2px 8px;font-weight:800;font-size:16px">${t}</div><div style="display:flex;flex-direction:column;gap:10px">${L.map(ligne).join("")}</div>`;
     w.querySelector("#rd-l").innerHTML = (v.length ? bloc("⭐ " + trad("À la une"), v) : "") + (autres.length ? bloc("🎙️ " + trad("Récitateurs"), autres) : "") || `<p class="centre">${trad("Aucune radio trouvée.")}</p>`;
     w.querySelectorAll(".rd-it").forEach(b => { const x = l.find(y => String(y.id) === b.dataset.id); const go = () => { if (enCours(x)) AUD.basculer(); else ecouterRadio(x); setTimeout(synchro, 200); }; b.onclick = go; b.querySelector(".ec-pl").onclick = ev => { ev.stopPropagation(); go(); }; });
     synchro();

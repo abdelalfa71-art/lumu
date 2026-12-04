@@ -214,10 +214,11 @@ class MainActivity : AppCompatActivity() {
                     val i = Intent(Intent.ACTION_SEND).apply {
                         type = "image/png"
                         putExtra(Intent.EXTRA_STREAM, uri)
-                        putExtra(Intent.EXTRA_SUBJECT, titre ?: "")
+                        putExtra(Intent.EXTRA_SUBJECT, (titre ?: "").lineSequence().firstOrNull() ?: "")
+                        if (!titre.isNullOrBlank()) putExtra(Intent.EXTRA_TEXT, titre)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    startActivity(Intent.createChooser(i, titre ?: "Partager"))
+                    startActivity(Intent.createChooser(i, "Partager"))
                 }
             } catch (e: Exception) {}
         }
