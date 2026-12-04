@@ -6352,6 +6352,10 @@ async function banniereDirect(b) {
 }
 /* Imams dont les prêches sont rassemblés dans Lumu (page dédiée, même si publiés par différentes personnes) */
 const IMAMS_CONNUS = ["Cheikh Mouhammad Ali Dewa", "Oustaz Mahmoud Goni", "Dr Moussa Souleymane", "Cheikh Moussa Aldjayi", "Mal Hamadjam", "Cheikh Ahmed Deedat", "Dr Abdoul Madjid Kasogbia"];
+/* Imams ajoutés dans Lumu Admin › Imams (table yt_imams) : ajoutés à la liste, gardés aussi pour le hors-ligne */
+(() => { const ajout = l => { (l || []).forEach(n => { if (n && !IMAMS_CONNUS.some(x => x.toLowerCase() === String(n).toLowerCase())) IMAMS_CONNUS.push(n); }); };
+  try { ajout(chargerLocal("imams_liste", [])); } catch (e) {}
+  setTimeout(() => { try { sb.from("yt_imams").select("nom,ordre").order("ordre", { ascending: true, nullsFirst: false }).then(r => { const l = (r.data || []).map(x => x.nom).filter(Boolean); if (l.length) { sauverLocal("imams_liste", l); ajout(l); } }, () => {}); } catch (e) {} }, 1500); })();
 const IMAMS_DEFUNTS = /mouhammad ali dewa|mohammed ali dewa|mohamed ali dewa|ja'?afar mahmud adam/i;
 async function vueAuteur() {
   const nom = etat.params.nom; if (!nom) { router("flux"); return; }
