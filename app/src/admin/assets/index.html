@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<!-- lumu-admin-v9 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
+<!-- lumu-admin-v10 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -437,7 +437,7 @@ const views={
     m.innerHTML=`<div class="card tout-ok"><b>🤖 Robot actif : <a href="https://t.me/${esc(d.bot)}" target="_blank" rel="noopener">@${esc(d.bot)}</a></b>
         <p class="mut" style="margin:6px 0 0">${users.length?'Comptes reliés : '+users.map(u=>esc(u.nom||u.tg_id)+` <a href="#" data-ru="${u.tg_id}" class="mut">(retirer)</a>`).join(', '):'Aucun compte relié pour l\'instant.'}</p></div>
       <div class="card"><b>1. Relier votre compte Telegram</b><p class="mut">Ouvrez <b>@${esc(d.bot)}</b> dans Telegram et envoyez ce message :</p>
-        <div class="row" style="align-items:center"><code style="font-size:18px;padding:8px 12px;background:#eef2f7;border-radius:8px">/start ${esc(d.code||'')}</code><a style="padding:8px 12px;border-radius:8px;color:#fff;background:#229ED9;text-decoration:none;font-weight:600" href="https://t.me/${esc(d.bot)}?start=${esc(d.code||'')}" target="_blank" rel="noopener">Ouvrir Telegram</a></div>
+        <div class="row" style="align-items:center"><code style="font-size:18px;padding:8px 12px;background:#eef2f7;color:#0E1A33;border-radius:8px;user-select:all">/start ${esc(d.code||'')}</code><a style="padding:8px 12px;border-radius:8px;color:#fff;background:#229ED9;text-decoration:none;font-weight:600" href="https://t.me/${esc(d.bot)}?start=${esc(d.code||'')}" target="_blank" rel="noopener">Ouvrir Telegram</a></div>
         <p class="mut" style="font-size:12px">Ensuite, transférez-lui n'importe quel audio : il le publie dans Lumu et vous répond.</p></div>
       <div class="card"><b>2. Importer un canal automatiquement</b><p class="mut">Dans Telegram : ouvrez le canal › Administrateurs › Ajouter un administrateur › cherchez <b>@${esc(d.bot)}</b> › Valider. Le canal apparaît ci-dessous dès qu'un audio y est publié. Activez-le et choisissez l'imam.</p></div>
       <div class="card ${d.gros_ok?'':(+d.gros_attente?'alerte':'')}"><b>3. Gros fichiers (plus de 20 Mo)</b>${d.gros_ok?`<p class="mut">✅ Activé. ${+d.gros_attente?`<b>${d.gros_attente} gros audio(s)</b> en attente : ils sont importés automatiquement toutes les 30 minutes.`:'Aucun gros fichier en attente.'}</p>`:`
