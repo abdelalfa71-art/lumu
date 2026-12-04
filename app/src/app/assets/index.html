@@ -3920,8 +3920,8 @@ const WIFI = {
 try { if (navigator.connection) navigator.connection.addEventListener("change", () => setTimeout(() => { try { WIFI.lancer(); } catch (e) {} }, 5000)); } catch (e) {}
 function vueImamsSuivis() {
   const w = ecran(trad("Imams suivis"), ["profil"], `<p class="sous">${trad("Quand votre téléphone est en Wi-Fi, les nouveaux cours de ces imams sont téléchargés automatiquement : vous pouvez les écouter ensuite sans internet.")}</p>
-    <label style="display:flex;gap:10px;align-items:center;padding:10px 0"><input type="checkbox" id="wa" ${WIFI.actif() ? "checked" : ""}> ${trad("Téléchargement automatique en Wi-Fi")}</label><div id="il"></div>`);
-  w.querySelector("#wa").onchange = e => sauverLocal("wifi_auto", e.target.checked);
+    <div class="pf-box" style="margin:6px 0 12px"><div class="pf-row" id="wa" tabindex="0" role="switch" aria-checked="${WIFI.actif()}"><span class="pf-ic" aria-hidden="true">📶</span><span class="pf-t"><b>${trad("Téléchargement automatique en Wi-Fi")}</b><small>${trad("Seulement en Wi-Fi, jamais avec vos données mobiles")}</small></span><i class="pf-sw${WIFI.actif() ? " on" : ""}"></i></div></div><div id="il"></div>`);
+  { const sw = w.querySelector("#wa"); const bas = () => { const on = !WIFI.actif(); sauverLocal("wifi_auto", on); sw.setAttribute("aria-checked", on); sw.querySelector(".pf-sw").classList.toggle("on", on); }; sw.onclick = bas; sw.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bas(); } }; }
   const dessiner = () => { const l = IMAMS_SUIVIS.liste(), z = w.querySelector("#il");
     z.innerHTML = l.length ? "" : `<p>${trad("Vous ne suivez aucun imam. Ouvrez un cours audio et touchez « 🔕 Suivre ».")}</p>`;
     l.forEach(n => { const d = document.createElement("div"); d.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bordure,#eee)";
@@ -3952,6 +3952,28 @@ function vueSoutenir() {
   };
   dessiner();
 }
+
+/* ---------- Lecteur audio au style Lumu : remplace automatiquement le lecteur gris du navigateur (<audio controls>) ---------- */
+function habillerAudio(a) {
+  if (!a || a._lumu || !a.isConnected) return; a._lumu = true;
+  a.controls = false; a.removeAttribute("controls"); a.style.display = "none";
+  const box = document.createElement("div"); box.className = "lu-aud";
+  box.style.cssText = "display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:8px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--bordure,#e3e8e4);box-shadow:0 2px 8px rgba(0,0,0,.05)";
+  box.innerHTML = `<button type="button" class="lu-pp" aria-label="${trad("Lecture")}" style="flex:none;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:#0F7B6C;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(15,123,108,.35)">${ico("play", 22, true)}</button>
+    <div style="flex:1;min-width:0"><div class="lu-bar" style="position:relative;height:6px;border-radius:9px;background:var(--bordure,#e1e7e2);cursor:pointer;touch-action:none"><i style="position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;background:#0F7B6C"></i></div>
+    <small class="lu-t" style="display:block;margin-top:5px;font-size:12px;opacity:.7;font-variant-numeric:tabular-nums">0:00</small></div>`;
+  a.after(box);
+  const pp = box.querySelector(".lu-pp"), bar = box.querySelector(".lu-bar"), fill = bar.querySelector("i"), t = box.querySelector(".lu-t");
+  const maj = () => { const d = isFinite(a.duration) ? a.duration : 0; fill.style.width = d ? (100 * a.currentTime / d).toFixed(1) + "%" : "0"; t.textContent = fmtDuree(a.currentTime || 0) + (d ? " / " + fmtDuree(d) : ""); pp.innerHTML = ico(a.paused ? "play" : "pause", 22, true); };
+  pp.onclick = () => { if (a.paused) { document.querySelectorAll("audio").forEach(x => { if (x !== a && !x.paused && x._lumu) x.pause(); }); try { if (AUD.a && !AUD.a.paused) AUD.basculer(); } catch (e) {} const pr = a.play(); if (pr && pr.catch) pr.catch(() => toast(trad("Lecture impossible"))); } else a.pause(); };
+  const aller = ev => { const b = bar.getBoundingClientRect(), d = isFinite(a.duration) ? a.duration : 0; if (!d) return; const x = Math.min(1, Math.max(0, ((ev.touches ? ev.touches[0].clientX : ev.clientX) - b.left) / b.width)); a.currentTime = x * d; maj(); };
+  bar.onclick = aller;
+  ["play", "pause", "timeupdate", "loadedmetadata", "ended", "durationchange"].forEach(e => a.addEventListener(e, maj));
+  maj();
+}
+try {
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; if (n.tagName === "AUDIO" && n.hasAttribute("controls")) habillerAudio(n); else if (n.querySelectorAll) n.querySelectorAll("audio[controls]").forEach(habillerAudio); } }).observe(document.documentElement, { childList: true, subtree: true });
+} catch (e) {}
 
 async function vueContenu() {
   const wrap = document.createElement("div");
@@ -11220,7 +11242,7 @@ async function vueParcours() {
     const [r, dues] = await Promise.all([sb.from("yt_parcours").select("id,titre,description,yt_channels(name),yt_passages(count)").eq("statut", "publie").order("created_at", { ascending: false }), PAR.dues()]);
     if (r.error) throw r.error; if (!w.isConnected) return;
     if (dues.length) { const b = document.createElement("button"); b.className = "btn"; b.textContent = "🔁 Réviser · " + dues.length; b.onclick = () => router("parcours-revoir"); w.querySelector("#rev").appendChild(b); }
-    const z = w.querySelector("#liste"); z.innerHTML = (r.data || []).length ? "" : `<p>Bientôt : les premiers parcours.</p>`;
+    const z = w.querySelector("#liste"); if (!(r.data || []).length) { router("chemins"); return; } z.innerHTML = "";
     (r.data || []).forEach(p => {
       const n = (p.yt_passages && p.yt_passages[0] && p.yt_passages[0].count) || 0;
       const b = document.createElement("button"); b.className = "par-carte"; b.innerHTML = `<span class="par-ic">🎓</span><span><b dir="auto">${esc(p.titre)}</b><small dir="auto">${esc((p.yt_channels && p.yt_channels.name) || "")} · ${n} passage${n > 1 ? "s" : ""}</small></span>`;
