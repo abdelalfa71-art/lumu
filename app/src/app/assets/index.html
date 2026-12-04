@@ -10439,9 +10439,36 @@ async function vueDirect() {
         el.onclick = () => router("live", { id: x.id }); zone.appendChild(el);
       });
     };
-    section("En direct maintenant", direct, "en"); section("À venir", venir, "av"); section("Replays", replays, "re");
-    if (!l.length) zone.innerHTML = `<div class="centre" style="padding:40px 0"><p style="font-size:44px">🔴</p><p>Aucun direct pour le moment.<br>Les prochains cours en direct apparaîtront ici.</p></div>`;
-  } catch (e) { zone.innerHTML = `<p class="erreur">${erreurReseau(e) ? "Pas de connexion internet." : "Chargement impossible."}</p>`; }
+    if (!direct.length && !venir.length) zone.insertAdjacentHTML("beforeend", `<div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--surface,#fff);border:1px dashed var(--bordure,#d8dfda);margin:4px 0 6px"><span style="font-size:26px">🔴</span><span><b style="display:block">${trad("Aucun cours en direct pour le moment")}</b><small style="opacity:.75">${trad("Les prochains cours apparaîtront ici. En attendant, regardez les chaînes et écoutez les radios ci-dessous.")}</small></span></div>`);
+    section("En direct maintenant", direct, "en"); section("À venir", venir, "av");
+    autresDirects(zone);
+    section("Replays", replays, "re");
+  } catch (e) { zone.innerHTML = `<p class="erreur">${erreurReseau(e) ? "Pas de connexion internet." : "Chargement impossible."}</p>`; autresDirects(zone); }
+}
+/* Page Direct : chaînes TV islamiques et radios du Coran, toujours en direct */
+async function autresDirects(zone) {
+  if (!zone || !zone.isConnected) return;
+  const tvOff = (CONFIG && CONFIG.tv_off) || [];
+  const tv = DIRECTS_SAINTS.map((d, i) => ({ d, i })).filter(x => !tvOff.includes(x.d.k));
+  const pagesOff = (CONFIG && CONFIG.pages_off) || [];
+  const box = document.createElement("div");
+  if (tv.length && !pagesOff.includes("direct")) {
+    box.insertAdjacentHTML("beforeend", `<h2 class="titre-section">📺 ${trad("Chaînes en direct")}</h2><div class="dr-tv" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:6px">${tv.map(x => `<button type="button" data-tv="${x.i}" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:16px;border:0;text-align:start;color:#fff;cursor:pointer;background:linear-gradient(135deg,#0B3D2E,#0F7B6C);box-shadow:0 4px 12px rgba(0,0,0,.12);font:inherit"><span style="display:flex;width:100%;align-items:center;justify-content:space-between"><span style="font-size:24px">${x.d.ic}</span><small style="display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.18);padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:800"><i style="width:6px;height:6px;border-radius:50%;background:#ff4d4d;display:inline-block"></i>LIVE</small></span><b style="font-size:14.5px">${esc(x.d.nom)}</b><small dir="auto" data-notrad style="opacity:.85;font-size:12px;line-height:1.25">${esc(x.d.ar)}</small></button>`).join("")}</div>`);
+  }
+  box.insertAdjacentHTML("beforeend", `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><h2 class="titre-section" style="margin:0">📻 ${trad("Radios du Coran")}</h2><button type="button" class="btn-text" id="dr-rd-tout">${trad("Tout voir")} ›</button></div><div id="dr-rd" style="display:flex;flex-direction:column;gap:10px;margin:8px 0 6px"><div class="centre"><div class="spin"></div></div></div>`);
+  zone.appendChild(box);
+  box.querySelectorAll("[data-tv]").forEach(b => b.onclick = () => ouvrirDirectSaint(+b.dataset.tv));
+  box.querySelector("#dr-rd-tout").onclick = () => router("radios");
+  try {
+    const l = await chargerRadios(); if (!box.isConnected) return;
+    const vedette = /السعودية|تفسير|الرقية|أذكار|المختصر/;
+    const v = l.filter(x => vedette.test(x.ar)).sort((a, b) => (/السعودية/.test(b.ar) ? 1 : 0) - (/السعودية/.test(a.ar) ? 1 : 0)).slice(0, 4);
+    const z = box.querySelector("#dr-rd"); z.innerHTML = "";
+    v.forEach(x => { const d = document.createElement("div"); d.className = "ec-row"; d.style.margin = "0"; d.setAttribute("role", "button"); d.tabIndex = 0;
+      d.innerHTML = `<span class="ec-cv" style="display:grid;place-items:center;background:linear-gradient(135deg,#0F7B6C,#0B3D2E);font-size:22px">📻</span><div class="ec-tx"><b dir="rtl" data-notrad>${esc(x.ar)}</b><small data-notrad>${x.fr && x.fr !== x.ar ? esc(x.fr) + " · " : ""}${trad("En direct")}</small></div><button class="ec-pl" aria-label="${trad("Lecture")}">${ico("play", 26, true)}</button>`;
+      const go = ev => { if (ev) ev.stopPropagation(); const enCours = AUD.c && AUD.c.radio && String(AUD.c.radio.id) === String(x.id); if (enCours) AUD.basculer(); else ecouterRadio(x); setTimeout(() => { const j = AUD.c && AUD.c.radio && String(AUD.c.radio.id) === String(x.id) && AUD.a && !AUD.a.paused; d.querySelector(".ec-pl").innerHTML = ico(j ? "pause" : "play", 26, true); d.classList.toggle("lit", !!j); }, 250); };
+      d.onclick = go; d.querySelector(".ec-pl").onclick = go; z.appendChild(d); });
+  } catch (e) { const z = box.querySelector("#dr-rd"); if (z) z.innerHTML = ""; }
 }
 
 async function vueSavants() {
