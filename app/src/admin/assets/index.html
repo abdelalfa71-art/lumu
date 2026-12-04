@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<!-- lumu-admin-v8 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
+<!-- lumu-admin-v9 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -440,6 +440,11 @@ const views={
         <div class="row" style="align-items:center"><code style="font-size:18px;padding:8px 12px;background:#eef2f7;border-radius:8px">/start ${esc(d.code||'')}</code><a style="padding:8px 12px;border-radius:8px;color:#fff;background:#229ED9;text-decoration:none;font-weight:600" href="https://t.me/${esc(d.bot)}?start=${esc(d.code||'')}" target="_blank" rel="noopener">Ouvrir Telegram</a></div>
         <p class="mut" style="font-size:12px">Ensuite, transférez-lui n'importe quel audio : il le publie dans Lumu et vous répond.</p></div>
       <div class="card"><b>2. Importer un canal automatiquement</b><p class="mut">Dans Telegram : ouvrez le canal › Administrateurs › Ajouter un administrateur › cherchez <b>@${esc(d.bot)}</b> › Valider. Le canal apparaît ci-dessous dès qu'un audio y est publié. Activez-le et choisissez l'imam.</p></div>
+      <div class="card ${d.gros_ok?'':(+d.gros_attente?'alerte':'')}"><b>3. Gros fichiers (plus de 20 Mo)</b>${d.gros_ok?`<p class="mut">✅ Activé. ${+d.gros_attente?`<b>${d.gros_attente} gros audio(s)</b> en attente : ils sont importés automatiquement toutes les 30 minutes.`:'Aucun gros fichier en attente.'}</p>`:`
+        <p class="mut">Telegram ne laisse pas un robot récupérer plus de 20 Mo. Pour les gros audios${+d.gros_attente?` (<b>${d.gros_attente} en attente</b>)`:''}, il faut une « clé d'application » Telegram (gratuite, 3 minutes, une seule fois) :</p>
+        <ol style="line-height:1.7;padding-left:20px;margin:6px 0"><li>Ouvrez <a href="https://my.telegram.org" target="_blank" rel="noopener">my.telegram.org</a> et connectez-vous avec votre numéro (Telegram vous envoie un code).</li><li>Touchez <b>API development tools</b>.</li><li>Remplissez : App title <b>Lumu</b>, Short name <b>lumu</b>, Platform <b>Android</b>, puis <b>Create application</b>.</li><li>Copiez <b>App api_id</b> et <b>App api_hash</b> ci-dessous.</li></ol>
+        <input id="tg-aid" placeholder="App api_id (chiffres)" inputmode="numeric" autocomplete="off"><input id="tg-ahash" placeholder="App api_hash (32 caractères)" autocomplete="off"><button class="b-ok" id="tg-api" style="width:100%">Enregistrer</button>
+        <p class="mut" style="font-size:12px">Ces clés ne donnent pas accès à vos messages : elles servent seulement au robot Lumu pour télécharger les gros fichiers.</p>`}</div>
       ${canaux.map(c=>`<div class="card ${c.actif?'':'alerte'}" data-c="${c.chat_id}">
         <div class="row" style="align-items:center"><b>${c.chat_id==0?'📨 Audios transférés au robot':'📢 '+esc(c.titre||c.chat_id)}</b><label class="sw" style="flex:none"><input type="checkbox" data-f="actif" ${c.actif?'checked':''}><span>${c.actif?'Activé':'Désactivé'}</span></label></div>
         <div class="mut">${c.importes||0} importé(s)${+c.attente?` · <b>${c.attente} en attente</b>`:''}</div>
@@ -454,6 +459,7 @@ const views={
         <div class="row" style="gap:6px;flex-wrap:wrap"><button class="b-ok" data-sv>💾 Enregistrer</button>${+c.attente&&c.actif?`<button class="b-gr" data-imp>⬇️ Importer les ${c.attente} en attente</button>`:''}${+c.attente?`<button class="b-gr" data-ign>Ignorer les en attente</button>`:''}${c.chat_id!=0?`<button class="b-bad" data-del>Oublier ce canal</button>`:''}</div></div>`).join('')}
       <div class="card"><b>Derniers imports</b>${imps.length?imps.map(i=>`<div style="border-bottom:1px solid var(--bd);padding:5px 0">${(ST[i.statut]||['•',''])[0]} <b>${esc(i.titre||i.nom||'Audio')}</b> <span class="mut">${(ST[i.statut]||['',i.statut])[1]} · ${fmt(i.cree)}${i.taille?' · '+(i.taille/1048576).toFixed(1)+' Mo':''}${i.detail?' · '+esc(i.detail):''}</span></div>`).join(''):'<p class="mut">Aucun pour l\'instant.</p>'}</div>
       <div class="btns"><button class="b-gr" id="tg-test">🔍 Vérifier la connexion</button><button class="b-gr" id="tg-cle2">🔑 Changer la clé du robot</button></div>`;
+    {const ba=document.getElementById('tg-api');if(ba)ba.onclick=()=>act(()=>sb.rpc('yt_admin_telegram_api',{p_id:document.getElementById('tg-aid').value,p_hash:document.getElementById('tg-ahash').value}),'Clés enregistrées ✓ Les gros audios arrivent dans 30 minutes au plus')}
     m.querySelectorAll('[data-c]').forEach(card=>{const id=card.dataset.c,val=f=>{const e=card.querySelector(`[data-f="${f}"]`);return e.type==='checkbox'?e.checked:e.value};
       const enr=()=>sb.rpc('yt_admin_telegram_canal',{p:{chat_id:id,actif:val('actif'),auteur:val('auteur'),langue:val('langue'),categorie:val('categorie'),modele:val('modele'),compteur:+val('compteur')||1}});
       card.querySelector('[data-sv]').onclick=()=>act(enr,'Canal enregistré ✓');
