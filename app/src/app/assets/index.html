@@ -1436,7 +1436,9 @@ body.defile #micro-fab { transform: translateY(140%) scale(.6); opacity: 0; poin
 .bl-cache .bl-ov-b { transform: translateY(100%); opacity: 0; pointer-events: none; }
 #bl-zone { padding-top: env(safe-area-inset-top, 0) !important; display: flex; flex-direction: column; }
 #bl-cadre { margin: auto !important; flex: none; box-shadow: none !important; }
-.ds-fen iframe { top: env(safe-area-inset-top, 0) !important; }
+.ds-fen iframe, .ds-fen #ds-hls, .ds-fen #ds-load { top: env(safe-area-inset-top, 0) !important; height: 56.25vw !important; bottom: auto !important; }
+#ds-agr { display: none; }
+.ds-fen #ds-agr { display: grid; place-items: center; position: absolute; z-index: 4; right: 10px; top: calc(56.25vw + env(safe-area-inset-top, 0px) - 54px); width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.55); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
 .ds-fen #ds-off { bottom: auto !important; top: env(safe-area-inset-top, 0) !important; height: 56.25vw; }
 .ds-fen #ds-tap { display: none; }
 .ds-fen #ds-ui { top: calc(56.25vw + env(safe-area-inset-top, 0)) !important; flex-wrap: wrap; background: none !important; opacity: 1 !important; pointer-events: auto !important; padding: 14px !important; }
@@ -6246,6 +6248,7 @@ async function ouvrirDirectSaint(i) {
       ${enDirect ? `<button id="ds-mini" title="Petite fenêtre" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">⧉</button>` : ""}
       ${window.LumuNative && LumuNative.diffuserEcran ? `<button id="ds-tv" title="Sur la télévision" style="padding:9px 12px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:700;font-size:14px">📺</button>` : ""}</div>
     <div class="ds-ge" id="ds-gl" style="left:0"></div><div class="ds-ge" id="ds-gr" style="right:0"></div><div id="ds-sombre"></div><div id="ds-ind"><span id="ds-ind-i"></span><span class="ds-ind-b"><span id="ds-ind-v"></span></span><b id="ds-ind-p"></b></div>
+    ${enDirect ? `<button type="button" id="ds-agr" aria-label="${esc(trad("Plein écran"))}" title="${esc(trad("Plein écran"))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>` : ""}
     <button class="ds-nv" id="ds-prev" aria-label="Chaîne précédente" style="left:10px">‹</button><button class="ds-nv" id="ds-next" aria-label="Chaîne suivante" style="right:10px">›</button>
     <div id="ds-mx" style="display:none;position:absolute;top:4px;right:4px;gap:4px"><button id="ds-mx-x" aria-label="Fermer" style="width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px">✕</button></div>
     <div id="ds-pan">
@@ -6254,6 +6257,7 @@ async function ouvrirDirectSaint(i) {
       <div class="dp-sec">${esc(trad("Chaînes"))}</div>
       <div class="dp-liste">${DIRECTS_SAINTS.map((x, k) => [x, k]).filter(([x, k]) => ok(k)).sort((a, b) => TV_FAV.a(b[1]) - TV_FAV.a(a[1])).map(([x, k]) => `<button type="button" class="dp-ch${k === i ? " on" : ""}" data-pk="${k}"><span class="dp-ch-ic">${x.ic}</span><span class="dp-ch-t"><b>${esc(x.nom)}${TV_FAV.a(k) ? " ⭐" : ""}</b><small lang="ar" dir="rtl" data-notrad>${esc(x.ar || "")}</small></span>${k === i ? `<span class="dp-ch-en">${esc(trad("En cours"))}</span>` : `<span class="dp-ch-go">▶</span>`}</button>`).join("")}</div>
     </div>`;
+  { const ag = o.querySelector("#ds-agr"); if (ag) ag.onclick = ev => { ev.stopPropagation(); const f = o.querySelector("#ds-fs"); if (f) f.click(); }; }
   { const pan = o.querySelector("#ds-pan");
     pan.querySelector("#dp-x").onclick = () => fermerDirectSaint();
     const men = pan.querySelector("#dp-men"), act = pan.querySelector("#dp-act");
