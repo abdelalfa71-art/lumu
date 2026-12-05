@@ -71,7 +71,7 @@ class AdhanAlarme : BroadcastReceiver() {
 }
 
 class AdhanDemarrage : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) { Adhan.replanifier(ctx); Azkar.replanifier(ctx) }
+    override fun onReceive(ctx: Context, intent: Intent) { Adhan.replanifier(ctx); Azkar.replanifier(ctx); try { Nouveautes.planifier(ctx) } catch (e: Exception) {} }
 }
 
 class AdhanService : Service() {

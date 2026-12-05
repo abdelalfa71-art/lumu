@@ -100,6 +100,8 @@ class MainActivity : AppCompatActivity() {
         }
         @JavascriptInterface fun programmerAzkar(json: String?) { try { Azkar.programmer(applicationContext, json ?: "[]") } catch (e: Exception) {} }
         /** Jeton Firebase de ce téléphone (vide tant que Firebase n'est pas configuré) */
+        @JavascriptInterface fun notifNouveautes(oui: Boolean) { try { Nouveautes.regler(applicationContext, oui) } catch (e: Exception) {} }
+        @JavascriptInterface fun notifNouveautesActif(): Boolean = try { Nouveautes.actif(applicationContext) } catch (e: Exception) { true }
         @JavascriptInterface fun fcmJeton(): String = getSharedPreferences("lumu_azkar", Context.MODE_PRIVATE).getString("fcm", "") ?: ""
         @JavascriptInterface fun azkarEtat(): String = try { azkarEtat(applicationContext) } catch (e: Exception) { "{}" }
         /** Envoie tout de suite une notification d'essai */
@@ -402,7 +404,14 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         ouvrirAzkar(intent)
+        ouvrirRoute(intent)
         recevoirPartage(intent)
+    }
+    /** Notification « nouveautés » : ouvre directement la page des nouvelles publications */
+    private fun ouvrirRoute(intent: Intent?) {
+        val r = intent?.getStringExtra("route")?.takeIf { it == "nouveautes" } ?: return
+        intent.removeExtra("route")
+        try { webView.evaluateJavascript("window.router&&router('$r')", null) } catch (e: Exception) {}
     }
     private fun ouvrirAzkar(intent: Intent?) {
         val az = intent?.getStringExtra("azkar")?.takeIf { it == "matin" || it == "soir" || it == "coucher" } ?: return
@@ -542,6 +551,7 @@ class MainActivity : AppCompatActivity() {
         }
         instance = this
         LumuFcm.recupererJeton(applicationContext)
+        try { Nouveautes.planifier(applicationContext) } catch (e: Exception) {}
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) demandeNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -618,7 +628,8 @@ class MainActivity : AppCompatActivity() {
         else {
             // Ouvert depuis une notification des adhkâr : la page s'ouvre directement sur la bonne liste
             val az = intent?.getStringExtra("azkar")?.takeIf { it == "matin" || it == "soir" || it == "coucher" }
-            webView.loadUrl(if (az != null) "$DEPART#r=azkar&l=$az" else DEPART)
+            val rt = intent?.getStringExtra("route")?.takeIf { it == "nouveautes" }
+            webView.loadUrl(if (az != null) "$DEPART#r=azkar&l=$az" else if (rt != null) "$DEPART#r=$rt" else DEPART)
         }
         // Mise à jour de l'interface sans réinstaller : la page est prévenue quand elle est prête
         MajWeb.verifier(applicationContext) { v ->
