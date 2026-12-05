@@ -6166,16 +6166,22 @@ function chargerHlsJs() {
   return hlsPromesse || (hlsPromesse = new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"; sc.onload = ok; sc.onerror = () => { hlsPromesse = null; ko(); }; document.head.appendChild(sc); }));
 }
 async function brancherHLS(v, url) {
-  if (v.canPlayType("application/vnd.apple.mpegurl")) { v.src = url; v.play().catch(() => {}); return; }
-  await chargerHlsJs(); if (!v.isConnected) return;
+  /* On préfère hls.js (réglé pour les réseaux faibles) au lecteur du téléphone, qui démarre souvent en haute qualité */
+  await chargerHlsJs().catch(() => {}); if (!v.isConnected) return;
+  if (!(window.Hls && Hls.isSupported()) && v.canPlayType("application/vnd.apple.mpegurl")) { v.src = url; v.play().catch(() => {}); return; }
   if (window.Hls && Hls.isSupported()) {
     /* Réglé pour les réseaux faibles : on démarre en petite qualité, on garde une bonne réserve, on joue environ 30 s derrière la chaîne (45 s sur réseau faible) pour garder une réserve,
        on réessaie longtemps, et la qualité monte toute seule quand le réseau le permet */
-    const faible = (() => { try { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ""))) || localStorage.getItem("lumu_eco") === "1"; } catch (e) { return false; } })();
+    const q = chargerLocal("video_q", "auto");
+    const faible = q === "eco" || (q !== "hd" && (reseauLent() || (ECO.actif() && !enWifi())));
     const h = new Hls({ lowLatencyMode: false, capLevelToPlayerSize: true, startLevel: 0, abrEwmaDefaultEstimate: faible ? 150000 : 400000, abrBandWidthUpFactor: 0.6,
       liveSyncDuration: faible ? 45 : 30, liveMaxLatencyDuration: faible ? 120 : 90, maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 120 * 1000 * 1000, backBufferLength: 20,
       manifestLoadingMaxRetry: 8, levelLoadingMaxRetry: 8, fragLoadingMaxRetry: 10, manifestLoadingRetryDelay: 1500, levelLoadingRetryDelay: 1500, fragLoadingRetryDelay: 1500, fragLoadingMaxRetryTimeout: 16000 });
-    if (faible) h.on(Hls.Events.MANIFEST_PARSED, () => { try { h.autoLevelCapping = Math.min(1, h.levels.length - 1); } catch (e) {} });
+    if (faible) h.on(Hls.Events.MANIFEST_PARSED, () => { try { h.autoLevelCapping = q === "eco" ? 0 : Math.min(1, h.levels.length - 1); } catch (e) {} });
+    /* L'image s'arrête souvent : on descend à la plus petite qualité pour que ça reste fluide */
+    let arrets = 0, prevenu = false;
+    h.on(Hls.Events.ERROR, (e, d) => { if (!d || d.fatal || d.details !== Hls.ErrorDetails.BUFFER_STALLED_ERROR) return; arrets++;
+      if (arrets >= 2 && h.levels && h.levels.length > 1 && q !== "hd") { try { h.autoLevelCapping = 0; h.nextLevel = 0; } catch (x) {} if (!prevenu) { prevenu = true; try { toast("📶 " + trad("Connexion lente : image en qualité légère")); } catch (x) {} } } });
     h.loadSource(url); h.attachMedia(v); v._hls = h; v._hlsUrl = url;
     h.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => {}));
     /* Coupure : on reprend tout seul (réseau : on recharge ; image : on répare ; sinon on rebranche la chaîne) */
