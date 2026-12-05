@@ -2171,6 +2171,21 @@ function couvGrande(c) {
   if (!m) return c && c.cover_path ? urlMedia(c.cover_path) : "";
   return ECO.explicite() ? m : m.replace("/mqdefault.jpg", c && !c.cover_path ? "/hqdefault.jpg" : "/hq720.jpg");
 }
+/* Vidéos : version légère (240p) quand la connexion est lente ou en économie de données hors Wi-Fi ;
+   et bascule automatique vers la version légère si la lecture s'arrête pour charger. */
+function reseauLent() { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || "") || (c.downlink && c.downlink < 1.5))); }
+function enWifi() { const c = navigator.connection; return !!(c && (c.type === "wifi" || c.type === "ethernet")); }
+function urlVideo(c) {
+  const q = chargerLocal("video_q", "auto");
+  if (c && c.fichier_leger && q !== "hd" && (q === "eco" || reseauLent() || (ECO.actif() && !enWifi()))) return urlMedia(c.fichier_leger);
+  return urlMedia(c.fichier_path);
+}
+function attrsVideo(c) { return c && c.fichier_leger ? ` data-leger="${esc(urlMedia(c.fichier_leger))}"` : ""; }
+(() => {
+  const basculer = v => { const l = v.dataset.leger; if (!l || v.dataset.basc || v.currentSrc === l || (v.getAttribute("src") || "") === l) return; v.dataset.basc = "1"; const t = v.currentTime, jouait = !v.paused || v.autoplay; v.src = l; try { v.currentTime = t; } catch (e) {} if (jouait) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } try { toast("📶 " + trad("Connexion lente : vidéo en qualité légère")); } catch (e) {} };
+  document.addEventListener("waiting", e => { const v = e.target; if (!v || v.tagName !== "VIDEO" || !v.dataset.leger || v.dataset.basc) return; v._att = (v._att || 0) + 1; clearTimeout(v._tAtt); v._tAtt = setTimeout(() => { if (v.readyState < 3 && !v.paused) basculer(v); }, v._att > 1 ? 1500 : 3500); }, true);
+  document.addEventListener("playing", e => { const v = e.target; if (v && v.tagName === "VIDEO") clearTimeout(v._tAtt); }, true);
+})();
 const ECO = {
   explicite() { try { return localStorage.getItem("lumu_eco") === "1"; } catch (e) { return false; } },
   actif() {
@@ -2553,7 +2568,7 @@ function vueFlux() {
     const media = c.embed_id
       ? (() => { const mini = ytMini(c), grand = couvGrande(c) || cover; return `${mini ? `<img class="d-fond" alt="" aria-hidden="true" src="${esc(mini)}" loading="lazy" decoding="async">` : ""}<img class="d-media d-yt" alt="" aria-hidden="true" src="${esc(grand)}" ${mini && grand !== mini ? `data-repli="${esc(mini)}"` : ""} loading="lazy" decoding="async">${estYT(c) ? `<div class="d-tap" aria-hidden="true"></div>` : `<button class="d-lire" data-a="ouvrir" aria-label="Lire">${ico("play", 40, true)}</button>`}`; })()
       : estVid
-      ? `<video class="d-media" playsinline loop muted preload="none" ${cover ? `poster="${esc(cover)}"` : ""} data-src="${esc(urlMedia(c.fichier_path))}"></video>`
+      ? `<video class="d-media" playsinline loop muted preload="none" ${cover ? `poster="${esc(cover)}"` : ""} data-src="${esc(urlVideo(c))}"${attrsVideo(c)}></video>`
       : `<img class="d-media image" alt="" aria-hidden="true" src="${esc(urlMedia(c.fichier_path))}" loading="lazy">`;
     const moi = ch.id && etat.chaine && ch.id === etat.chaine.id;
     el.innerHTML = `${media}<div class="d-pause" aria-hidden="true">${ico("play", 60, true)}</div><div class="d-coeur" aria-hidden="true">${ico("heart", 110, true)}</div>
@@ -3128,7 +3143,7 @@ function render(rafraichi) {
     "mot-de-passe-oublie": vueMotDePasseOublie, "nouveau-mot-de-passe": vueNouveauMotDePasse,
     "changer-mot-de-passe": vueChangerMotDePasse,
     "pin-verrou": vuePinVerrou, "pin-creation": vuePinCreation, "arabe": vueArabe,
-    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "serie": vueSerie, "chemins": vueChemins, "chemin": vueChemin, "soutenir": vueSoutenir, "imams-suivis": vueImamsSuivis, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
+    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "serie": vueSerie, "nouveautes": vueNouveautes, "chemins": vueChemins, "chemin": vueChemin, "soutenir": vueSoutenir, "imams-suivis": vueImamsSuivis, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
     "langue": vueLangue, "fil": vueFlux, "flux": vueEcouter, "radio": vueFlux, "recherche": vueRecherche, "abos": vueAbos, "espace": vueEspace, "importer": vueImport, "reels": vueFlux, "groupes": vueGroupes, "douas": vueDouas, "groupe": vueGroupe, "discussions": vueDiscussions, "conv": vueConv, "groupe-nouveau": vueNouveauGroupe, "livres": vueBibliotheque, "regroupements": vueRegroupements, "biblio-lire": vueBiblioLire, "azkar": vueAzkar, "bases": vueBases, "livre": vueLivre, "mes-livres": vueMesLivres, "livre-edition": vueEditeurLivre, "lives": vueLives, "live": vueLive, "live-nouveau": vueNouveauLive, "devenir-createur": vueDevenirCreateur, "admin": vueAdmin, "push-admin": vuePushAdmin, "mes-contenus": vueMesContenus, "legal": vueLegal, "lien": vueLien, "chaine": vueChaine, "playlist": vuePlaylist, "playlists": vuePlaylists, "stats": vueStats, "abonnements": vueAbonnements, "favoris": vueListeUtilisateur, "historique": vueListeUtilisateur, "hors": vueHors
   };
   document.body.classList.toggle("branche-tobi", TOBI_ROUTES.includes(etat.route));
@@ -3440,7 +3455,7 @@ const EXT_DE_MIME = { "audio/amr": "amr", "audio/amr-wb": "awb", "video/x-matros
   "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/ogg": "ogg", "audio/opus": "opus",
   "audio/webm": "weba", "audio/wav": "wav", "audio/x-wav": "wav", "audio/3gpp": "3gp", "audio/amr": "amr",
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "application/pdf": "pdf", "application/epub+zip": "epub" };
-const CHAMPS_CONTENU = "id,title,description,category,langue_contenu,type,fichier_path,cover_path,duration_seconds,views_count,likes_count,comments_count,published_at,status,auteur,taille_octets,mime,channel_id,embed_source,embed_id,source_nom,source_url,ratio,mots_cles,chapitres,yt_channels(id,name)";
+const CHAMPS_CONTENU = "id,title,description,category,langue_contenu,type,fichier_path,cover_path,duration_seconds,views_count,likes_count,comments_count,published_at,status,auteur,taille_octets,mime,channel_id,embed_source,embed_id,source_nom,source_url,ratio,mots_cles,chapitres,fichier_leger,yt_channels(id,name)";
 const LIBELLE_ROLE = { viewer: "Lecteur", creator_pending: "Demande de créateur en cours", creator_verified: "Créateur vérifié", admin: "Administrateur" };
 
 function uuid() {
@@ -3528,7 +3543,7 @@ function ico(n, taille, plein) {
 /* 4 onglets simples : Écouter, Voir, Apprendre, Moi (Publier se trouve dans Moi pour les créateurs) */
 const NAV_BASE = [{ r: "aujourdhui", i: "home", t: "Accueil" }, { r: "flux", i: "ecouter", t: "Écouter" }, { r: "videos", i: "video", t: "Voir" }, { r: "coran-accueil", i: "coran", t: "Coran" }, { r: "livres", i: "apprendre", t: "Apprendre" }];
 function navActuelle() { return NAV_BASE.filter(n => n.r === "aujourdhui" || !routeBloquee(n.r)); }
-const ONGLET_DE = { "aujourdhui": "aujourdhui", "calendrier": "aujourdhui", "serie": "flux", "chemins": "aujourdhui", "chemin": "aujourdhui", "soutenir": "aujourdhui", "imams-suivis": "aujourdhui", "rappels": "aujourdhui", "reels": "videos", "arabe": "livres", "hadiths": "livres", "essentiel": "livres", "enfants": "livres", "azkar": "livres", "douas": "livres", "bases": "livres", "coran": "coran-accueil", "coran-accueil": "coran-accueil", "questions": "", "questions-imam": "", "priere": "flux", "parcours": "livres", "parcours-voir": "livres", "passage": "livres", "parcours-revoir": "livres", "mes-parcours": "", "parcours-edit": "", "passage-edit": "", "savants": "flux", "chaine-edit": "", "notifications": "", "tarifs": "", "flux": "flux", "fil": "flux", "reels": "reels", "recherche": "flux", "home": "flux", "contenu": "*", "chaine": "*", "playlist": "*", "groupes": "flux", "discussions": "discussions", "livres": "livres", "biblio-lire": "livres", "regroupements": "flux", "livre": "flux", "lives": "flux", "live": "flux", "arabe": "flux", "espace": "", "publier": "", "je-publie": "je-publie", "groupe-nouveau": "", "mes-livres": "", "livre-edition": "", "live-nouveau": "", "importer": "", "lien": "", "mes-contenus": "", "devenir-createur": "", "playlists": "", "stats": "", "abos": "flux", "profil": "profil", "videos": "videos", "admin": "", "push-admin": "", "langue": "", "abonnements": "", "legal": "", "favoris": "", "historique": "", "hors": "", "preches": "flux", "biblio": "flux", "dossier": "flux", "direct": "flux" , "radio": "flux" };
+const ONGLET_DE = { "aujourdhui": "aujourdhui", "calendrier": "aujourdhui", "serie": "flux", "nouveautes": "aujourdhui", "chemins": "aujourdhui", "chemin": "aujourdhui", "soutenir": "aujourdhui", "imams-suivis": "aujourdhui", "rappels": "aujourdhui", "reels": "videos", "arabe": "livres", "hadiths": "livres", "essentiel": "livres", "enfants": "livres", "azkar": "livres", "douas": "livres", "bases": "livres", "coran": "coran-accueil", "coran-accueil": "coran-accueil", "questions": "", "questions-imam": "", "priere": "flux", "parcours": "livres", "parcours-voir": "livres", "passage": "livres", "parcours-revoir": "livres", "mes-parcours": "", "parcours-edit": "", "passage-edit": "", "savants": "flux", "chaine-edit": "", "notifications": "", "tarifs": "", "flux": "flux", "fil": "flux", "reels": "reels", "recherche": "flux", "home": "flux", "contenu": "*", "chaine": "*", "playlist": "*", "groupes": "flux", "discussions": "discussions", "livres": "livres", "biblio-lire": "livres", "regroupements": "flux", "livre": "flux", "lives": "flux", "live": "flux", "arabe": "flux", "espace": "", "publier": "", "je-publie": "je-publie", "groupe-nouveau": "", "mes-livres": "", "livre-edition": "", "live-nouveau": "", "importer": "", "lien": "", "mes-contenus": "", "devenir-createur": "", "playlists": "", "stats": "", "abos": "flux", "profil": "profil", "videos": "videos", "admin": "", "push-admin": "", "langue": "", "abonnements": "", "legal": "", "favoris": "", "historique": "", "hors": "", "preches": "flux", "biblio": "flux", "dossier": "flux", "direct": "flux" , "radio": "flux" };
 function creerNav() {
   const nav = document.createElement("nav");
   nav.className = "nav-bas" + (etat.route === "radio" || etat.route === "reels" || etat.route === "videos" || etat.route === "fil" ? " nav-sombre" : "");
@@ -3767,7 +3782,7 @@ function lecteurHTML(c) {
   }
   const url = urlMedia(c.fichier_path), cover = c.cover_path ? urlMedia(c.cover_path) : "";
   const t = TYPES[c.type] || TYPES.video;
-  if (c.type === "video" || c.type === "reel") return `<div class="lv-w"><video id="media" class="lecteur-video" controls playsinline preload="${ECO.actif() ? "none" : "metadata"}" ${cover ? `poster="${esc(cover)}"` : ""} src="${esc(url)}"></video><img class="lumu-mk" src="icon-192.png" alt=""></div>`;
+  if (c.type === "video" || c.type === "reel") return `<div class="lv-w"><video id="media" class="lecteur-video" controls playsinline preload="${ECO.actif() ? "none" : "metadata"}" ${cover ? `poster="${esc(cover)}"` : ""} src="${esc(urlVideo(c))}"${attrsVideo(c)}></video><img class="lumu-mk" src="icon-192.png" alt=""></div>`;
   if (c.type === "audio") { const nomC = (c.yt_channels && c.yt_channels.name) || c.title || "L"; return `<div class="lecteur-audio" id="aud-ui">${cover ? `<span class="au-art-w"><img class="au-art" src="${esc(cover)}" alt=""><img class="lumu-mk" src="icon-192.png" alt=""></span>` : `<img class="au-art au-logo" src="icon-maskable-512.png" alt="Lumu">`}<div class="au-t"><span id="au-cur">0:00</span><span id="au-dur">${c.duration_seconds ? fmtDuree(c.duration_seconds) : ""}</span></div><input type="range" class="au-seek" id="au-seek" min="0" max="1000" value="0" aria-label="Position"><div class="au-btns"><button id="au-prev" class="au-np" aria-label="Précédent"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button><button id="au-m10" aria-label="Reculer de 10 secondes">⟲ 10</button><button class="au-pp" id="au-pp" aria-label="Lecture"></button><button id="au-p10" aria-label="Avancer de 10 secondes">10 ⟳</button><button id="au-next" class="au-np" aria-label="Suivant"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button></div><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button class="btn-text" id="au-vit" style="font-size:13px">Vitesse 1×</button></div></div>`; }
   if (c.type === "fichier") return `<div class="lecteur-doc"><span class="vig-ic" style="font-size:64px">📎</span><b dir="auto">${esc(c.title)}</b>${c.taille_octets ? `<small>${fmtTaille(c.taille_octets)}</small>` : ""}<a class="btn" style="text-align:center;text-decoration:none;display:block" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Ouvrir</a></div>`;
   if (c.type === "image") return `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="lecteur-image" src="${esc(url)}" alt="${esc(c.title)}"></a>`;
@@ -3775,6 +3790,51 @@ function lecteurHTML(c) {
     <a class="btn" style="text-align:center;text-decoration:none;display:block" href="${esc(url)}" target="_blank" rel="noopener">${c.mime === "application/epub+zip" ? "Télécharger le livre" : "Ouvrir"}</a></div>`;
 }
 
+/* ---------- Nouveautés : les dernières publications, de la plus récente à la plus ancienne ---------- */
+async function carteNouveautes(z) {
+  if (!z) return;
+  try {
+    const depuis = new Date(Date.now() - 864e5).toISOString();
+    const r = await sb.from("yt_contenus").select("id", { count: "exact", head: true }).eq("status", "published").gt("published_at", depuis);
+    if (!z.isConnected) return;
+    const n = r.count || 0;
+    z.innerHTML = `<button type="button" style="display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;padding:12px 14px;border-radius:16px;border:1px solid var(--bordure,#e3e8e4);background:var(--surface,#fff);color:inherit;text-align:start;font:inherit;cursor:pointer"><span style="font-size:26px">🆕</span><span style="flex:1;min-width:0"><b style="display:block">${trad("Nouveautés")}</b><small style="opacity:.75">${n ? n + " " + trad("nouvelles publications depuis hier") : trad("Les dernières publications")}</small></span>${n ? `<span style="background:#d93025;color:#fff;border-radius:99px;padding:2px 9px;font-weight:800;font-size:13px">${n > 99 ? "99+" : n}</span>` : ""}<span style="font-size:22px;opacity:.6">›</span></button>`;
+    z.querySelector("button").onclick = () => router("nouveautes");
+  } catch (e) {}
+}
+async function vueNouveautes() {
+  let filtre = chargerLocal("neuf_filtre", "tout");
+  const w = ecran(trad("Nouveautés"), ["aujourdhui"], `<div id="nf-f" style="display:flex;gap:8px;margin-bottom:12px"></div><div id="nf-l"><div class="centre"><div class="spin"></div></div></div>`);
+  const dessinerF = () => { const z = w.querySelector("#nf-f"); z.innerHTML = [["tout", "Tout"], ["audio", "🎧 Audios"], ["video", "🎬 Vidéos"]].map(([k, l]) => `<button type="button" data-f="${k}" style="border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;${filtre === k ? "background:#0F7B6C;color:#fff;border:1.5px solid #0F7B6C" : "background:transparent;color:inherit;border:1.5px solid var(--bordure,#ccc)"}">${trad(l)}</button>`).join(""); z.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filtre = b.dataset.f; sauverLocal("neuf_filtre", filtre); dessinerF(); charger(); }); };
+  const charger = async () => {
+    const zl = w.querySelector("#nf-l"); zl.innerHTML = `<div class="centre"><div class="spin"></div></div>`;
+    let q = sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").not("fichier_path", "is", null).order("published_at", { ascending: false }).limit(150);
+    if (filtre === "audio") q = q.eq("type", "audio"); else if (filtre === "video") q = q.in("type", ["video", "reel"]); else q = q.in("type", ["audio", "video", "reel"]);
+    const r = await q; if (!w.isConnected) return;
+    const l = (r.data || []).filter(c => !contenuRetire(c));
+    if (!l.length) { zl.innerHTML = `<p class="centre">${trad("Rien de nouveau pour l'instant.")}</p>`; return; }
+    const jour = d => { const x = new Date(d), a = new Date(); const j = Math.floor((new Date(a.toDateString()) - new Date(x.toDateString())) / 864e5); return j === 0 ? trad("Aujourd'hui") : j === 1 ? trad("Hier") : x.toLocaleDateString(langue === "fr" ? "fr-FR" : langue, { weekday: "long", day: "numeric", month: "long" }); };
+    zl.innerHTML = ""; let dernier = "";
+    const audios = l.filter(c => c.type === "audio");
+    l.forEach(c => {
+      const j = jour(c.published_at);
+      if (j !== dernier) { dernier = j; zl.insertAdjacentHTML("beforeend", `<div style="margin:14px 2px 8px;font-weight:800;font-size:15px;text-transform:capitalize">${esc(j)}</div>`); }
+      const neuf = Date.now() - new Date(c.published_at) < 48 * 36e5;
+      let el;
+      if (c.type === "audio") {
+        el = ligneAudio(c); el.style.margin = "0 0 10px";
+        el.querySelector(".ec-pl").onclick = ev => { ev.stopPropagation(); if (AUD.c && AUD.c.id === c.id) AUD.basculer(); else { const i = audios.indexOf(c); AUD.file = audios.slice(i + 1, i + 30); lireDirect(c); } };
+      } else {
+        el = document.createElement("button"); el.type = "button"; el.className = "ec-row"; el.style.margin = "0 0 10px";
+        el.innerHTML = `<span class="ec-cv" style="width:84px;height:52px;border-radius:10px;overflow:hidden;position:relative;background:#0B3D2E;flex:none">${c.cover_path ? `<img src="${esc(urlMedia(c.cover_path))}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">` : ""}<span style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;text-shadow:0 1px 4px rgba(0,0,0,.6)">▶</span></span><div class="ec-tx"><b dir="auto" data-notrad>${esc(c.title)}</b><small data-notrad>${esc(c.auteur || (c.yt_channels && c.yt_channels.name) || "Lumu")}${c.duration_seconds ? " · " + fmtDuree(c.duration_seconds) : ""}</small></div>`;
+        el.onclick = () => router("contenu", { id: c.id, c });
+      }
+      if (neuf) { const b = el.querySelector(".ec-tx b"); if (b) b.insertAdjacentHTML("afterbegin", `<span style="display:inline-block;background:#d93025;color:#fff;border-radius:6px;padding:0 6px;margin-inline-end:6px;font-size:11px;font-weight:800;vertical-align:2px">${trad("NOUVEAU")}</span>`); }
+      zl.appendChild(el);
+    });
+  };
+  dessinerF(); charger();
+}
 /* ---------- Série (ouverte depuis Écouter › Séries) : même style que la liste d'écoute, avec lecture/pause et téléchargement sur chaque audio ---------- */
 function vueSerie() {
   const x = (etat.params && etat.params.x) || null;
@@ -8027,7 +8087,7 @@ async function vueAujourdhui() {
     <details id="aj-hab" data-sec="habitudes" class="aj-hab carte"${chargerLocal("aj_hab_ouvert", false) ? " open" : ""}><summary><b>Aujourd'hui</b><span class="aj-hab-n">${nbFait}/${HABITUDES.length}</span><span style="flex:1"></span><span style="font-weight:800;color:#e8590c">🔥 ${h.serie || 0} ${trad((h.serie || 0) > 1 ? "jours" : "jour")}</span><span class="aj-hab-chev" aria-hidden="true">⌄</span><i class="aj-hab-bar"><u style="width:${nbFait * 100 / HABITUDES.length}%"></u></i></summary>
     <div>
       ${HABITUDES.map(([k, ic, t]) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bordure,#eee)"><button type="button" data-h="${k}" aria-label="Cocher" style="width:32px;height:32px;flex:none;border-radius:50%;border:2px solid #1b6b5c;background:${faites[k] ? "#1b6b5c" : "transparent"};color:#fff;font-size:16px">${faites[k] ? "✓" : ""}</button><span style="font-size:20px">${ic}</span><span style="flex:1;${faites[k] ? "text-decoration:line-through;opacity:.6" : ""}">${t}</span><button type="button" data-o="${k}" class="btn-text" style="margin:0">Ouvrir ›</button></div>`).join("")}</div></details>
-    <div id="aj-suivis"></div><div id="aj-chemin" data-sec="parcours"></div>
+    <div id="aj-suivis"></div><div id="aj-neuf" data-sec="nouveautes"></div><div id="aj-chemin" data-sec="parcours"></div>
     ${(() => { const m = carteDuMoment(); return `<b class="acc-t" id="aj-vt" data-sec="invocation">${esc(trad(m.sec))}</b><div class="aj-verset" data-sec="invocation" data-cle="${m.cle}">${htmlCarteMoment(m)}</div>`; })()}
     <b class="acc-t" data-sec="continuer">Continuer</b><div id="aj-cont" data-sec="continuer"></div>
     <b class="acc-t" data-sec="rappels">Rappel du jour</b><div id="aj-rap" data-sec="rappels"><div class="centre"><div class="spin"></div></div></div>
@@ -8036,6 +8096,7 @@ async function vueAujourdhui() {
   w.classList.add("acc-b", "acc-a");
   try { CHEMINS.carteAccueil(w.querySelector("#aj-chemin")); } catch (e) {}
   try { IMAMS_SUIVIS.nouveautes(w.querySelector("#aj-suivis")); } catch (e) {}
+  try { carteNouveautes(w.querySelector("#aj-neuf")); } catch (e) {}
   try { WIFI.lancer(); } catch (e) {}
   organiserAccueil(w);
   try { const m = momentIslamique(); if (m && m.azkar) { const h1 = w.querySelector("#aj-hab"); barreAzkar(m, h1); const zb = w.querySelector("#ec-notif"); if (zb) { zb.style.margin = "0 0 12px"; zb.firstChild.style.width = "100%"; zb.firstChild.style.margin = "0"; } } } catch (e) {}
@@ -10056,7 +10117,7 @@ async function vueEcouter() {
   const w = document.createElement("div");
   w.className = "ecran ec";
   w.innerHTML = `<div class="ec-haut"><span class="ec-logo">${lumuSVG(36)}</span><span class="nom-lumu"><b>Lumu</b><em class="ar-lumu" lang="ar">لومو</em></span><button id="ec-live-h" class="ec-tv" aria-label="Directs de La Mecque et Médine"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="13" rx="2.5"/><path d="M8 2.5l4 4 4-4"/><circle class="ec-tv-pt" cx="12" cy="13" r="2.2" fill="currentColor" stroke="none"/></svg></button><button id="ec-radio-h" class="ec-tv" aria-label="Radios du Coran"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="19" height="12" rx="2.5"/><path d="M6 8l11-5"/><circle cx="15.5" cy="14" r="3"/><path d="M6 12.5h4M6 15.5h4"/></svg></button>
-      <button id="ec-mic" aria-label="Parler pour chercher">${ico("mic", 24)}</button><button id="ec-disc" aria-label="Discussions" style="position:relative">${ico("chat", 24)}<span id="ed-n" class="ed-n"></span></button><button id="ec-q" aria-label="Rechercher">${ico("search", 24)}</button><button id="ec-plus" aria-label="Plus d'options" style="font-size:26px;font-weight:800">⋮</button><div class="menu-plus" id="ec-menu" hidden><button id="em-disc">💬 Discussions<span class="em-n" id="em-n"></span></button><button id="em-qr">❓ Questions-réponses</button><button id="em-dormir">🌙 Avant de dormir</button><button id="em-trajet">🚗 Pour le trajet</button><button id="em-radios">📻 Radios du Coran</button><button id="em-ih">🌐 IslamHouse (Pular, FR, Hausa)</button><button id="em-had">📜 Hadiths expliqués</button>${IMAMS_CONNUS.map((n, i) => `<button class="em-imam" data-n="${i}">🎙️ ${esc(n)}</button>`).join("")}<button id="em-imams">👥 Imams</button><button id="em-hors">⬇ Mes téléchargements</button><button id="em-prof">👤 Mon profil</button></div></div>
+      <button id="ec-mic" aria-label="Parler pour chercher">${ico("mic", 24)}</button><button id="ec-disc" aria-label="Discussions" style="position:relative">${ico("chat", 24)}<span id="ed-n" class="ed-n"></span></button><button id="ec-q" aria-label="Rechercher">${ico("search", 24)}</button><button id="ec-plus" aria-label="Plus d'options" style="font-size:26px;font-weight:800">⋮</button><div class="menu-plus" id="ec-menu" hidden><button id="em-disc">💬 Discussions<span class="em-n" id="em-n"></span></button><button id="em-qr">❓ Questions-réponses</button><button id="em-dormir">🌙 Avant de dormir</button><button id="em-trajet">🚗 Pour le trajet</button><button id="em-radios">📻 Radios du Coran</button><button id="em-ih">🌐 IslamHouse (Pular, FR, Hausa)</button><button id="em-had">📜 Hadiths expliqués</button>${IMAMS_CONNUS.map((n, i) => `<button class="em-imam" data-n="${i}">🎙️ ${esc(n)}</button>`).join("")}<button id="em-neuf">🆕 Nouveautés</button><button id="em-imams">👥 Imams</button><button id="em-hors">⬇ Mes téléchargements</button><button id="em-prof">👤 Mon profil</button></div></div>
     <div class="ec-rech" id="ec-rech" hidden><input id="ec-rin" type="search" enterkeyhint="search" autocomplete="off" placeholder="Rechercher un imam, un titre…"><div id="ec-sugg" class="ec-sugg"></div></div>
     <div class="ec-corps">
       <div class="ec-bande-t">Aujourd'hui</div>
@@ -10088,7 +10149,7 @@ async function vueEcouter() {
   const lanceFile = (l, minut) => { if (!l.length) { alert("Aucun audio disponible."); return; } AUD.file = l.slice(1, 15); lireDirect(l[0]); if (minut) sommeilMinutes(minut); };
   w.querySelector("#th-dormir").onclick = () => { const re = CH[3][2]; const l = tous.filter(c => re.test(c.category || "") || re.test(c.title || "")); lanceFile((l.length ? l : tous).slice().sort((a, b) => (a.duration_seconds || 9999) - (b.duration_seconds || 9999)), 30); };
   w.querySelector("#th-trajet").onclick = () => lanceFile(tous.slice(), 0);
-  w.querySelector("#em-ih").onclick = () => router("islamhouse"); w.querySelector("#em-had").onclick = () => router("hadiths"); w.querySelectorAll(".em-imam").forEach(b => b.onclick = () => router("auteur", { nom: IMAMS_CONNUS[+b.dataset.n] })); w.querySelector("#em-dormir").onclick = () => w.querySelector("#th-dormir").onclick(); w.querySelector("#em-trajet").onclick = () => w.querySelector("#th-trajet").onclick();
+  w.querySelector("#em-ih").onclick = () => router("islamhouse"); w.querySelector("#em-had").onclick = () => router("hadiths"); { const n = w.querySelector("#em-neuf"); if (n) n.onclick = () => router("nouveautes"); } w.querySelectorAll(".em-imam").forEach(b => b.onclick = () => router("auteur", { nom: IMAMS_CONNUS[+b.dataset.n] })); w.querySelector("#em-dormir").onclick = () => w.querySelector("#th-dormir").onclick(); w.querySelector("#em-trajet").onclick = () => w.querySelector("#th-trajet").onclick();
   w.querySelector("#ec-mic").onclick = () => { try { MICRO.ouvrir(); } catch (e) {} };
   let rech = "", serveur = [], minRech = null;
   w.querySelector("#ec-q").onclick = () => { const z = w.querySelector("#ec-rech"); z.hidden = !z.hidden; if (!z.hidden) setTimeout(() => w.querySelector("#ec-rin").focus(), 30); else { rech = ""; serveur = []; w.querySelector("#ec-rin").value = ""; w.querySelector("#ec-sugg").innerHTML = ""; lignes(); } };
@@ -11214,6 +11275,7 @@ function vueProfil() {
     ["🟢", "Mode un seul bouton", "Écran très simple", () => { ACCES.reglerSimple(!ACCES.simple()); router("profil"); }, ACCES.simple()],
     ["☀️", "Thème", ACCES.nom(), () => { ACCES.suivant(); router("profil"); }],
     ["📶", "Économie de données", "Pas de chargement à l'avance", () => { ECO.regler(!ECO.actif()); router("profil"); }, ECO.actif()],
+    ["🎬", "Qualité des vidéos", ({ auto: "Automatique (selon la connexion)", eco: "Légère : démarre vite, peu de données", hd: "Normale : plus nette" })[chargerLocal("video_q", "auto")] || "Automatique", () => { const o = ["auto", "eco", "hd"], v = o[(o.indexOf(chargerLocal("video_q", "auto")) + 1) % 3]; sauverLocal("video_q", v); toast("🎬 " + ({ auto: "Automatique", eco: "Légère", hd: "Normale" })[v]); router("profil"); }],
     PIN.dispo ? ["🔒", "Accès par code", CODE.actif() ? "Activé : code demandé à l'ouverture" : "Désactivé", () => { if (CODE.actif()) { CODE.regler(false); router("profil"); return; } CODE.regler(true); if (co && !PIN.existe(etat.parentId)) router("pin-creation", { retour: "profil" }); else router("profil"); }, CODE.actif()] : null,
     co && PIN.dispo && CODE.actif() ? ["🔑", "Changer mon code", "", () => router("pin-creation", { changer: true, retour: "profil" })] : null,
     co && !etat.compteNom ? ["🔑", "Mot de passe", "", () => router("changer-mot-de-passe")] : null,

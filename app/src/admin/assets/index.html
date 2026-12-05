@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<!-- lumu-admin-v10 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
+<!-- lumu-admin-v11 : numéro de version de l’interface Lumu Admin (à augmenter à chaque changement) -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -322,7 +322,7 @@ const views={
     const diff=br&&enLigne&&JSON.stringify(br.valeur)!==JSON.stringify(enLigne.valeur);
     const C=JSON.parse(JSON.stringify((r.data&&r.data.valeur)||{}));C.pages_off=C.pages_off||[];C.sections_off=C.sections_off||[];C.tv_off=C.tv_off||[];C.message=C.message||{};C.maintenance=C.maintenance||{};C.dons=C.dons||{};C.dons.numeros=C.dons.numeros||[];
     const PAGES=[['ecouter','🎧 Écouter (audios)'],['voir','🎬 Voir (vidéos, reels)'],['coran','📖 Coran'],['apprendre','🎓 Apprendre (livres, cours)'],['enfants','🧒 Enfants'],['direct','🕋 Direct / télévision'],['radios','📻 Radios'],['discussions','💬 Discussions et groupes'],['douas','🤲 Invocations'],['azkar','📿 Adhkâr'],['calendrier','📅 Calendrier hégirien'],['priere','🕌 Prière et Qibla'],['khatma','📚 Khatma'],['questions','❓ Questions aux imams'],['publier','➕ Publication par les créateurs'],['recherche','🔎 Recherche'],['telecharger','⬇️ Téléchargement hors connexion']];
-    const SECS=[['entete','En-tête (salutation, prochaine prière)'],['raccourcis','Raccourcis (Coran, Qibla, Invocations, Direct)'],['habitudes','Aujourd\'hui (habitudes du jour)'],['invocation','Invocation du moment'],['continuer','Continuer'],['rappels','Rappel du jour'],['islamhouse','Vidéos éducatives et cours audio'],['outils','Outils (Direct, Radios, Mémoriser, Khatma)'],['parcours','Parcours guidés (continuer ma leçon)']];
+    const SECS=[['entete','En-tête (salutation, prochaine prière)'],['raccourcis','Raccourcis (Coran, Qibla, Invocations, Direct)'],['habitudes','Aujourd\'hui (habitudes du jour)'],['invocation','Invocation du moment'],['continuer','Continuer'],['rappels','Rappel du jour'],['islamhouse','Vidéos éducatives et cours audio'],['outils','Outils (Direct, Radios, Mémoriser, Khatma)'],['parcours','Parcours guidés (continuer ma leçon)'],['nouveautes','Nouveautés (dernières publications)']];
     const TV=[['mecque','La Mecque'],['medine','Médine'],['zad','Zad TV'],['iqraa','Iqraa'],['huda','Huda TV'],['sunna_ng','Sunna TV'],['iqraa_coran','Iqraa Coran'],['qatar_coran','Qatar Coran'],['koweit_coran','Koweït Coran'],['sharjah_coran','Sharjah Coran'],['bahrein_coran','Bahreïn Coran'],['makkah_tv','Makkah TV'],['istiqama','Al-Istiqama'],['peace','Peace TV']];
     let ordre=(C.sections_ordre&&C.sections_ordre.length?C.sections_ordre:SECS.map(x=>x[0])).filter(k=>SECS.some(x=>x[0]===k));SECS.forEach(x=>{if(!ordre.includes(x[0]))ordre.push(x[0])});
     const sw=(id,on,l)=>`<label class="sw"><input type="checkbox" data-k="${esc(id)}" ${on?'checked':''}><span>${esc(l)}</span></label>`;

@@ -17,11 +17,38 @@ def appel(corps):
 import time
 T0 = time.time()
 
+def leger240(src, dst):
+    # Version légère : 240p, environ 150 kbit/s en tout, démarre vite sur les petits réseaux
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-map_metadata", "-1", "-vf", "scale=-2:'min(240,ih)'", "-c:v", "libx264", "-preset", "veryfast", "-crf", "32", "-maxrate", "160k", "-bufsize", "320k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "40k", "-ac", "1", "-movflags", "+faststart", dst], check=True)
+
+def versions_legeres():
+    # Vidéos déjà publiées sans version légère
+    n = 0
+    while time.time() - T0 < 160 * 60:
+        l = appel({"a": "videos", "n": 10}).get("liste") or []
+        if not l: break
+        for c in l:
+            if time.time() - T0 > 165 * 60: return
+            try:
+                urllib.request.urlretrieve(c["url"], "src.mp4")
+                leger240("src.mp4", "leger.mp4")
+                s = appel({"a": "signer_leger", "id": c["id"]})
+                url = s["url"] if s["url"].startswith("http") else "https://edzzikmtxeslhvowbnix.supabase.co/storage/v1" + s["url"]
+                urllib.request.urlopen(urllib.request.Request(url, data=open("leger.mp4", "rb").read(), method="PUT", headers={"content-type": "video/mp4", "x-upsert": "true"}), timeout=600).read()
+                appel({"a": "leger", "id": c["id"], "path": s["path"]}); n += 1
+                print("légère ok", c["id"], round(os.path.getsize("leger.mp4") / 1048576, 1), "Mo")
+            except Exception as e:
+                print("légère ÉCHEC", c["id"], e)
+                try: appel({"a": "leger_echec", "id": c["id"]})
+                except Exception: pass
+    print(f"::notice::{n} versions légères créées")
+
 async def main():
     # Plusieurs passages tant qu'il reste des fichiers et qu'on a le temps (limite du robot : 3 h)
     while time.time() - T0 < 150 * 60:
         fait = await passage()
         if not fait: break
+    versions_legeres()
 
 async def passage():
     d = appel({"a": "liste", "n": int(os.environ.get("N", "60"))})
@@ -48,23 +75,27 @@ async def passage():
                     sortie, mime, ratio = "out.mp3", "audio/mpeg", None
                 duree = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", sortie]).decode().strip() or 0)
                 if duree < 1: raise Exception("conversion vide")
-                def deposer(fichier, ext, typ):
-                    s = appel({"a": "signer", "id": i["id"], "ext": ext})
+                def deposer(fichier, ext, typ, leger=False):
+                    s = appel({"a": "signer", "id": i["id"], "ext": ext, "leger": leger})
                     data = open(fichier, "rb").read()
                     url = s["url"] if s["url"].startswith("http") else "https://edzzikmtxeslhvowbnix.supabase.co/storage/v1" + s["url"]
                     urllib.request.urlopen(urllib.request.Request(url, data=data, method="PUT", headers={"content-type": typ, "x-upsert": "true"}), timeout=600).read()
                     return s["path"], len(data)
                 path, taille = deposer(sortie, "mp4" if video else "mp3", mime)
-                cover = None
+                cover = leger = None
                 if video:
+                    try:
+                        leger240(sortie, "leger.mp4")
+                        leger, _ = deposer("leger.mp4", "mp4", "video/mp4", True)
+                    except Exception as e: print("version légère impossible", e)
                     try:
                         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(min(5, duree / 3)), "-i", sortie, "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "4", "cover.jpg"], check=True)
                         cover, _ = deposer("cover.jpg", "jpg", "image/jpeg")
                     except Exception as e: print("affiche impossible", e)
-                appel({"a": "finaliser", "id": i["id"], "path": path, "taille": taille, "duree": duree, "type": "video" if video else "audio", "mime": mime, "cover": cover, "ratio": ratio})
+                appel({"a": "finaliser", "id": i["id"], "path": path, "taille": taille, "duree": duree, "type": "video" if video else "audio", "mime": mime, "cover": cover, "ratio": ratio, "leger": leger})
                 ok += 1; print(f"ok {i['titre'] or i['nom']} {round((i['taille'] or 0)/1048576,1)} Mo -> {round(taille/1048576,1)} Mo")
                 os.remove(src)
-                for f in ("out.mp3", "out.mp4", "cover.jpg"):
+                for f in ("out.mp3", "out.mp4", "cover.jpg", "leger.mp4"):
                     if os.path.exists(f): os.remove(f)
             except Exception as e:
                 ko += 1; print("ÉCHEC", i["id"], e)
