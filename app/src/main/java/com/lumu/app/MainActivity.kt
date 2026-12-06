@@ -253,6 +253,35 @@ class MainActivity : AppCompatActivity() {
             }.start()
         }
 
+        /** Partage sans internet : les fichiers déjà sur le téléphone sont recopiés par morceaux, puis envoyés ensemble
+            (Quick Share / Partage à proximité, Bluetooth, Xender…). */
+        @JavascriptInterface fun partagerDebut() {
+            try { val d = File(cacheDir, "envoi"); d.mkdirs(); d.listFiles()?.forEach { it.delete() } } catch (e: Exception) {}
+        }
+        @JavascriptInterface fun partagerMorceau(nom: String?, b64: String?): Boolean {
+            if (nom.isNullOrEmpty() || b64 == null) return false
+            return try {
+                val n = nom.replace(Regex("[\\\\/:*?\"<>|]"), " ").take(150)
+                val f = File(File(cacheDir, "envoi").apply { mkdirs() }, n)
+                java.io.FileOutputStream(f, true).use { it.write(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)) }
+                true
+            } catch (e: Exception) { false }
+        }
+        @JavascriptInterface fun partagerEnvoyer(titre: String?) {
+            runOnUiThread {
+                try {
+                    val fichiers = File(cacheDir, "envoi").listFiles()?.filter { it.length() > 0 }?.sortedBy { it.name } ?: emptyList()
+                    if (fichiers.isEmpty()) return@runOnUiThread
+                    val uris = ArrayList(fichiers.map { FileProvider.getUriForFile(this@MainActivity, "$packageName.fp", it) })
+                    val i = if (uris.size == 1) Intent(Intent.ACTION_SEND).apply { type = "audio/mpeg"; putExtra(Intent.EXTRA_STREAM, uris[0]) }
+                            else Intent(Intent.ACTION_SEND_MULTIPLE).apply { type = "*/*"; putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris) }
+                    i.putExtra(Intent.EXTRA_SUBJECT, titre ?: "Lumu")
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(Intent.createChooser(i, titre ?: "Partager sans internet"))
+                } catch (e: Exception) { Toast.makeText(this@MainActivity, "Partage impossible.", Toast.LENGTH_LONG).show() }
+            }
+        }
+
         /** Lecteur natif : utilisé quand le navigateur ne lit pas le fichier. */
         @JavascriptInterface fun natifLire(url: String, id: String, debut: Double) {
             // "hors:<id>" = copie hors-ligne stockée sur le téléphone
@@ -351,8 +380,9 @@ class MainActivity : AppCompatActivity() {
     private fun recevoirPartage(i: Intent?) {
         if (i == null) return
         val a = i.action
-        if (a != Intent.ACTION_SEND && a != Intent.ACTION_SEND_MULTIPLE) return
+        if (a != Intent.ACTION_SEND && a != Intent.ACTION_SEND_MULTIPLE && a != Intent.ACTION_VIEW) return
         val uris = mutableListOf<Uri>()
+        if (a == Intent.ACTION_VIEW) { val d = i.data ?: return; if (d.scheme != "content" && d.scheme != "file") return; uris += d }
         @Suppress("DEPRECATION")
         if (a == Intent.ACTION_SEND) (i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { uris += it }
         else i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris += it }

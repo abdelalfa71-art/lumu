@@ -5687,6 +5687,60 @@ try {
   if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", () => AUTODL.lancer(true));
 } catch (e) {}
 function tailleLisible(o) { return o > 1048576 ? (o / 1048576).toFixed(o > 10485760 ? 0 : 1) + " Mo" : Math.max(1, Math.round(o / 1024)) + " Ko"; }
+/* ---------- Partage sans internet : envoyer ses audios téléchargés à un autre téléphone (Partage à proximité, Bluetooth, Xender…) ---------- */
+const PARTAGE_HL = {
+  propre: t => String(t || "").replace(/[\\/:*?"<>|\[\]]+/g, " ").replace(/\s+/g, " ").trim(),
+  nomFichier(m) { const t = this.propre(m.title || "Audio").slice(0, 90) || "Audio", a = m.auteur ? " - " + this.propre(m.auteur).slice(0, 40) : ""; return `${t}${a} [lumu-${m.id}].mp3`; },
+  b64: b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(r.error); r.readAsDataURL(b); }),
+  possible() { return !!(window.LumuNative && LumuNative.partagerDebut); },
+  async envoyer(metas) {
+    if (!this.possible()) { toast(trad("Installez la nouvelle version de Lumu pour partager sans internet.")); return false; }
+    const N = window.LumuNative, infos = { lumu: 1, contenus: [] }, T = 786432;
+    try { N.partagerDebut(); } catch (e) { return false; }
+    let k = 0;
+    for (const m of metas) {
+      const r = await HORS.lire(m.id); if (!r || !r.blob) continue;
+      toast(trad("Préparation") + " " + (++k) + " / " + metas.length + "…");
+      const nom = this.nomFichier(m);
+      for (let o = 0; o < r.blob.size; o += T) { if (N.partagerMorceau(nom, await this.b64(r.blob.slice(o, o + T))) === false) { toast(trad("Mémoire du téléphone pleine.")); return false; } }
+      infos.contenus.push({ id: m.id, title: m.title || "", auteur: m.auteur || null, fichier_path: m.fichier_path || null, cover_path: m.cover_path || null, duration_seconds: m.duration_seconds || 0, mime: m.mime || "audio/mpeg" });
+    }
+    if (!infos.contenus.length) { toast(trad("Aucun audio disponible sur ce téléphone.")); return false; }
+    try { N.partagerMorceau("lumu-infos.json", btoa(unescape(encodeURIComponent(JSON.stringify(infos))))); } catch (e) {}
+    N.partagerEnvoyer(infos.contenus.length > 1 ? infos.contenus.length + " " + trad("audios Lumu") : infos.contenus[0].title);
+    return true;
+  },
+  /* Fichiers reçus : rangés dans « Mes téléchargements », lisibles sans connexion */
+  estLumu: nom => /\[lumu-[A-Za-z0-9_-]{6,}\]/.test(nom || "") || /lumu-infos[^/]*\.json$/i.test(nom || ""),
+  async recevoir(fichiers) {
+    const infos = {};
+    for (const f of fichiers) if (/\.json$/i.test(f.name) || f.type === "application/json") { try { const j = JSON.parse(await f.text()); (j.contenus || []).forEach(c => { if (c && c.id) infos[c.id] = c; }); } catch (e) {} }
+    let ca = null; try { if ("caches" in window) ca = await caches.open(HORS.FICH); } catch (e) {}
+    const faits = [];
+    for (const f of fichiers) {
+      if (!/^audio\//.test(f.type || "") && !/\.(mp3|m4a|aac|ogg|oga|opus|wav|amr|flac)$/i.test(f.name)) continue;
+      const mt = /\[lumu-([A-Za-z0-9_-]{6,})\]/.exec(f.name);
+      let h = 0; for (const ch of f.name + f.size) h = (h * 31 + ch.charCodeAt(0)) | 0;
+      const id = mt ? mt[1] : "recu-" + (h >>> 0).toString(36);
+      const base = f.name.replace(/\.[A-Za-z0-9]{2,5}$/, "").replace(/\s*\[lumu-[^\]]+\]\s*/, " ").replace(/^\d+_/, "").trim(), cut = base.lastIndexOf(" - ");
+      const info = infos[id] || {};
+      const meta = HORS.meta({ id, title: info.title || (cut > 0 ? base.slice(0, cut) : base) || "Audio", auteur: info.auteur || (cut > 0 ? base.slice(cut + 3) : null), type: "audio", mime: f.type || info.mime || "audio/mpeg", fichier_path: info.fichier_path || "recu/" + id, cover_path: info.cover_path || null, duration_seconds: info.duration_seconds || 0 });
+      meta.recu = true;
+      try {
+        const ex = await HORS.brut(id), comptes = [...new Set([...((ex && ex.comptes) || []), HORS.compte()])];
+        let rec;
+        if (ca) { const cle = "/hors/" + encodeURIComponent(id); await ca.put(cle, new Response(f, { headers: { "content-type": f.type || "audio/mpeg" } })); rec = { id, meta, cache: cle, taille: f.size, ts: Date.now(), manuel: true, comptes }; }
+        else rec = { id, meta, blob: f, taille: f.size, ts: Date.now(), manuel: true, comptes };
+        await HORS.op("readwrite", st => st.put(rec)); HORS.ids.add(id); HORS.manuels.add(id); faits.push(rec);
+      } catch (e) { if (/quota/i.test(String(e && (e.name || e.message)))) { toast(trad("Mémoire du téléphone pleine.")); break; } }
+    }
+    /* Avec une connexion : on complète les informations (image, durée…) des cours Lumu */
+    if (navigator.onLine !== false) { try { const ids = faits.filter(r => !/^recu-/.test(r.id) && !infos[r.id]).map(r => r.id).filter(x => /^[0-9a-f-]{36}$/i.test(x));
+      if (ids.length) { const { data } = await sb.from("yt_contenus").select(CHAMPS_CONTENU).in("id", ids); for (const c of data || []) { const r = faits.find(x => x.id === c.id); if (r) { r.meta = { ...HORS.meta(c), recu: true }; await HORS.op("readwrite", st => st.put(r)); } } } } catch (e) {} }
+    document.dispatchEvent(new Event("hors-maj"));
+    return faits.length;
+  }
+};
 async function vueHors() {
   const w = ecran("Mes téléchargements", ["profil"], `<div id="hr-opt"></div><div id="liste" class="liste-contenus"><div class="centre"><div class="spinner"></div></div></div><p class="pf-ast" id="hr-info"></p>`);
   const zone = w.querySelector("#liste"), opt = w.querySelector("#hr-opt"), info = w.querySelector("#hr-info");
@@ -5716,11 +5770,30 @@ async function vueHors() {
     opt.innerHTML = `<div class="pf-box"><div class="pf-row" id="hr-auto" tabindex="0" role="switch" aria-checked="${HORS.auto()}"><span class="pf-ic" aria-hidden="true">⏬</span><span class="pf-t"><b>Garder mes 20 dernières écoutes</b><small>Elles s'écoutent sans connexion (utilise des données)</small></span><i class="pf-sw${HORS.auto() ? " on" : ""}"></i></div>
       <div class="pf-row" id="hr-wifi" tabindex="0" role="switch" aria-checked="${AUTODL.actif()}"><span class="pf-ic" aria-hidden="true">📶</span><span class="pf-t"><b>Télécharger en Wi‑Fi</b><small>Les nouveaux audios de mes imams, seulement en Wi‑Fi</small></span><i class="pf-sw${AUTODL.actif() ? " on" : ""}"></i></div></div>
       <div class="hr-stock"><b>${esc(tailleLisible(tot0))} utilisés par Lumu</b><i class="ec-bar"><u id="hr-u" style="width:0"></u></i><small id="hr-q"></small>
-      <div class="hr-btns"><button class="btn-outline" id="hr-tri">${tri === "taille" ? "Trier par date" : "Trier par taille"}</button>${parId.size ? `<button class="btn-outline hr-lib" id="hr-lib">Libérer de la place</button>` : ""}</div></div>`;
+      <div class="hr-btns">${parId.size ? `<button class="btn" id="hr-env">📲 ${trad("Partager sans internet")}</button>` : ""}<button class="btn-outline" id="hr-rec">📥 ${trad("Recevoir des audios")}</button><button class="btn-outline" id="hr-tri">${tri === "taille" ? "Trier par date" : "Trier par taille"}</button>${parId.size ? `<button class="btn-outline hr-lib" id="hr-lib">Libérer de la place</button>` : ""}</div></div>`;
     try { navigator.storage.estimate().then(e => { if (!w.isConnected || !e || !e.quota) return; const u = w.querySelector("#hr-u"), q = w.querySelector("#hr-q"); if (u) u.style.width = Math.max(1, Math.min(100, 100 * (e.usage || 0) / e.quota)).toFixed(1) + "%"; if (q) q.textContent = "Espace libre pour Lumu : " + tailleLisible(Math.max(0, e.quota - (e.usage || 0))); }); } catch (e) {}
     const bt = opt.querySelector("#hr-auto"); bt.onclick = () => { HORS.regler(!HORS.auto()); dessiner(); };
     opt.querySelector("#hr-wifi").onclick = () => { AUTODL.regler(!AUTODL.actif()); if (AUTODL.actif()) AUTODL.lancer(true); dessiner(); };
     opt.querySelector("#hr-tri").onclick = () => { tri = tri === "taille" ? "date" : "taille"; dessiner(); };
+    /* Partage sans internet : choisir les audios, puis Partage à proximité / Bluetooth / Xender */
+    const env = opt.querySelector("#hr-env");
+    if (env) env.onclick = () => {
+      const dispo = liste.filter(x => x.r).map(x => x.m);
+      ouvrirFeuille("📲 " + trad("Partager sans internet"), `<p style="margin:0 0 10px;opacity:.85">${esc(trad("Choisissez les audios, puis « Partage à proximité » ou « Bluetooth ». L'autre téléphone n'a pas besoin d'internet : il ouvre les fichiers avec Lumu."))}</p>
+        <label style="display:flex;gap:10px;align-items:center;padding:8px 0;font-weight:800"><input type="checkbox" id="pt-tout"> ${esc(trad("Tout choisir"))} (${dispo.length})</label>
+        <div style="max-height:46vh;overflow:auto">${dispo.map((m, i) => `<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #0001"><input type="checkbox" data-i="${i}"><span style="flex:1;min-width:0"><b dir="auto" data-notrad style="display:block;font-size:14px">${esc(m.title || "")}</b><small dir="auto" data-notrad style="opacity:.7">${esc(m.auteur || "")}</small></span></label>`).join("")}</div>
+        <button class="btn" id="pt-go" style="width:100%;margin-top:12px" disabled>📲 ${esc(trad("Envoyer"))}</button>`, (c, fermer) => {
+        const cases = [...c.querySelectorAll("[data-i]")], go = c.querySelector("#pt-go"), maj = () => { const n = cases.filter(x => x.checked).length; go.disabled = !n; go.textContent = "📲 " + trad("Envoyer") + (n ? " (" + n + ")" : ""); };
+        cases.forEach(x => x.onchange = maj);
+        c.querySelector("#pt-tout").onchange = e => { cases.forEach(x => x.checked = e.target.checked); maj(); };
+        go.onclick = async () => { const choix = cases.filter(x => x.checked).map(x => dispo[+x.dataset.i]); go.disabled = true; fermer(); await PARTAGE_HL.envoyer(choix); };
+      });
+    };
+    opt.querySelector("#hr-rec").onclick = () => {
+      const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = "audio/*,.mp3,.m4a,.json,application/json";
+      inp.onchange = async () => { const l = [...(inp.files || [])]; if (!l.length) return; toast(trad("Préparation") + "…"); const n = await PARTAGE_HL.recevoir(l); toast(n ? "📥 " + n + " " + trad("audio(s) ajouté(s) à vos téléchargements") : trad("Aucun audio reconnu.")); dessiner(); };
+      inp.click();
+    };
     const lib = opt.querySelector("#hr-lib");
     if (lib) lib.onclick = async () => { if (!confirm("Supprimer tous les audios téléchargés ?")) return; for (const id of [...parId.keys()]) await HORS.retirer(id); sauverLocal("dl_auto", []); dessiner(); };
     zone.innerHTML = "";
@@ -13732,6 +13805,17 @@ appliquerLangue();
     if (traitement) { relancer = true; return; }
     traitement = true;
     try {
+      /* Audios envoyés par un autre téléphone Lumu (partage sans internet) : directement dans « Mes téléchargements », sans compte */
+      { const lumu = attente.filter(x => PARTAGE_HL.estLumu(x.nom || x.n));
+        if (lumu.length) {
+          const fs = [];
+          for (const x of lumu) { try { const r = await fetch("/recu/" + encodeURIComponent(x.n)); if (r.ok) { const b = await r.blob(); fs.push(new File([b], x.nom || x.n, { type: x.t || b.type || "" })); } } catch (e) {} }
+          const n = await PARTAGE_HL.recevoir(fs);
+          attente = attente.filter(x => !lumu.includes(x)); sauverLocal(CLE_PARTAGE, attente.length ? attente : null);
+          if (n) { bandeau("📥 " + n + " " + trad("audio(s) ajouté(s) à vos téléchargements")); try { router("hors"); } catch (e) {} }
+          if (!attente.length) { attente = null; return; }
+        }
+      }
       const pret = () => !!(etat.profil && etat.chaine && etat.parentId);
       let essais = 0;
       while (!pret() && essais++ < 900) {
@@ -13739,7 +13823,15 @@ appliquerLangue();
         await new Promise(r => setTimeout(r, 1000));
       }
       if (!pret()) return;
-      if (!estCreateur() || !etat.chaine) { bandeau("Seuls les créateurs peuvent publier. Connectez-vous avec un compte créateur."); sauverLocal(CLE_PARTAGE, null); attente = null; return; }
+      if (!estCreateur() || !etat.chaine) {
+        /* Pas créateur : les audios reçus sont simplement gardés pour l'écoute sans connexion */
+        const l0 = attente; sauverLocal(CLE_PARTAGE, null); attente = null; const fs = [];
+        for (const x of l0) { try { const r = await fetch("/recu/" + encodeURIComponent(x.n)); if (r.ok) { const b = await r.blob(); fs.push(new File([b], x.nom || x.n, { type: x.t || b.type || "" })); } } catch (e) {} }
+        const n = await PARTAGE_HL.recevoir(fs);
+        bandeau(n ? "📥 " + n + " " + trad("audio(s) ajouté(s) à vos téléchargements") : "Seuls les créateurs peuvent publier. Connectez-vous avec un compte créateur.");
+        if (n) try { router("hors"); } catch (e) {}
+        return;
+      }
       const liste = attente; attente = null;
       sauverLocal(CLE_PARTAGE, null); /* une seule demande : la liste en attente est vidée dès qu'on la traite */
       const fichiers = [];
