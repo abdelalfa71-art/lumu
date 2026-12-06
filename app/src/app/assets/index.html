@@ -1519,19 +1519,25 @@ body.defile #micro-fab { transform: translateY(140%) scale(.6); opacity: 0; poin
 .acc-rap-tx { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; }
 .acc-rap-tx b { font-size: 15px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .acc-rap-tx small { color: #CFE3DA; font-size: 12px; }
-.au-sec { display: flex; align-items: center; gap: 8px; margin: 18px 4px 10px; font-weight: 800; font-size: 16px; color: #123C2B; }
-.au-sec small { background: #E8F2EE; color: #0F7B6C; border-radius: 99px; padding: 2px 9px; font-size: 12px; }
-.au-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
-.au-serie { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 0; border-radius: 18px; text-align: start; color: #fff; font: inherit; cursor: pointer; background: linear-gradient(150deg, var(--f), color-mix(in srgb, var(--f) 70%, #000)); box-shadow: 0 6px 16px rgba(0,0,0,.12); min-height: 128px; }
-.au-serie:active { transform: scale(.97); }
-.au-serie-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.au-serie-ic { width: 30px; height: 30px; border-radius: 9px; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
-.au-serie-n { font-size: 11px; font-weight: 700; background: rgba(255,255,255,.18); border-radius: 99px; padding: 3px 8px; white-space: nowrap; }
-.au-serie b { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.au-serie-b { display: flex; align-items: center; gap: 8px; margin-top: auto; }
-.au-serie-b i { flex: 1; height: 4px; border-radius: 9px; background: rgba(255,255,255,.25); overflow: hidden; display: block; }
-.au-serie-b u { display: block; height: 100%; background: #F2C43D; }
-.au-serie-b small { font-size: 11px; opacity: .9; }
+.au-tete { position: relative; text-align: center; padding: 20px 16px 18px; margin: 0 0 6px; border-radius: 18px; background: #EFE3C8; color: #123C2B; border: 1px solid #D9C08A; box-shadow: inset 0 0 0 4px #EFE3C8, inset 0 0 0 5px #C9A24E; }
+.au-av { width: 88px; height: 88px; margin: 0 auto 10px; border-radius: 50%; overflow: hidden; background: #123C2B; color: #F2D06B; display: grid; place-items: center; font-size: 34px; font-weight: 800; box-shadow: 0 0 0 3px #EFE3C8, 0 0 0 5px #B8892A, 0 8px 18px rgba(0,0,0,.18); }
+.au-tete h1 { margin: 0; font-size: 22px; color: #123C2B !important; }
+.au-tete p { color: #5a4520 !important; }
+.au-tete span b { display: block; font-size: 20px; color: #123C2B; } .au-tete span small { color: #7a5a1a; font-size: 12px; }
+.au-b1, .au-b2 { border-radius: 99px; padding: 10px 18px; font: inherit; font-weight: 800; cursor: pointer; }
+.au-b1 { border: 0; background: #123C2B; color: #F2D06B; }
+.au-b2 { border: 1.5px solid #123C2B; background: transparent; color: #123C2B; } .au-b2.on { background: #123C2B; color: #fff; }
+.au-sec { display: flex; align-items: center; gap: 10px; margin: 16px 2px 10px; font-weight: 800; font-size: 15px; color: #7a5a1a; white-space: nowrap; }
+.au-sec::before, .au-sec::after { content: ""; flex: 1; height: 1px; background: #B8892A; opacity: .45; }
+.au-liste { display: flex; flex-direction: column; gap: 9px; margin-bottom: 6px; }
+.au-serie { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; text-align: start; font: inherit; cursor: pointer; color: #123C2B; background: #F8F0DC; border: 1px solid #D9C08A; border-radius: 12px; padding: 11px 12px; box-shadow: inset 0 0 0 3px #F8F0DC, inset 0 0 0 4px #E6D3A5; }
+.au-serie:active { transform: scale(.98); }
+.au-etoile { width: 46px; height: 46px; flex: none; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 12px; background: #123C2B; clip-path: polygon(50% 0,61% 15%,79% 10%,80% 29%,98% 35%,88% 50%,98% 65%,80% 71%,79% 90%,61% 85%,50% 100%,39% 85%,21% 90%,20% 71%,2% 65%,12% 50%,2% 35%,20% 29%,21% 10%,39% 15%); }
+.au-serie-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.au-serie-t em { font-style: normal; font-family: 'Amiri', 'Noto Naskh Arabic', serif; color: #B8892A; font-size: 17px; line-height: 1.3; text-align: right; }
+.au-serie-t b { font-size: 15px; color: #123C2B; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.au-serie-t small { color: #8a6d2a; font-size: 12px; }
+.au-serie-p { flex: none; color: #B8892A; font-size: 16px; }
 #au-h, #au-l { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .acc-rap-imam { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; color: #F2D06B; cursor: pointer; padding: 4px 0; }
 .acc-a .acc-tuile { background: #FFFFFF !important; border-color: #ECE4CF !important; }
@@ -6459,13 +6465,13 @@ async function vueAuteur() {
   const h = w.querySelector("#au-h");
   const dessinerTete = () => {
     const suit = IMAMS_SUIVIS.suit(nom);
-    h.innerHTML = `<div style="padding:18px 16px 16px;border-radius:22px;background:linear-gradient(135deg,#0B3D2E,#0F7B6C);color:#fff;text-align:center;margin-bottom:14px">
-      <div style="width:92px;height:92px;margin:0 auto 10px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px #F2C43D,0 8px 20px rgba(0,0,0,.3);background:hsl(${teinte(nom)} 45% 32%);display:grid;place-items:center;font-size:36px;font-weight:800">${photo ? `<img src="${esc(photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(avatarLettre(nom.replace(/^cheikh /i, "")))}</div>
-      <h1 dir="auto" data-notrad style="margin:0;font-size:22px;color:#fff">${esc((fi && fi.nom) || nom)}</h1>${defunt ? `<p dir="rtl" data-notrad style="margin:4px 0 0;font-family:'Amiri',serif;font-size:20px;color:#F2C43D">رَحِمَهُ اللَّهُ</p>` : ""}
+    h.innerHTML = `<div class="au-tete">
+      <div class="au-av">${photo ? `<img src="${esc(photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(avatarLettre(nom.replace(/^cheikh /i, "")))}</div>
+      <h1 dir="auto" data-notrad>${esc((fi && fi.nom) || nom)}</h1>${defunt ? `<p dir="rtl" data-notrad style="margin:4px 0 0;font-family:'Amiri',serif;font-size:20px;color:#F2C43D">رَحِمَهُ اللَّهُ</p>` : ""}
       ${fi && fi.description ? `<p dir="auto" data-notrad style="margin:8px auto 0;max-width:520px;opacity:.9;font-size:14px;line-height:1.45">${esc(fi.description)}</p>` : ""}
-      <div style="display:flex;justify-content:center;gap:18px;margin:12px 0 4px">${[[nA, trad("audios")], [nV, trad("vidéos")], [ecoutes, trad("écoutés")]].filter(x => x[0] || x[1] === trad("écoutés")).map(([n, t]) => `<span><b style="display:block;font-size:20px">${n}</b><small style="opacity:.85">${t}</small></span>`).join("")}</div>
-      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap">${nA ? `<button type="button" id="au-go" style="border:0;border-radius:99px;padding:10px 18px;font:inherit;font-weight:800;background:#F2C43D;color:#14201b;cursor:pointer">▶ ${trad("Tout écouter")}</button>` : ""}
-      <button type="button" id="au-suivre" style="border:1.5px solid rgba(255,255,255,.7);border-radius:99px;padding:10px 18px;font:inherit;font-weight:800;background:${suit ? "rgba(255,255,255,.95)" : "transparent"};color:${suit ? "#0B3D2E" : "#fff"};cursor:pointer">${suit ? "🔔 " + trad("Suivi") : "🔕 " + trad("Suivre")}</button></div></div>`;
+      <div style="display:flex;justify-content:center;gap:18px;margin:12px 0 4px">${[[nA, trad("audios")], [nV, trad("vidéos")], [ecoutes, trad("écoutés")]].filter(x => x[0] || x[1] === trad("écoutés")).map(([n, t]) => `<span><b>${n}</b><small>${t}</small></span>`).join("")}</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap">${nA ? `<button type="button" id="au-go" class="au-b1">▶ ${trad("Tout écouter")}</button>` : ""}
+      <button type="button" id="au-suivre" class="au-b2${suit ? " on" : ""}">${suit ? "🔔 " + trad("Suivi") : "🔕 " + trad("Suivre")}</button></div></div>`;
     h.querySelector("#au-suivre").onclick = () => { const on = IMAMS_SUIVIS.basculer(nom); toast(on ? "🔔 " + trad("Vous serez prévenu de ses nouveaux cours, téléchargés en Wi-Fi.") : trad("Vous ne suivez plus cet imam.")); dessinerTete(); };
     const go = h.querySelector("#au-go"); if (go) go.onclick = () => { const a = l.filter(c => !c.embed_id && c.type === "audio"); AUD.file = a.slice(1, 40); lireDirect(a[0]); };
   };
@@ -6484,9 +6490,14 @@ async function vueAuteur() {
   const joliNom = t => { let x = String(t || "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
     x = x.replace(new RegExp("\\b(par\\s+)?(wazou\\s+)?((cheikh|oustaz|dr\\.?|sheikh|m)\\s+)?(" + motsImam.map(m => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(\\s+(" + motsImam.join("|") + "))*\\b", "gi"), " ");
     x = x.replace(/\([^)]*\)?/g, " ").replace(/(^|\s)\S{0,3}\)/g, " "); x = x.replace(/\s+/g, " ").replace(/^[\s\-.,:;|/]+|[\s\-.,:;|/(]+$/g, "").trim(); if (!x) x = String(t || "").replace(/_+/g, " ").trim(); return x.charAt(0).toUpperCase() + x.slice(1); };
-  z.innerHTML = (series.length ? `<div class="au-sec">📚 ${trad("Séries")} <small>${series.length}</small></div><div class="au-grille">${series.map((s, i) => { const n = s.items.filter(c => { const q = chargerLocal("pos_" + c.id, 0), d = c.duration_seconds || 0; return d ? q >= d * 0.9 : q > 60; }).length, pc = Math.round(100 * n / s.items.length);
-      return `<button type="button" data-s="${i}" class="au-serie" style="--f:${fonds[i % fonds.length]}"><span class="au-serie-h"><img src="icon-192.png" alt="" class="au-serie-ic"><span class="au-serie-n">${s.items.length} ${trad("cours")}</span></span><b dir="auto" data-notrad>${esc(joliNom(s.nom))}</b><span class="au-serie-b"><i><u style="width:${pc}%"></u></i>${n ? `<small>${n} ✔</small>` : `<small>▶</small>`}</span></button>`; }).join("")}</div>` : "")
-    + (autres.length ? `<div class="au-sec">🎧 ${series.length ? trad("Autres cours") : trad("Tous les cours")} <small>${autres.length}</small></div><div id="au-a" style="display:flex;flex-direction:column;gap:10px"></div>` : "");
+  /* Sous-titre arabe de la série (sourate d'après son numéro, sinon le thème) */
+  const sousAr = t => { const x = normRech(t), ar = /[\u0600-\u06FF][\u0600-\u06FF\s]{2,}/.exec(String(t || ""));
+    const n = +((/^(?:tafsir\s+)?0*(\d{1,3})\b/.exec(x) || [])[1] || 0), sour = n >= 1 && n <= 114 ? "سورة " + CORAN.NOMS_AR.split(",")[n - 1] : "";
+    const th = [[/oumd|umda/, "عمدة الأحكام"], [/question/, "سؤال وجواب"], [/tafs.*ramad|ramad.*tafs/, "تفسير رمضان"], [/lubab/, "لباب التأويل"], [/jalal/, "تفسير الجلالين"], [/tafs/, "تفسير القرآن الكريم"], [/hidju|hajj|umra|omra/, "الحج والعمرة"], [/khu?d?ba|khouba|khutba/, "خطبة"], [/hadi[st]|hadith/, "حديث"], [/dou?a|الدعا/, "الدعاء"], [/sira|sirat/, "السيرة النبوية"], [/fiqh|fikh/, "الفقه"], [/tawhid/, "التوحيد"], [/ramad/, "رمضان"]].find(r => r[0].test(x));
+    return sour ? (/tafs/.test(x) ? "تفسير " + sour : sour) : th ? th[1] : ar ? ar[0].trim().split(/\s+/).slice(0, 4).join(" ") : ""; };
+  z.innerHTML = (series.length ? `<div class="au-sec">📚 ${trad("Séries")} (${series.length})</div><div class="au-liste">${series.map((s, i) => { const n = s.items.filter(c => { const q = chargerLocal("pos_" + c.id, 0), d = c.duration_seconds || 0; return d ? q >= d * 0.9 : q > 60; }).length, ar = sousAr(joliNom(s.nom));
+      return `<button type="button" data-s="${i}" class="au-serie"><span class="au-etoile">${s.items.length}</span><span class="au-serie-t">${ar ? `<em dir="rtl" lang="ar" data-notrad>${esc(ar)}</em>` : ""}<b dir="auto" data-notrad>${esc(joliNom(s.nom))}</b><small>${n ? n + " " + trad("écoutés") + " · " : ""}${s.items.length} ${trad("cours")}</small></span><span class="au-serie-p">▶</span></button>`; }).join("")}</div>` : "")
+    + (autres.length ? `<div class="au-sec">🎧 ${series.length ? trad("Autres cours") : trad("Tous les cours")} (${autres.length})</div><div id="au-a" style="display:flex;flex-direction:column;gap:10px"></div>` : "");
   z.querySelectorAll("[data-s]").forEach(b => b.onclick = () => router("serie", { x: series[+b.dataset.s] }));
   const za = z.querySelector("#au-a");
   if (za) autres.forEach((c, i) => { if (c.embed_id) { const b = document.createElement("button"); b.type = "button"; b.className = "ec-row"; b.style.margin = "0"; b.innerHTML = `<span class="ec-cv" style="display:grid;place-items:center;font-size:22px">▶</span><div class="ec-tx"><b dir="auto" data-notrad>${esc(c.title)}</b><small>${trad("Vidéo")}</small></div>`; b.onclick = () => lireDirect(c); za.appendChild(b); return; }
