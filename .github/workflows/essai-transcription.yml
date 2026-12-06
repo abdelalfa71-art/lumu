@@ -1,0 +1,17 @@
+name: essai-transcription
+on:
+  workflow_dispatch:
+  push:
+    paths: [transcription/essai.py, .github/workflows/essai-transcription.yml]
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q faster-whisper==1.1.1 transformers==4.46.3 torch==2.5.1 --extra-index-url https://download.pytorch.org/whl/cpu soundfile accelerate
+      - run: python transcription/essai.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: resultat, path: resultat.md }
