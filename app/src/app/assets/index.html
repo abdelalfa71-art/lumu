@@ -1519,6 +1519,7 @@ body.defile #micro-fab { transform: translateY(140%) scale(.6); opacity: 0; poin
 .acc-rap-tx { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; }
 .acc-rap-tx b { font-size: 15px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .acc-rap-tx small { color: #CFE3DA; font-size: 12px; }
+.acc-rap-imam { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; color: #F2D06B; cursor: pointer; padding: 4px 0; }
 .acc-a .acc-tuile { background: #FFFFFF !important; border-color: #ECE4CF !important; }
 :root[data-theme="dark"] .acc-a .acc-tuile { background: var(--surface) !important; border-color: var(--bordure) !important; }
 /* Barre du bas et bouton discussion aux couleurs vert et or */
@@ -2572,7 +2573,7 @@ function vueFlux() {
       : `<img class="d-media image" alt="" aria-hidden="true" src="${esc(urlMedia(c.fichier_path))}" loading="lazy">`;
     const moi = ch.id && etat.chaine && ch.id === etat.chaine.id;
     el.innerHTML = `${media}<div class="d-pause" aria-hidden="true">${ico("play", 60, true)}</div><div class="d-coeur" aria-hidden="true">${ico("heart", 110, true)}</div>
-      <div class="d-bas"><button class="d-chaine" data-a="chaine" dir="auto">@${esc(nom)}</button><p class="d-titre" dir="auto">${esc(c.title)}</p>${c.description ? `<p class="d-desc" dir="auto">${esc(c.description.slice(0, 120))}</p>` : ""}${(c.duration_seconds || 0) > 600 ? `<button class="d-long" data-a="ouvrir">▶ ${fmtDuree(c.duration_seconds)}</button>` : ""}</div>
+      <div class="d-bas"><button class="d-chaine" data-a="chaine" dir="auto">${c.auteur ? "👤 " + esc(c.auteur) : "@" + esc(nom)}</button><p class="d-titre" dir="auto">${esc(c.title)}</p>${c.description ? `<p class="d-desc" dir="auto">${esc(c.description.slice(0, 120))}</p>` : ""}${(c.duration_seconds || 0) > 600 ? `<button class="d-long" data-a="ouvrir">▶ ${fmtDuree(c.duration_seconds)}</button>` : ""}</div>
       <div class="d-actions">
         <div class="d-av"><button class="d-avatar" data-a="chaine" aria-label="${esc(nom)}" style="background:hsl(${teinte(nom)} 55% 38%)">${avatarLettre(nom)}</button>${ch.id && !moi && !mesAbos.has(ch.id) ? `<button class="d-plus" data-a="abo" data-ch="${ch.id}" aria-label="S'abonner">+</button>` : ""}</div>
         ${c.externe ? `<div class="d-act" style="pointer-events:none"><span style="font-size:26px">👁</span><span>${fmtNb(c.views_count || 0)}</span></div><div class="d-act" style="pointer-events:none;font-size:11px;opacity:.85"><span>IslamHouse</span></div>` : `<button class="d-act" data-a="like" aria-label="J'aime">${ico("heart", 30)}<span>${fmtNb(c.likes_count)}</span></button>
@@ -2629,7 +2630,7 @@ function vueFlux() {
       const r = await sb.from("yt_abonnements").insert({ channel_id: ch.id });
       if (!r.error) { mesAbos.add(ch.id); defil.querySelectorAll(`.d-plus[data-ch="${ch.id}"]`).forEach(x => x.remove()); }
     };
-    el.querySelectorAll('[data-a="chaine"]').forEach(x => { x.onclick = ev => { ev.stopPropagation(); if (ch.id) router("chaine", { id: ch.id }); }; });
+    el.querySelectorAll('[data-a="chaine"]').forEach(x => { x.onclick = ev => { ev.stopPropagation(); if (c.auteur && !c.externe) router("auteur", { nom: c.auteur }); else if (ch.id) router("chaine", { id: ch.id }); }; });
     if (b("ouvrir")) b("ouvrir").onclick = ev => { ev.stopPropagation(); if (c.embed_id) ouvrirPE(c); else router("contenu", { id: c.id, c }); };
     // toucher simple : pause/lecture ; double toucher : j'aime
     let dernier = 0, attente = null;
@@ -2700,7 +2701,10 @@ function vueFlux() {
       } else if (enRappels) {
         /* D'abord les rappels de l'Accueil, puis les autres vidéos de Lumu, en faisant glisser */
         if (!total) {
-          const l = etat.fluxListe || [], vus = new Set(l.map(x => x.id));
+          let l = etat.fluxListe || []; const imam = etat.fluxImam; etat.fluxImam = null;
+          /* Ouvert depuis une vidéo d'un imam : ses autres vidéos viennent juste après */
+          if (imam && l.length && !String(etat.fluxSuite || "").startsWith("ih:")) { try { const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").ilike("auteur", imam).in("type", ["video", "reel"]).order("published_at", { ascending: false }).limit(80); const d0 = new Set(l.map(x => x.id)), siens = (r.data || []).filter(x => !d0.has(x.id) && x.embed_source !== "lien"); const k = 1 + l.slice(1).findIndex(x => String(x.auteur || "").toLowerCase().trim() !== imam.toLowerCase().trim()); const pos = k > 0 ? k : l.length; l = l.slice(0, pos).concat(siens, l.slice(pos)); } catch (e) {} }
+          const vus = new Set(l.map(x => x.id));
           let autres = []; const ihl = /^ih:(fr|ff|ha)$/.exec(etat.fluxSuite || "");
           if (ihl) { try { if (!IH.d[ihl[1]]) await IH.charger(ihl[1]); autres = GOUT.disperser((videosIH(ihl[1]) || []).filter(x => !vus.has(x.id))); } catch (e) {} }
           else try { const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").in("type", ["video", "reel"]).order("published_at", { ascending: false }).limit(400); autres = GOUT.disperser((r.data || []).filter(x => !vus.has(x.id))); } catch (e) {}
@@ -8178,14 +8182,19 @@ async function vueAujourdhui() {
     if (!data.length) { zr.innerHTML = `<p style="opacity:.7;margin:0">Bientôt un nouveau rappel.</p>`; return; }
     const mini = c => { try { return (c.embed_source === "youtube" && /^[\w-]{11}$/.test(c.embed_id || "") && !c.cover_path) ? "https://i.ytimg.com/vi/" + c.embed_id + "/hqdefault.jpg" : (ytMini(c) || (c.cover_path ? urlMedia(c.cover_path) : "")); } catch (e) { return ""; } };
     zr.innerHTML = `<div class="rap-car" id="rap-car">${data.map((c, k) => { const img = mini(c), nom = (c.yt_channels && c.yt_channels.name) || APP_NOM;
-      return `<button type="button" class="acc-rap" data-k="${k}" aria-label="${esc(c.title || "")}"><span class="acc-rap-img">${img ? `<img src="${esc(img)}" alt="" loading="${k ? "lazy" : "eager"}" onerror="this.remove()">` : ""}<span class="acc-rap-play">▶</span>${c.duration_seconds ? `<span class="acc-rap-d">${esc(fmtDuree(c.duration_seconds))}</span>` : ""}</span><span class="acc-rap-tx"><b dir="auto">${esc(c.title || "")}</b><small>${esc([c.auteur, nom].filter(Boolean).join(" · "))}</small></span></button>`; }).join("")}</div>
+      return `<button type="button" class="acc-rap" data-k="${k}" aria-label="${esc(c.title || "")}"><span class="acc-rap-img">${img ? `<img src="${esc(img)}" alt="" loading="${k ? "lazy" : "eager"}" onerror="this.remove()">` : ""}<span class="acc-rap-play">▶</span>${c.duration_seconds ? `<span class="acc-rap-d">${esc(fmtDuree(c.duration_seconds))}</span>` : ""}</span><span class="acc-rap-tx"><b dir="auto">${esc(c.title || "")}</b><small>${c.auteur ? `<span class="acc-rap-imam" role="link" tabindex="0" data-imam="${k}">${esc(c.auteur)}</span> · ` : ""}${esc(nom)}</small></span></button>`; }).join("")}</div>
       ${data.length > 1 ? `<div class="rap-pts" aria-hidden="true">${data.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</div>` : ""}`;
     const car = zr.querySelector("#rap-car"), pts = zr.querySelectorAll(".rap-pts i");
+    /* Nom de l'imam : ouvre directement sa page */
+    car.querySelectorAll("[data-imam]").forEach(sp => { const va = ev => { ev.stopPropagation(); ev.preventDefault(); router("auteur", { nom: data[+sp.dataset.imam].auteur }); }; sp.onclick = va; sp.onkeydown = ev => { if (ev.key === "Enter") va(ev); }; });
     car.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
       const k = +b.dataset.k, c = data[k];
       if (c.type === "audio" || c.embed_source === "lien") { lireDirect(c); return; }
-      /* Vidéo : plein écran comme Facebook, puis les rappels suivants en faisant glisser */
-      etat.fluxListe = data.slice(k).concat(data.slice(0, k)).filter(x => x.type !== "audio" && x.embed_source !== "lien"); etat.fluxSuite = "lumu"; etat.fluxTitre = "Rappels"; router("rappels");
+      /* Vidéo : s'ouvre en plein écran, puis on fait défiler les autres vidéos du même imam, puis les autres rappels */
+      const ok = x => x.type !== "audio" && x.embed_source !== "lien", cle = x => String(x.auteur || "").toLowerCase().trim();
+      const meme = cle(c) ? pool.filter(x => x !== c && ok(x) && cle(x) === cle(c)) : [];
+      const vus = new Set([c.id, ...meme.map(x => x.id)]);
+      etat.fluxListe = [c, ...meme, ...data.slice(k + 1).concat(data.slice(0, k)).filter(x => ok(x) && !vus.has(x.id))]; etat.fluxSuite = "lumu"; etat.fluxTitre = "Rappels"; etat.fluxImam = c.auteur || null; router("rappels");
     });
     let t = 0; car.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => { const c0 = car.firstElementChild; if (!c0) return; const pas = c0.getBoundingClientRect().width + 12, k = Math.round(Math.abs(car.scrollLeft) / pas); pts.forEach((p, n) => p.classList.toggle("on", n === k)); }, 60); }, { passive: true });
   } catch (e) {}
