@@ -22,7 +22,7 @@ from faster_whisper import WhisperModel
 for taille in ["small", "large-v3"]:
     m = WhisperModel(taille, device="cpu", compute_type="int8")
     for nom, wav in fichiers:
-        t0 = time.time(); seg, info = m.transcribe(wav, beam_size=1, vad_filter=True)
+        import soundfile as _sf; _a, _ = _sf.read(wav, dtype="float32"); t0 = time.time(); seg, info = m.transcribe(_a, beam_size=1, vad_filter=True)
         txt = " ".join(s.text.strip() for s in seg)
         note(f"\n### WHISPER {taille} | {nom} | langue détectée {info.language} ({info.language_probability:.2f}) | {time.time()-t0:.0f}s pour 90s\n{txt[:900]}")
 
