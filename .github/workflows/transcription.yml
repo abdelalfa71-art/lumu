@@ -1,8 +1,8 @@
 name: Transcription des audios
-# Plusieurs robots en parallèle transcrivent les audios (recherche d'un mot dans les cours). Relancé toutes les 6 heures jusqu'à la fin.
+# Plusieurs robots en parallèle transcrivent les audios (recherche d'un mot dans les cours). Relancé dès qu'une série se termine, jusqu'à la fin.
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -34,4 +34,4 @@ jobs:
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q faster-whisper "transformers<5" soundfile accelerate
       - run: python transcription/transcrire.py
         env:
-          DUREE_MAX: "18900"
+          DUREE_MAX: "17400"
