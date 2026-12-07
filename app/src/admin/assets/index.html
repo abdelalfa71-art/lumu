@@ -369,14 +369,30 @@ const views={
   async imams(m){
     const {data,error}=await sb.rpc('yt_admin_imams');if(error)throw error;
     const L=(data||[]).sort((a,b)=>b.n-a.n),noms=L.map(x=>x.nom);
+    /* Profils : liaison Telegram (publication autonome) et numéros de dons */
+    const PR={};try{((await sb.rpc('yt_admin_imams_profils')).data||[]).forEach(x=>PR[x.nom]=x)}catch(e){}
+    let BOT='';try{const r=await sb.rpc('yt_admin_telegram');BOT=(r.data&&(r.data.bot||r.data.bot_nom))||''}catch(e){}
     m.innerHTML=`<p class="mut">${L.length} imams. Touchez « Modifier » pour renommer (tous ses contenus suivent), ajouter une description ou une photo, ou fusionner deux noms qui désignent la même personne.</p>
       ${L.map((x,i)=>`<div class="card"><div class="row" style="align-items:center"><span style="display:flex;gap:10px;align-items:center;min-width:0">${x.photo_url?`<img src="${esc(x.photo_url)}" width="44" height="44" style="border-radius:50%;object-fit:cover;flex:none" alt="">`:'<span style="font-size:30px">🎙</span>'}<span style="min-width:0"><b>${esc(x.nom)}</b><div class="mut">${x.audios} audios · ${x.videos} vidéos · ${x.vues} vues</div>${x.description?`<div class="mut">${esc(x.description)}</div>`:''}</span></span>
-      <span class="btns" style="flex:none"><button class="b-gr" data-ed="${i}">✏️ Modifier</button><button class="b-gr" data-fu="${i}">🔗 Fusionner</button><button class="b-gr" data-vo="${i}">📂 Contenus</button></span></div></div>`).join('')}`;
+      <span class="btns" style="flex:none">${(PR[x.nom]||{}).relie?'<span class="tag ok">🤖 Telegram relié</span>':''}${((PR[x.nom]||{}).numeros||[]).length?'<span class="tag ok">💰 Dons</span>':''}<button class="b-gr" data-tg="${i}">🤖 Telegram</button><button class="b-gr" data-dn="${i}">💰 Dons</button><button class="b-gr" data-ed="${i}">✏️ Modifier</button><button class="b-gr" data-fu="${i}">🔗 Fusionner</button><button class="b-gr" data-vo="${i}">📂 Contenus</button></span></div></div>`).join('')}`;
     m.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.ed];const nn=prompt('Nom de l\'imam :',x.nom);if(nn===null)return;const de=prompt('Description (facultatif) :',x.description||'');if(de===null)return;const ph=prompt('Adresse d\'une photo (facultatif, seulement si vous avez le droit de l\'utiliser) :',x.photo_url||'');if(ph===null)return;
       act(()=>sb.rpc('yt_admin_imam_enregistrer',{p_nom:x.nom,p_nouveau_nom:nn.trim()||x.nom,p_description:de.trim(),p_photo_url:ph.trim()}),'Imam enregistré')});
     m.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.fu];const v=prompt('Fusionner « '+x.nom+' » avec quel imam ? Écrivez le nom exact :\n\n'+noms.filter(n=>n!==x.nom).slice(0,40).join('\n'));if(!v||!v.trim()||v.trim()===x.nom)return;
       if(!noms.includes(v.trim())&&!confirm('« '+v.trim()+' » n\'existe pas encore. Le créer ?'))return;
       if(confirm('Tous les contenus de « '+x.nom+' » passeront à « '+v.trim()+' ». Continuer ?'))act(()=>sb.rpc('yt_admin_imam_fusionner',{p_de:x.nom,p_vers:v.trim()}),'Imams fusionnés')});
+    /* L'imam publie lui-même : code à envoyer au robot Telegram */
+    m.querySelectorAll('[data-tg]').forEach(b=>b.onclick=async()=>{const x=L[+b.dataset.tg],p=PR[x.nom]||{};
+      if(p.relie){if(confirm('« '+x.nom+' » publie déjà lui-même depuis Telegram.\n\nDélier son compte (il ne pourra plus publier) ?'))act(()=>sb.rpc('yt_admin_imam_delier',{p_nom:x.nom}),'Compte délié');return}
+      try{const {data:c,error:e}=await sb.rpc('yt_admin_imam_code',{p_nom:x.nom});if(e)throw e;
+        const msg='Assalamou alaykoum. Pour publier vos cours dans Lumu :\n1. Ouvrez Telegram et cherchez '+(BOT?'@'+BOT:'le robot de Lumu')+'\n2. Envoyez-lui : /start '+c+'\n3. Ensuite, envoyez-lui vos audios et vidéos : ils sont publiés à votre nom.';
+        try{await navigator.clipboard.writeText(msg)}catch(_){}
+        alert('Code pour « '+x.nom+' » : '+c+'\n\nMessage copié, à envoyer à l\'imam (WhatsApp…) :\n\n'+msg);show()}catch(e){alert(e.message||e)}});
+    /* Dons directs : numéros Mobile Money de l'imam, affichés sur sa page */
+    m.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.dn],p=PR[x.nom]||{},n=p.numeros||[];
+      const a=prompt('Numéro Orange Money de « '+x.nom+' » (laisser vide si aucun) :',(n.find(y=>/orange/i.test(y.op))||{}).numero||'');if(a===null)return;
+      const c=prompt('Numéro MTN Mobile Money (laisser vide si aucun) :',(n.find(y=>/mtn/i.test(y.op))||{}).numero||'');if(c===null)return;
+      const nums=[];if(a.trim())nums.push({op:'Orange Money',numero:a.trim(),ussd:'#150*1*1*{num}*{montant}#'});if(c.trim())nums.push({op:'MTN Mobile Money',numero:c.trim(),ussd:'*126*1*1*{num}*{montant}#'});
+      act(()=>sb.rpc('yt_admin_imam_regler',{p_nom:x.nom,p_numeros:nums,p_langue:p.langue||null}),nums.length?'Dons ouverts pour '+x.nom:'Dons fermés pour '+x.nom)});
     m.querySelectorAll('[data-vo]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.vo];views._F={q:'',st:'',ty:'',cat:'',ch:'',im:x.nom==='(sans imam)'?'__sans':x.nom,lg:''};tab='contenus';show()});
   },
   async communaute(m){
