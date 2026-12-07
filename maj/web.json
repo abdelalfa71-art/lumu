@@ -1,6 +1,6 @@
 {
- "v": 341,
- "commit": "7532479243d1fbdc53d21fb745e0c318201d4f23",
+ "v": 342,
+ "commit": "7d98c467f599dfc4b2c1fc0bbb26576c2bb78888",
  "natif_min": 2,
  "fichiers": {
   "LICENSE-fluentui-emoji.txt": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
@@ -35,9 +35,9 @@
   "icon-192.png": "05dc5e28b346f7116ac3be1c14f1482db1e0691a435cb83260796d63979ddca4",
   "icon-512.png": "1169f5b829d113d53b21f0f706914a939d48c53cc3bc9979fa9bd3ebd464b85b",
   "icon-maskable-512.png": "6a85dbf74b4549c32b06fe5b4c4e22b695c6f59d3556edd4b44bbe0dd4b92dee",
-  "index.html": "2950c6af2084486177d89874ac3631211863faf767572d21e4cdefa95de518db",
+  "index.html": "46cd67d42c623ca19a2398016b0edf39f2af083d8c2a6a11ea1f7f9ede1ea9c9",
   "lumu-logo.svg": "09e40731ac5e248f02281dd765649c646c3c605e244ad816ecb5a899694e8551",
   "manifest.json": "9e11979e5fbf401883b7c18df49cc8cfd265e6fea2555885567d6c445dab6863",
-  "sw.js": "c682ac85aaef04a7d9a2461ba4d11a4bc0b8e7a67de8789932c3f23f6803003a"
+  "sw.js": "5dbc872520bdf865520739f2a90baf5b14a6b29d3984e65d0256c608576a8318"
  }
 }
