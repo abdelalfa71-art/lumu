@@ -2173,10 +2173,13 @@ try {
 } catch (e) {}
 /* Espace retiré depuis Lumu Admin : ses contenus disparaissent de toute l'application (listes, recherche, chaînes, Accueil…) */
 function typesRetires() { try { const off = (CONFIG && CONFIG.pages_off) || []; return { video: off.includes("voir"), audio: off.includes("ecouter") }; } catch (e) { return {}; } }
-function contenuRetire(c) { const r = typesRetires(); return !!c && ((r.video && (c.type === "video" || c.type === "reel")) || (r.audio && c.type === "audio" && c.category !== "Coran")); }
+function contenuRetire(c) { const r = typesRetires(); if (!c) return false; if ((r.video && (c.type === "video" || c.type === "reel")) || (r.audio && c.type === "audio" && c.category !== "Coran")) return true; try { if ((c.type === "audio" || c.type === "video" || c.type === "reel") && !langOk(c)) return true; } catch (e) {} return false; }
 { const fromOrig = sb.from.bind(sb);
   sb.from = t => { const b = fromOrig(t); if (t !== "yt_contenus") return b; const sel = b.select.bind(b);
-    b.select = (...a) => { let q = sel(...a); const r = typesRetires(); if (r.video) q = q.not("type", "in", "(video,reel)"); if (r.audio) q = q.or("type.neq.audio,category.eq.Coran"); return q; }; return b; }; }
+    b.select = (...a) => { let q = sel(...a); const r = typesRetires(); if (r.video) q = q.not("type", "in", "(video,reel)"); if (r.audio) q = q.or("type.neq.audio,category.eq.Coran");
+      /* Langues choisies : seuls les contenus de ces langues (Coran toujours visible) */
+      try { const l = (typeof mesLangues === "function" && mesLangues()) || null; if (l && l.length && !b._toutesLangues) { const ok = l.filter(x => /^[a-z]{2,3}$/.test(x)); if (ok.length) q = q.or(`category.eq.Coran,langue_contenu.in.(${ok.join(",")})${ok.includes("ff") ? ",langue_contenu.is.null" : ""}`); } } catch (e) {}
+      return q; }; return b; }; }
 
 const app = document.getElementById("app");
 let etat = { route: "connexion", parentId: null, enfant: null, niveaux: [], matieres: [], params: {}, compteNom: false, profil: null, chaine: null, envoiEnCours: false, lienEnAttente: null, lienChaine: null, pile: [], racine: "flux", son: chargerLocal("son_flux", true) };
@@ -3125,7 +3128,7 @@ async function init() {
   } else if (!chargerLocal("num_sortie", false) && await NUM.reconnecter()) {
     router("flux");
   } else {
-    if (!etat.lienEnAttente && !etat.lienChaine && !etat.lienGroupe && !etat.lienRoute && !mesLangues()) router("langues-choix"); else router("flux");
+    if (!etat.lienEnAttente && !etat.lienChaine && !etat.lienGroupe && !etat.lienRoute && (!mesLangues() || mesLangues().length > 3)) router("langues-choix"); else router("flux");
   }
 }
 
@@ -7493,23 +7496,27 @@ function sourcesLangue() {
 }
 const LANGS5 = [["ff", "Fulfulde", "🐄"], ["ha", "Haoussa", "🌾"], ["fr", "Français", "🇫🇷"], ["ar", "العربية", "🕌"], ["en", "English", "🌍"]];
 function mesLangues() { const l = chargerLocal("mes_langues", null); return Array.isArray(l) && l.length ? l : null; }
-function langOk(c) { if (chargerLocal("mode_enfants", false) && c.category !== "Enfants") return false; const l = mesLangues(); return !l || !c.langue_contenu || l.includes(c.langue_contenu); }
+/* Langues choisies (1 à 3) : on ne montre que les audios et vidéos dans ces langues. Le Coran reste toujours visible.
+   Un contenu sans langue indiquée vient des imams de Lumu : il est compté comme du foulfouldé. */
+function langueDe(c) { return (c && c.langue_contenu) || "ff"; }
+function langOk(c) { if (chargerLocal("mode_enfants", false) && c.category !== "Enfants") return false; const l = mesLangues(); return !l || !c || c.category === "Coran" || l.includes(langueDe(c)); }
 function nomLangue(k) { const x = LANGS5.find(l => l[0] === k); return x ? x[1] : ""; }
 function vueLanguesChoix() {
   const w = document.createElement("div");
   w.className = "ecran lc";
   const choix = new Set(mesLangues() || []);
-  w.innerHTML = `<div class="lc-tete">${lumuSVG(72)}<h1>Quelle langue ?</h1><p>Touchez une ou plusieurs langues</p></div><div class="lc-liste" id="l"></div><button class="btn lc-go" id="go" disabled>Continuer</button>`;
+  w.innerHTML = `<div class="lc-tete">${lumuSVG(72)}<h1>Quelle langue ?</h1><p>Choisissez de 1 à 3 langues</p></div><div class="lc-liste" id="l"></div><button class="btn lc-go" id="go" disabled>Continuer</button>`;
   app.appendChild(w);
   const zone = w.querySelector("#l"), go = w.querySelector("#go");
   LANGS5.forEach(([k, nom, em]) => {
     const b = document.createElement("button"); b.className = "lc-tuile" + (choix.has(k) ? " on" : ""); b.setAttribute("aria-pressed", choix.has(k));
     b.innerHTML = `<span class="lc-em" aria-hidden="true">${em}</span><b dir="auto">${esc(nom)}</b><i class="lc-ck" aria-hidden="true">✓</i>`;
-    b.onclick = () => { choix.has(k) ? choix.delete(k) : choix.add(k); b.classList.toggle("on", choix.has(k)); b.setAttribute("aria-pressed", choix.has(k)); go.disabled = !choix.size; };
+    b.onclick = () => { if (!choix.has(k) && choix.size >= 3) { toast(trad("3 langues au maximum")); return; } choix.has(k) ? choix.delete(k) : choix.add(k); b.classList.toggle("on", choix.has(k)); b.setAttribute("aria-pressed", choix.has(k)); go.disabled = !choix.size; };
     zone.appendChild(b);
   });
+  if (choix.size > 3) { choix.clear(); zone.querySelectorAll(".lc-tuile").forEach(t => { t.classList.remove("on"); t.setAttribute("aria-pressed", false); }); }
   go.disabled = !choix.size;
-  go.onclick = () => { sauverLocal("mes_langues", [...choix]); router(etat.params && etat.params.retour ? etat.params.retour : (chargerLocal("tuto_vu", false) ? "flux" : "tutoriel")); };
+  go.onclick = () => { if (!choix.size || choix.size > 3) return; sauverLocal("mes_langues", [...choix]); router(etat.params && etat.params.retour ? etat.params.retour : (chargerLocal("tuto_vu", false) ? "flux" : "tutoriel")); };
 }
 
 /* Tutoriel du premier lancement : 2 écrans simples, affiché une seule fois */
