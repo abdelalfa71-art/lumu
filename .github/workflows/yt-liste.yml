@@ -1,0 +1,28 @@
+name: Liste d'une chaîne YouTube (titres seulement)
+# Récupère seulement la liste des vidéos (titre, identifiant, durée) pour les intégrer avec le lecteur officiel YouTube.
+# Aucune vidéo n'est téléchargée.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [yt/chaines.txt, .github/workflows/yt-liste.yml]
+permissions:
+  contents: write
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q yt-dlp
+      - run: |
+          while read -r nom url; do
+            [ -z "$nom" ] && continue
+            for onglet in videos shorts streams; do
+              yt-dlp --flat-playlist --dump-single-json --no-warnings "$url/$onglet" > "yt/$nom-$onglet.json" || rm -f "yt/$nom-$onglet.json"
+            done
+          done < yt/chaines.txt
+          ls -la yt
+      - run: |
+          git config user.name "lumu-robot"; git config user.email "robot@lumu.local"
+          git add yt/*.json && git commit -m "Liste YouTube mise à jour [skip ci]" && git push || echo "rien de nouveau"
