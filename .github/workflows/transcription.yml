@@ -1,0 +1,37 @@
+name: Transcription des audios
+# Plusieurs robots en parallèle transcrivent les audios (recherche d'un mot dans les cours). Relancé toutes les 6 heures jusqu'à la fin.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "transcription/transcrire.py"
+      - ".github/workflows/transcription.yml"
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: transcription
+  cancel-in-progress: false
+jobs:
+  transcrire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        robot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-mms-whisper-v1
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q faster-whisper "transformers<5" soundfile accelerate
+      - run: python transcription/transcrire.py
+        env:
+          DUREE_MAX: "18900"
