@@ -1,1 +1,1 @@
-convertir 3 (48 kbit/s, Coran et invocations exclus — audios ajoutés depuis la dernière fois)
+purger 2 (effacer les anciens fichiers remplacés par leur version allégée)
