@@ -1569,6 +1569,12 @@ body.defile #micro-fab { transform: translateY(140%) scale(.6); opacity: 0; poin
 .dr-bandeau .dr-pt { grid-row: span 2; }
 .dr-bandeau b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dr-bandeau small { color: #F2D06B; grid-column: 2; }
 .dr-bandeau i { grid-row: 1 / span 2; grid-column: 3; font-style: normal; width: 36px; height: 36px; border-radius: 50%; background: #F2D06B; color: #123C2B; display: grid; place-items: center; }
+.da-liste { display: flex; flex-direction: column; gap: 8px; }
+.da-l { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: start; font: inherit; color: inherit; background: #F8F0DC; border: 1px solid #D9C08A; border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.da-t { flex: none; font-weight: 800; color: #123C2B; white-space: nowrap; }
+.da-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.da-tx b { color: #123C2B; } .da-tx small { color: #8a6d2a; } .da-tx q { color: #3a2a12; font-size: 14px; quotes: "« " " »"; }
+.da-tx mark { background: #F2D06B; color: #123C2B; border-radius: 3px; padding: 0 2px; }
 #au-h, #au-l { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .acc-rap-imam { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; color: #F2D06B; cursor: pointer; padding: 4px 0; }
 .acc-a .acc-tuile { background: #FFFFFF !important; border-color: #ECE4CF !important; }
@@ -7228,12 +7234,31 @@ function vueDecouvrir() {
 }
 
 /* ---------- Recherche ---------- */
+/* ---------- Recherche dans les audios (transcriptions minutées) : on touche, l'audio démarre au moment exact ---------- */
+const NORM_A = "àâäáãåçéèêëíìîïñóòôöõúùûüýÿɓɗŋƴÀÂÄÁÇÉÈÊËÍÎÏÑÓÔÖÚÙÛÜÝƁƊŊƳ", NORM_B = "aaaaaaceeeeiiiinooooouuuuyybdnyaaaaceeeeiiinooouuuuybdny";
+function normRechAudio(t) { let o = ""; for (const ch of String(t || "")) { const i = NORM_A.indexOf(ch); if (ch === "'" || ch === "’") continue; o += i >= 0 ? NORM_B[i] : ch; } return o.toLowerCase().replace(/\s+/g, " ").trim(); }
+async function rechercheDansAudios(q) {
+  const { data, error } = await sb.rpc("lumu_recherche_audios", { p_q: normRechAudio(q), p_limite: 30 });
+  if (error) return [];
+  return (data || []).filter(x => { try { return langOk({ category: "", langue_contenu: null, ...x }); } catch (e) { return true; } });
+}
+function afficherDansAudios(z, L, q) {
+  if (!L.length) { z.innerHTML = ""; return; }
+  const mot = normRechAudio(q);
+  const souligne = t => { const n = normRechAudio(t), i = n.indexOf(mot); if (i < 0) return esc(t.slice(0, 140)); const a = Math.max(0, i - 50); return (a ? "…" : "") + esc(t.slice(a, i)) + "<mark>" + esc(t.slice(i, i + mot.length)) + "</mark>" + esc(t.slice(i + mot.length, i + mot.length + 70)) + "…"; };
+  z.innerHTML = `<h2 class="titre-section" style="margin-top:14px">🔎 ${trad("Dans les audios")} <small style="opacity:.7">(${L.length})</small></h2><div class="da-liste">${L.map((x, i) => `<button type="button" class="da-l" data-i="${i}"><span class="da-t">▶ ${fmtDuree(x.debut)}</span><span class="da-tx"><b dir="auto" data-notrad>${esc(x.title || "")}</b><small dir="auto" data-notrad>${esc(x.auteur || "")}</small><q dir="auto" data-notrad>${souligne(x.extrait || "")}</q></span></button>`).join("")}</div><p class="sous" style="font-size:12px">${trad("Texte reconnu automatiquement : il peut contenir des fautes.")}</p>`;
+  z.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => {
+    const x = L[+b.dataset.i]; sauverLocal("pos_" + x.contenu_id, Math.max(0, Math.floor(x.debut) - 2));
+    const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("id", x.contenu_id).maybeSingle();
+    if (r.data) router("contenu", { id: x.contenu_id, c: r.data });
+  });
+}
 function vueRecherche() {
   let q = etat.params.q || "", categorie = etat.params.categorie || "", type = "", langue = "", duree = "", total = 0, seq = 0, minuteur = null, enCours = false, tmSug = null;
   const wrap = document.createElement("div");
   wrap.className = "ecran recherche";
   wrap.innerHTML = `<form class="rech-haut" id="f"><button type="button" class="flux-ic clair" id="retour" aria-label="Retour">${ico("back", 24)}</button><input class="champ" id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(t("Rechercher un titre, un auteur…"))}" value="${esc(q)}"></form>
-    <div class="chips" id="sugg"></div><div id="hist"></div><div id="chaines" class="defil-h"></div><div class="chips defil" id="filtres"></div><div class="chips defil" id="filtres2"></div><div id="autres"></div>
+    <div class="chips" id="sugg"></div><div id="hist"></div><div id="chaines" class="defil-h"></div><div class="chips defil" id="filtres"></div><div class="chips defil" id="filtres2"></div><div id="autres"></div><div id="dans-audios"></div>
     <div id="liste" class="liste-grande"></div><p class="erreur" id="msg" hidden></p><button class="btn-outline" id="plus" hidden>${esc(t("Voir plus"))}</button>`;
   app.appendChild(wrap);
   const champ = wrap.querySelector("#q");
@@ -7284,6 +7309,7 @@ function vueRecherche() {
       else lot = await chargerContenus({ type, categorie, q, depuis: total, nb: 12, langue });
       if (mon !== seq || !wrap.isConnected) return;
       if (!suite) zone.innerHTML = "";
+      if (!suite) { const zd = wrap.querySelector("#dans-audios"); zd.innerHTML = ""; if (q.trim().length >= 3) rechercheDansAudios(q).then(L => { if (mon !== seq || !wrap.isConnected) return; afficherDansAudios(zd, L, q); }, () => {}); }
       if (!suite && q.trim()) autresResultats(q).then(L => { if (mon !== seq || !wrap.isConnected || !L.length) return; const za = wrap.querySelector("#autres"); za.innerHTML = ""; L.forEach(x => { const b = document.createElement("button"); b.className = "par-carte"; b.innerHTML = `<span class="par-ic">${x.ic}</span><span><b dir="auto">${esc(x.t)}</b><small dir="auto">${esc(x.s)}</small></span>`; b.onclick = x.f; za.appendChild(b); }); }, () => {});
       lot.forEach(c => { zone.appendChild(carteGrande(c)); const h = chap && chap.get(c.id); if (h) { const b = document.createElement("button"); b.className = "chap-hint"; b.textContent = "▶ " + fmtDuree(h.chapitre_t) + " · " + h.chapitre_titre; b.onclick = () => { sauverLocal("pos_" + c.id, h.chapitre_t); router("contenu", { id: c.id, c }); }; zone.appendChild(b); } });
       total += lot.length; fini = lot.length < 12;
