@@ -1538,6 +1538,18 @@ body.defile #micro-fab { transform: translateY(140%) scale(.6); opacity: 0; poin
 .au-serie-t b { font-size: 15px; color: #123C2B; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .au-serie-t small { color: #8a6d2a; font-size: 12px; }
 .au-serie-p { flex: none; color: #B8892A; font-size: 16px; }
+.se-etoile-h { clip-path: polygon(50% 0,61% 15%,79% 10%,80% 29%,98% 35%,88% 50%,98% 65%,80% 71%,79% 90%,61% 85%,50% 100%,39% 85%,21% 90%,20% 71%,2% 65%,12% 50%,2% 35%,20% 29%,21% 10%,39% 15%); border-radius: 0 !important; box-shadow: none !important; font-size: 26px !important; }
+.se-tete h1 { font-size: 20px !important; line-height: 1.25; overflow-wrap: anywhere; }
+.se-sous { color: #7a5a1a; font-size: 13px; margin-top: 4px; }
+.se-imam { border: 0; background: none; padding: 4px 2px; font: inherit; font-weight: 700; color: #123C2B; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.se-prog { max-width: 260px; margin: 10px auto 0; } .se-prog i { display: block; height: 5px; border-radius: 9px; background: #E2CF9F; overflow: hidden; } .se-prog u { display: block; height: 100%; background: #B8892A; } .se-prog small { color: #7a5a1a; font-size: 12px; }
+.se-liste { display: flex; flex-direction: column; gap: 9px; }
+.se-liste .ec-row { background: #F8F0DC !important; border: 1px solid #D9C08A !important; border-radius: 12px !important; box-shadow: inset 0 0 0 3px #F8F0DC, inset 0 0 0 4px #E6D3A5 !important; color: #123C2B; }
+.se-liste .ec-row.lit { background: #F1E2BC !important; border-color: #B8892A !important; }
+.se-liste .ec-tx b { color: #123C2B; font-size: 15px; } .se-liste .ec-tx small { color: #8a6d2a; }
+.se-liste .se-num { box-shadow: none !important; border-radius: 0 !important; width: 46px; height: 46px; font-size: 13px; }
+.se-liste .ec-pl { width: 46px; height: 46px; background: #123C2B; color: #F2D06B; box-shadow: none; }
+.se-liste .se-dl { border-color: #D9C08A !important; color: #7a5a1a !important; }
 #au-h, #au-l { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .acc-rap-imam { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; color: #F2D06B; cursor: pointer; padding: 4px 0; }
 .acc-a .acc-tuile { background: #FFFFFF !important; border-color: #ECE4CF !important; }
@@ -3871,12 +3883,16 @@ function vueSerie() {
   const court = (c, i) => { const t = mots[i].slice(k).join(" ").trim(); const m = t.match(/^\(?(\d+)\)?(.*)$/); return !t ? c.title : m ? trad("Partie") + " " + m[1] + (m[2].trim() ? " · " + m[2].trim() : "") : t; };
   const cover = (items.find(c => c.cover_path) || {}).cover_path;
   const suivant = items.findIndex(c => !ecoute(c)), depart = suivant < 0 ? 0 : suivant, nb = items.filter(ecoute).length;
-  const w = ecran(trad("Série"), ["flux"], `<div class="se-h" style="display:flex;gap:14px;align-items:center;padding:14px;border-radius:20px;background:linear-gradient(135deg,#0B3D2E,#0F7B6C);color:#fff;margin-bottom:14px">
-      <img src="${cover ? esc(urlMedia(cover)) : "icon-192.png"}" alt="" style="width:84px;height:84px;border-radius:18px;object-fit:cover;flex:none;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25)">
-      <div style="flex:1;min-width:0"><b dir="auto" data-notrad style="display:block;font-size:17px;line-height:1.25">${esc(x.nom)}</b><small style="display:block;opacity:.85;margin:2px 0 8px" data-notrad>${esc(x.auteur || "Lumu")} · ${items.length} ${trad("cours")}</small>
-      <span style="display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(100 * nb / items.length)}%;background:#F2C14E"></i></span><small style="opacity:.85">${nb} / ${items.length} ${trad("écoutés")}</small></div></div>
-    <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" id="se-go" style="margin:0;flex:1">▶ ${suivant > 0 ? trad("Continuer : cours") + " " + (depart + 1) : trad("Commencer au cours 1")}</button><button type="button" id="se-tout" class="btn-outline" style="margin:0;flex:none;width:auto;padding:0 14px" aria-label="${trad("Tout télécharger")}">${ico("telecharger", 20)}</button></div>
-    <div id="se-l" style="display:flex;flex-direction:column;gap:10px"></div>`);
+  const pc = Math.round(100 * nb / items.length);
+  const w = ecran(trad("Série"), ["flux"], `<div class="au-tete se-tete">
+      ${cover ? `<img src="${esc(urlMedia(cover))}" alt="" class="au-av" style="object-fit:cover">` : `<div class="au-av se-etoile-h">${items.length}</div>`}
+      <h1 dir="auto" data-notrad>${esc(x.nom)}</h1>
+      <div class="se-sous" data-notrad>${x.auteur ? `<button type="button" id="se-imam" class="se-imam">👤 ${esc(x.auteur)}</button> · ` : ""}${items.length} ${trad("cours")}</div>
+      <div class="se-prog"><i><u style="width:${pc}%"></u></i><small>${nb} / ${items.length} ${trad("écoutés")}</small></div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button class="au-b1" id="se-go">▶ ${suivant > 0 ? trad("Continuer : cours") + " " + (depart + 1) : trad("Commencer au cours 1")}</button><button type="button" id="se-tout" class="au-b2" style="padding:10px 14px" aria-label="${trad("Tout télécharger")}">${ico("telecharger", 20)}</button></div></div>
+    <div class="au-sec">🎧 ${trad("Cours")} (${items.length})</div>
+    <div id="se-l" class="se-liste"></div>`);
+  { const bi = w.querySelector("#se-imam"); if (bi) bi.onclick = () => router("auteur", { nom: x.auteur }); }
   const jouer = i => { AUD.file = items.slice(i + 1, i + 40); lireDirect(items[i]); };
   const joue = c => !!(AUD.c && AUD.c.id === c.id && AUD.a && !AUD.a.paused);
   const dlIco = c => HORS.ids && HORS.ids.has(c.id) ? `<span style="color:#0F8A5F;font-weight:900;font-size:18px">✓</span>` : ico("telecharger", 20);
@@ -3885,6 +3901,7 @@ function vueSerie() {
     const el = ligneAudio(c); el._c = c;
     const b = el.querySelector(".ec-tx b"); if (b) b.textContent = c.title || court(c, i);
     el.style.margin = "0";
+    { const cv = el.querySelector(".ec-cv"); if (cv && !c.cover_path) { cv.className = "au-etoile se-num"; cv.textContent = i + 1; } }
     const sm = el.querySelector(".ec-tx small"); if (sm) sm.textContent = trad("Cours") + " " + (i + 1) + (c.duration_seconds ? " · " + fmtDuree(c.duration_seconds) : "") + (ecoute(c) ? " · ✔ " + trad("écouté") : "");
     const pl = el.querySelector(".ec-pl");
     pl.onclick = ev => { ev.stopPropagation(); if (AUD.c && AUD.c.id === c.id) AUD.basculer(); else jouer(i); setTimeout(synchro, 150); };
@@ -6526,7 +6543,7 @@ async function vueAuteur() {
   try { if (IMAMS_SUIVIS.suit(nom)) { const v = chargerLocal("suivi_vu", {}) || {}; v[IMAMS_SUIVIS.cle(nom)] = new Date().toISOString(); sauverLocal("suivi_vu", v); } } catch (e) {}
   const w = ecran("", ["flux"], `<div id="au-h"></div><div id="au-l"><div class="centre"><div class="spin"></div></div></div>`);
   const [r, fi] = await Promise.all([
-    sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").ilike("auteur", nom).order("published_at", { ascending: false }).limit(2000),
+    (async () => { /* le serveur renvoie 1000 lignes au plus par appel : on charge par pages */ const tout = []; for (let o = 0; o < 6000; o += 1000) { const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("status", "published").ilike("auteur", nom).order("published_at", { ascending: false }).order("id").range(o, o + 999); if (r.error) { if (!tout.length) return r; break; } tout.push(...(r.data || [])); if ((r.data || []).length < 1000) break; } return { data: tout, error: null }; })(),
     sb.from("yt_imams").select("nom,description,photo_url").ilike("nom", nom).maybeSingle().then(x => x.data, () => null)
   ]);
   if (!w.isConnected) return;
@@ -6568,8 +6585,8 @@ async function vueAuteur() {
     const n = +((/^(?:tafsir\s+)?0*(\d{1,3})\b/.exec(x) || [])[1] || 0), sour = n >= 1 && n <= 114 ? "سورة " + CORAN.NOMS_AR.split(",")[n - 1] : "";
     const th = [[/oumd|umda/, "عمدة الأحكام"], [/question/, "سؤال وجواب"], [/tafs.*ramad|ramad.*tafs/, "تفسير رمضان"], [/lubab/, "لباب التأويل"], [/jalal/, "تفسير الجلالين"], [/tafs/, "تفسير القرآن الكريم"], [/hidju|hajj|umra|omra/, "الحج والعمرة"], [/khu?d?ba|khouba|khutba/, "خطبة"], [/hadi[st]|hadith/, "حديث"], [/dou?a|الدعا/, "الدعاء"], [/sira|sirat/, "السيرة النبوية"], [/fiqh|fikh/, "الفقه"], [/tawhid/, "التوحيد"], [/ramad/, "رمضان"]].find(r => r[0].test(x));
     return sour ? (/tafs/.test(x) ? "تفسير " + sour : sour) : th ? th[1] : ar ? ar[0].trim().split(/\s+/).slice(0, 4).join(" ") : ""; };
-  z.innerHTML = (series.length ? `<div class="au-sec">📚 ${trad("Séries")} (${series.length})</div><div class="au-liste">${series.map((s, i) => { const n = s.items.filter(c => { const q = chargerLocal("pos_" + c.id, 0), d = c.duration_seconds || 0; return d ? q >= d * 0.9 : q > 60; }).length, ar = sousAr(joliNom(s.nom));
-      return `<button type="button" data-s="${i}" class="au-serie"><span class="au-etoile">${s.items.length}</span><span class="au-serie-t">${ar ? `<em dir="rtl" lang="ar" data-notrad>${esc(ar)}</em>` : ""}<b dir="auto" data-notrad>${esc(joliNom(s.nom))}</b><small>${n ? n + " " + trad("écoutés") + " · " : ""}${s.items.length} ${trad("cours")}</small></span><span class="au-serie-p">▶</span></button>`; }).join("")}</div>` : "")
+  z.innerHTML = (series.length ? `<div class="au-sec">📚 ${trad("Séries")} (${series.length})</div><div class="au-liste">${series.map((s, i) => { const n = s.items.filter(c => { const q = chargerLocal("pos_" + c.id, 0), d = c.duration_seconds || 0; return d ? q >= d * 0.9 : q > 60; }).length, jn = joliNom(s.nom), ar0 = sousAr(jn), ar = ar0 && !jn.includes(ar0) ? ar0 : "";
+      return `<button type="button" data-s="${i}" class="au-serie"><span class="au-etoile">${s.items.length}</span><span class="au-serie-t">${ar ? `<em dir="rtl" lang="ar" data-notrad>${esc(ar)}</em>` : ""}<b dir="auto" data-notrad>${esc(jn)}</b><small>${n ? n + " " + trad("écoutés") + " · " : ""}${s.items.length} ${trad("cours")}</small></span><span class="au-serie-p">▶</span></button>`; }).join("")}</div>` : "")
     + (autres.length ? `<div class="au-sec">🎧 ${series.length ? trad("Autres cours") : trad("Tous les cours")} (${autres.length})</div><div id="au-a" style="display:flex;flex-direction:column;gap:10px"></div>` : "");
   z.querySelectorAll("[data-s]").forEach(b => b.onclick = () => router("serie", { x: series[+b.dataset.s] }));
   const za = z.querySelector("#au-a");
