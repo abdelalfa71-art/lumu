@@ -1,0 +1,17 @@
+name: verif-filtre
+on:
+  push:
+    paths: [.github/workflows/verif-filtre.yml]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U="https://edzzikmtxeslhvowbnix.supabase.co/rest/v1/yt_contenus"
+          H=(-H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkenppa210eGVzbGh2b3dibml4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjE0MDIsImV4cCI6MjA5OTgzNzQwMn0.i5k6gzYSAaNQyp33LNo0pRCdH0cQuXkTiHx7DqFK6uQ" -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkenppa210eGVzbGh2b3dibml4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjE0MDIsImV4cCI6MjA5OTgzNzQwMn0.i5k6gzYSAaNQyp33LNo0pRCdH0cQuXkTiHx7DqFK6uQ")
+          echo "== double or (recherche + langues fr,en)"
+          curl -s -G "$U" "${H[@]}" --data-urlencode "select=title,langue_contenu,category" --data-urlencode "status=eq.published" --data-urlencode "or=(title.ilike.*tafsir*,title.ilike.*hadis*)" --data-urlencode "or=(category.eq.Coran,langue_contenu.in.(fr,en))" --data-urlencode "limit=6" | head -c 1500; echo
+          echo "== ff avec null, type audio"
+          curl -s -G "$U" "${H[@]}" -H "Prefer: count=exact" -D - -o /dev/null --data-urlencode "select=id" --data-urlencode "status=eq.published" --data-urlencode "type=eq.audio" --data-urlencode "or=(category.eq.Coran,langue_contenu.in.(ff),langue_contenu.is.null)" --data-urlencode "limit=1" | grep -i content-range
+          echo "== fr seulement"
+          curl -s -G "$U" "${H[@]}" -H "Prefer: count=exact" -D - -o /dev/null --data-urlencode "select=id" --data-urlencode "status=eq.published" --data-urlencode "or=(category.eq.Coran,langue_contenu.in.(fr))" --data-urlencode "limit=1" | grep -i content-range
