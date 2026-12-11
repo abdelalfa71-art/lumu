@@ -12,6 +12,7 @@ on:
 permissions:
   id-token: write
   contents: read
+  actions: write
 concurrency:
   group: transcription
   cancel-in-progress: false
@@ -34,4 +35,12 @@ jobs:
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q faster-whisper "transformers<5" soundfile accelerate
       - run: python transcription/transcrire.py
         env:
-          DUREE_MAX: "17400"
+          DUREE_MAX: "14400"
+  relancer:
+    needs: transcrire
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run transcription.yml -R ${{ github.repository }} --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
