@@ -1,9 +1,11 @@
 /* Lumu — service worker : démarrage hors ligne + cache des images */
-const V = "lumu-v347";
+const V = "lumu-v348";
 const IMG = "lumu-img-v1";
 const AUDIO = "lumu-audio-v1";
 const CORAN = "lumu-coran-v1";
 const LIVRES = "lumu-livres-v1";
+const R2 = "https://pub-219eba1ceb6541faa51ca288ea147baa.r2.dev/";
+const SBP = "https://edzzikmtxeslhvowbnix.supabase.co/storage/v1/object/public/yt-media/";
 const SHELL = ["/", "/manifest.json", "/icon-192.png", "/favicon-32.png"];
 
 self.addEventListener("install", e => {
@@ -11,13 +13,23 @@ self.addEventListener("install", e => {
 });
 self.addEventListener("activate", e => {
   e.waitUntil(
-    caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== IMG && k !== AUDIO && k !== CORAN && k !== LIVRES && k !== "lumu-hors-v1").map(k => caches.delete(k))))
+    migrerAudios().catch(() => {}).then(() => caches.keys()).then(ks => Promise.all(ks.filter(k => k !== V && k !== IMG && k !== AUDIO && k !== CORAN && k !== LIVRES && k !== "lumu-hors-v1").map(k => caches.delete(k))))
       .then(() => self.clients.claim())
       .then(() => self.clients.matchAll({ type: "window" }))
       .then(l => l.forEach(c => c.postMessage({ type: "maj", v: V })))
   );
 });
 
+/* Audios déjà téléchargés : on recopie l'entrée sous l'adresse Cloudflare R2 (les médias ne sont plus servis par Supabase) */
+async function migrerAudios() {
+  const c = await caches.open(AUDIO);
+  for (const k of await c.keys()) {
+    if (!k.url.startsWith(SBP)) continue;
+    const r = await c.match(k); if (!r) continue;
+    await c.put(R2 + k.url.slice(SBP.length), r);
+    await c.delete(k);
+  }
+}
 async function reseauPuisCache(req, nom, repli) {
   try {
     const r = await fetch(req);
@@ -56,7 +68,7 @@ async function servirAudio(req) {
 
 self.addEventListener("fetch", e => {
   const req = e.request;
-  if (req.method === "GET" && /\/storage\/v1\/object\/public\/.+\.(mp3|m4a|aac|ogg|opus|wav|weba)$/i.test(req.url)) {
+  if (req.method === "GET" && (req.url.startsWith(R2) || /\/storage\/v1\/object\/public\//.test(req.url)) && /\.(mp3|m4a|aac|ogg|opus|wav|weba)$/i.test(req.url)) {
     e.respondWith(caches.open(AUDIO).then(c => c.match(req.url)).then(h => h ? servirAudio(req) : fetch(req)));
     return;
   }
@@ -70,7 +82,7 @@ self.addEventListener("fetch", e => {
   if (u.pathname.includes("/coran/hafs/") || ((u.hostname === "cdn.jsdelivr.net" || u.hostname === "raw.githubusercontent.com") && u.pathname.includes("/livres/"))) return;
   if (u.hostname === "cdn.jsdelivr.net") { e.respondWith(cacheEtRevalide(req, V)); return; }
   if (u.origin === location.origin) { e.respondWith(cacheEtRevalide(req, V)); return; }
-  if (u.pathname.includes("/storage/v1/object/public/") && /\.(jpe?g|png|webp|avif|gif)$/i.test(u.pathname)) {
+  if ((u.pathname.includes("/storage/v1/object/public/") || req.url.startsWith(R2)) && /\.(jpe?g|png|webp|avif|gif)$/i.test(u.pathname)) {
     e.respondWith(cacheEtRevalide(req, IMG, 150));
   }
 });

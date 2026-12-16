@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="Lumu"><meta property="og:type" content="website"><meta property="og:title" content="Lumu – Le savoir, en plein écran"><meta property="og:description" content="Vidéos, audios et livres islamiques choisis pour vous. Gratuit, sans publicité."><meta property="og:image" content="/icon-512.png">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="Lumu – Le savoir, en plein écran"><meta name="twitter:description" content="Vidéos, audios et livres islamiques choisis pour vous.">
 <meta name="color-scheme" content="light dark">
-<link rel="preconnect" href="https://edzzikmtxeslhvowbnix.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="https://i.ytimg.com">
+<link rel="preconnect" href="https://edzzikmtxeslhvowbnix.supabase.co" crossorigin><link rel="preconnect" href="https://pub-219eba1ceb6541faa51ca288ea147baa.r2.dev" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="https://i.ytimg.com">
 <link rel="canonical" id="canon" href="/"><script>document.getElementById("canon").href = location.origin + "/";</script>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -3552,7 +3552,14 @@ function fmtTaille(o) {
   if (o >= MO) return Math.round(o / MO) + " Mo";
   return Math.max(1, Math.round(o / 1024)) + " Ko";
 }
-function urlMedia(chemin) { if (!chemin) return ""; if (/^https:\/\//.test(chemin)) return chemin; return sb.storage.from("yt-media").getPublicUrl(chemin).data.publicUrl; }
+/* Médias : servis par Cloudflare R2 (copie de « yt-media »). Un fichier tout juste publié peut ne pas y être encore :
+   en cas d'erreur, le lecteur repasse une fois sur l'adresse Supabase (repliMedia). */
+const MEDIA_R2 = "https://pub-219eba1ceb6541faa51ca288ea147baa.r2.dev";
+const MEDIA_SB = "https://edzzikmtxeslhvowbnix.supabase.co/storage/v1/object/public/yt-media/";
+function urlSupabase(chemin) { return sb.storage.from("yt-media").getPublicUrl(chemin).data.publicUrl; }
+function urlMedia(chemin) { if (!chemin) return ""; if (chemin.startsWith(MEDIA_SB)) chemin = decodeURIComponent(chemin.slice(MEDIA_SB.length).split("?")[0]); else if (/^https:\/\//.test(chemin)) return chemin; return MEDIA_R2 + "/" + chemin.split("/").map(encodeURIComponent).join("/"); }
+function repliMedia(e) { const t = e && e.target; if (!t || !/^(IMG|AUDIO|VIDEO|SOURCE)$/.test(t.tagName || "") || (t.dataset && t.dataset.repli)) return; const s = t.currentSrc || t.src || ""; if (!s.startsWith(MEDIA_R2 + "/")) return; t.dataset.repli = "1"; t.src = urlSupabase(decodeURIComponent(s.slice(MEDIA_R2.length + 1).split("#")[0])) + (s.includes("#") ? s.slice(s.indexOf("#")) : ""); if (t.tagName !== "IMG" && t.play && !t.paused) t.play().catch(() => {}); }
+document.addEventListener("error", repliMedia, true);
 function estCreateur() { return !!(etat.profil && (etat.profil.role === "creator_verified" || etat.profil.role === "admin")); }
 function erreurReseau(e) { return e instanceof TypeError || (e && /Failed to fetch|NetworkError|Load failed/i.test(e.message || "")); }
 
@@ -4149,7 +4156,7 @@ async function vueDirectImam() {
     <div id="dr-l" class="dr-liste"></div>`);
   const $ = s => w.querySelector(s);
   let d = null, n = -1, joue = false, derQ = 0, attente = null;
-  const lect = [new Audio(), new Audio()]; let cur = 0;
+  const lect = [new Audio(), new Audio()]; let cur = 0; lect.forEach(x => x.addEventListener("error", repliMedia));
   lect.forEach(a => { a.preload = "auto"; });
   const url = k => urlMedia(d.dossier + "/" + k + ".webm");
   const jouer = () => {
@@ -6168,7 +6175,7 @@ const AUD = {
   a: null, c: null, mini: null, ui: null, suiv: null, prec: null, acc: 0, dernier: null, sauve: 0, vit: 1,
   init() {
     if (this.a) return;
-    const a = this.a = this.aHtml = new Audio();
+    const a = this.a = this.aHtml = new Audio(); a.addEventListener("error", repliMedia);
     a.preload = "none"; a.setAttribute("playsinline", "");
     this.attacher(a);
     const m = this.mini = document.createElement("div");
@@ -9809,7 +9816,7 @@ async function vueBiblioLire() {
     const { data } = await sb.from("yt_contenus").select("id,title,fichier_path").in("id", ids).eq("status", "published");
     const liste = ids.map(id => (data || []).find(x => x.id === id)).filter(x => x && x.fichier_path);
     if (!liste.length) { alert("Explication indisponible. Vérifiez la connexion internet."); return; }
-    const audio = new Audio(); let k = 0;
+    const audio = new Audio(); let k = 0; audio.addEventListener("error", repliMedia);
     const barre = $("#bl-audio"), titre = $("#bl-au-t"), pp = $("#bl-au-pp");
     const charger = () => { audio.src = urlMedia(liste[k].fichier_path); titre.textContent = "🎧 Explication · volume " + (k + 1) + " sur " + liste.length; audio.play().catch(() => {}); };
     const arreter = () => { audio.pause(); audio.removeAttribute("src"); audio.load(); barre.style.display = "none"; clearInterval(surv); };
@@ -12266,7 +12273,7 @@ function sommeilMinutes(m, bouton) {
 }
 
 function telechargerContenu(c) {
-  const url = sb.storage.from("yt-media").getPublicUrl(c.fichier_path, { download: nomTelechargement(c) }).data.publicUrl;
+  const url = urlMedia(c.fichier_path);
   const a = document.createElement("a");
   a.href = url; a.rel = "noopener"; a.download = nomTelechargement(c);
   document.body.appendChild(a); a.click(); a.remove();

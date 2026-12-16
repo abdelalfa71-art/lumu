@@ -37,7 +37,7 @@ console.log(`${liste.length} audios à alléger`);
 let ok = 0, ignores = 0, echecs = 0, gain = 0;
 for (const [i, c] of liste.entries()) {
   try {
-    const src = `${URL_SB}/storage/v1/object/public/yt-media/${c.fichier_path.split("/").map(encodeURIComponent).join("/")}`;
+    const src = `https://pub-219eba1ceb6541faa51ca288ea147baa.r2.dev/${c.fichier_path.split("/").map(encodeURIComponent).join("/")}`;
     const r = await fetch(src);
     if (!r.ok) throw new Error("téléchargement " + r.status);
     fs.writeFileSync("in.bin", Buffer.from(await r.arrayBuffer()));
