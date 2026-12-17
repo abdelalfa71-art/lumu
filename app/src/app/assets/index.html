@@ -2015,7 +2015,7 @@ body .flux.flux-rappels { position: fixed; inset: 0; height: auto; z-index: 40; 
 #lumu-bloque p { margin: 0; max-width: 340px; color: #F3D6D6; line-height: 1.5; }
 
 /* Accueil plus compact : imams, reprise, bouton micro */
-.im-av2 { position: relative; overflow: hidden; } .im-av2 svg { position: absolute; inset: 8%; width: 84%; height: 84%; } .im-av2 b { position: relative; letter-spacing: .5px; }
+.im-av2 { position: relative; overflow: hidden; } .im-av2 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; } .im-av2 svg { position: absolute; inset: 8%; width: 84%; height: 84%; } .im-av2 b { position: relative; letter-spacing: .5px; }
 .acc-b #aj-imams .rech-entete { margin-top: 0 !important; }
 .acc-b .acc-ciel { margin-bottom: 0 !important; }
 .aj-cont-haut:empty { display: none !important; } .aj-cont-haut:not(:empty) { margin: 0; } .aj-cont-haut .acc-cont { margin: 0; }
@@ -4101,9 +4101,10 @@ async function listeImams() {
   IMAMS_CACHE = { t: Date.now(), l: data || [] }; return IMAMS_CACHE.l;
 }
 const nomCourtImam = n => String(n || "").replace(/\s+(hfzh?|hafizahullah|hafiz)\.?$/i, "").replace(/^((cheikh|sheikh|oustaz|ustaz|dr|pr|prof|modibbo|modibo|imam|elh|el hadj|alhadji|malam|الشيخ|شيخ)[:.]?\s+)+/i, "").trim() || String(n || "");
-const avatarImam = (x, t) => { if (x.photo_url) return `<img src="${esc(x.photo_url)}" alt="" class="im-av" style="width:${t}px;height:${t}px;object-fit:cover">`;
+const urlAfficheImam = u => { u = String(u || ""); if (!u) return ""; if (/^yt:[\w-]{11}$/.test(u)) return "https://i.ytimg.com/vi/" + u.slice(3) + "/mqdefault.jpg"; if (/^https?:\/\//.test(u)) return u; try { return urlMedia(u); } catch (e) { return ""; } };
+const avatarImam = (x, t) => { const ph = urlAfficheImam(x.photo_url);
   const mots = nomCourtImam(x.nom).split(/\s+/).filter(Boolean), ini = ((mots[0] || "?")[0] + (mots.length > 1 ? mots[mots.length - 1][0] : "")).toUpperCase(), h = teinte(x.nom);
-  return `<span class="im-av im-av2" style="width:${t}px;height:${t}px;font-size:${Math.round(t * (ini.length > 1 ? .34 : .42))}px;background:radial-gradient(circle at 30% 25%, hsl(${h} 42% 40%), hsl(${h} 50% 22%))"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l4.6 11.4L36 20l-11.4 4.6L20 37l-4.6-12.4L4 20l11.4-5.6z" fill="none" stroke="#F2C43D" stroke-opacity=".28" stroke-width="1.4"/></svg><b>${esc(ini)}</b></span>`; };
+  return `<span class="im-av im-av2" style="width:${t}px;height:${t}px;font-size:${Math.round(t * (ini.length > 1 ? .34 : .42))}px;background:radial-gradient(circle at 30% 25%, hsl(${h} 42% 40%), hsl(${h} 50% 22%))"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l4.6 11.4L36 20l-11.4 4.6L20 37l-4.6-12.4L4 20l11.4-5.6z" fill="none" stroke="#F2C43D" stroke-opacity=".28" stroke-width="1.4"/></svg><b>${esc(ini)}</b>${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`; };
 async function bandeauImams(z) {
   if (!z) return;
   const l = (await listeImams()).slice(0, 12); if (!l.length || !z.isConnected) return;
@@ -6814,7 +6815,7 @@ async function vueAuteur() {
   const l = ((r && r.data) || []).filter(c => (c.fichier_path || c.embed_id) && !contenuRetire(c)).sort((x, y) => coll.compare(String(x.title || ""), String(y.title || "")));
   const nA = l.filter(c => !c.embed_id && c.type === "audio").length, nV = l.length - nA;
   const ecoutes = l.filter(c => { const q = chargerLocal("pos_" + c.id, 0), d = c.duration_seconds || 0; return d ? q >= d * 0.9 : q > 60; }).length;
-  const photo = fi && fi.photo_url;
+  const photo = urlAfficheImam((fi && fi.photo_url) || (((IMAMS_CACHE && IMAMS_CACHE.l) || []).find(x => x.nom === nom) || {}).photo_url);
   const h = w.querySelector("#au-h");
   const dessinerTete = () => {
     const suit = IMAMS_SUIVIS.suit(nom);
