@@ -8541,6 +8541,8 @@ async function vueAujourdhui() {
   try { bandeauDirects(w.querySelector("#aj-neuf")); } catch (e) {}
   try { WIFI.lancer(); } catch (e) {}
   organiserAccueil(w);
+  /* Reprise et Nos imams toujours juste sous l'en-tête, quel que soit l'ordre choisi dans Lumu Admin */
+  try { const ent = w.querySelector('[data-sec="entete"]'), zc0 = w.querySelector("#aj-cont"), zi0 = w.querySelector("#aj-imams"); if (ent && zc0 && zi0) ent.after(zc0, zi0); } catch (e) {}
   try { const m = momentIslamique(); if (m && m.azkar) { const h1 = w.querySelector("#aj-cont") || w.querySelector("#aj-imams"); barreAzkar(m, h1); const zb = w.querySelector("#ec-notif"); if (zb) { zb.style.margin = "0"; zb.firstChild.style.width = "100%"; zb.firstChild.style.margin = "0"; } } } catch (e) {}
   /* Prière */
   try {
