@@ -8206,7 +8206,22 @@ const PRIERE = {
     const l = this.loc(), dernier = +chargerLocal("priere_maj", 0);
     if (l && l.lat != null && Date.now() - dernier < 864e5) return false;
     this.essaye = true;
-    try { await this.position(); return true; } catch (e) { return false; }
+    try { await this.position(); this.nommer(); return true; } catch (e) {}
+    /* GPS refusé ou éteint : position approximative d'après la connexion Internet (ville) */
+    if (l && (l.lat != null || l.ville)) return false;
+    try {
+      const j = await (await fetch("https://get.geojs.io/v1/ip/geo.json")).json();
+      if (j && j.latitude && j.longitude) { sauverLocal("priere_v", { lat: +j.latitude, lng: +j.longitude, nom: j.city || j.country || "Ma position", approx: true }); sauverLocal("priere_n", null); sauverLocal("priere_maj", Date.now() - 864e5 + 36e5); return true; }
+    } catch (e) {}
+    return false;
+  },
+  /* Nom de la ville pour la position GPS (affiché à la place de « Ma position ») */
+  async nommer() {
+    try {
+      const l = this.loc(); if (!l || l.lat == null || (l.nom && l.nom !== "Ma position")) return;
+      const j = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${l.lat}&longitude=${l.lng}&localityLanguage=fr`)).json();
+      const nom = j && (j.city || j.locality || j.principalSubdivision); if (nom) { sauverLocal("priere_v", { ...l, nom }); const n = chargerLocal("priere_n", null); if (n) { n.nom = nom; sauverLocal("priere_n", n); } }
+    } catch (e) {}
   }
 };
 async function majPastillePriere(el) {
@@ -8256,12 +8271,13 @@ function vuePriere() {
     const modeQibla = !!(etat.params && etat.params.qibla);
     const demarrerBoussole = async () => {
       try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== "granted") return; } } catch (e) {}
-      bs.hidden = true; if (ecoute) window.removeEventListener(ecoute[0], ecoute[1]);
+      if (ecoute) window.removeEventListener(ecoute[0], ecoute[1]);
       const f = z.querySelector("#qf"), st = z.querySelector("#qs");
-      const h = ev => { const cap0 = ev.webkitCompassHeading != null ? ev.webkitCompassHeading : (ev.alpha != null ? 360 - ev.alpha : null); if (cap0 == null) return; cap = cap0; const ang = ((q - cap + 540) % 360) - 180; f.style.transform = `rotate(${q - cap}deg)`; { const dl = z.querySelector("#qdial"); if (dl) dl.style.transform = `rotate(${-cap}deg)`; } z.querySelector(".qibla").classList.toggle("ok", Math.abs(ang) < 6); st.textContent = Math.abs(ang) < 6 ? "✓ Vous faites face à la Qibla" : "Tournez-vous dans la direction de la flèche"; };
+      const h = ev => { const cap0 = ev.webkitCompassHeading != null ? ev.webkitCompassHeading : (ev.alpha != null ? 360 - ev.alpha : null); if (cap0 == null) return; cap = cap0; if (!bs.hidden) bs.hidden = true; const ang = ((q - cap + 540) % 360) - 180; f.style.transform = `rotate(${q - cap}deg)`; { const dl = z.querySelector("#qdial"); if (dl) dl.style.transform = `rotate(${-cap}deg)`; } z.querySelector(".qibla").classList.toggle("ok", Math.abs(ang) < 6); st.textContent = Math.abs(ang) < 6 ? "✓ Vous faites face à la Qibla" : "Tournez-vous dans la direction de la flèche"; };
       const evn = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation"; ecoute = [evn, h]; window.addEventListener(evn, h);
     };
     if (bs) bs.onclick = demarrerBoussole;
+    if (bs && !(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission)) demarrerBoussole();
     /* Ouvert depuis « Qibla » : la boussole passe en haut de la page et démarre toute seule */
     if (modeQibla && bs) { const qb = z.querySelector(".qibla"); z.insertBefore(qb, z.firstChild); qb.style.marginTop = "0"; try { w.querySelector(".entete h1").textContent = "Qibla"; } catch (e) {} demarrerBoussole(); }
   }
@@ -8524,9 +8540,10 @@ async function vueAujourdhui() {
   try { bandeauDirects(w.querySelector("#aj-neuf")); } catch (e) {}
   try { WIFI.lancer(); } catch (e) {}
   organiserAccueil(w);
-  try { const m = momentIslamique(); if (m && m.azkar) { const h1 = w.querySelector("#aj-hab"); barreAzkar(m, h1); const zb = w.querySelector("#ec-notif"); if (zb) { zb.style.margin = "0 0 12px"; zb.firstChild.style.width = "100%"; zb.firstChild.style.margin = "0"; } } } catch (e) {}
+  try { const m = momentIslamique(); if (m && m.azkar) { const h1 = w.querySelector("#aj-cont") || w.querySelector("#aj-imams"); barreAzkar(m, h1); const zb = w.querySelector("#ec-notif"); if (zb) { zb.style.margin = "0"; zb.firstChild.style.width = "100%"; zb.firstChild.style.margin = "0"; } } } catch (e) {}
   /* Prière */
   try {
+    try { await PRIERE.auto(); } catch (e) {}
     const pr = await PRIERE.charger() || chargerLocal("priere_n", null);
     if (pr && pr.t && w.isConnected) {
       const n = PRIERE.prochaine(pr); w.querySelector("#aj-prn").textContent = n.nom + " · " + n.heure; w.querySelector("#aj-prr").textContent = "dans " + PRIERE.reste(n.reste) + (pr.nom && pr.nom !== "Ma position" ? " · " + pr.nom : "");
