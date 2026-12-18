@@ -1,0 +1,35 @@
+name: Langue des audios
+# Écoute 3 passages de chaque audio sans langue et enregistre la langue quand elle est sûre (français, haoussa, arabe, anglais).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "transcription/langue.py"
+      - ".github/workflows/langue.yml"
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: langue
+  cancel-in-progress: false
+jobs:
+  langue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        robot: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-whisper-langue-v1
+      - run: pip install -q faster-whisper soundfile
+      - run: python transcription/langue.py
+        env:
+          ROBOT: ${{ matrix.robot }}
+          ROBOTS: "6"
