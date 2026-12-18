@@ -32,27 +32,46 @@ Deno.serve(async (req) => {
     if (!t || cle !== t) return J({ erreur: "interdit" }, 403);
     const b = await req.json().catch(() => ({}));
     const { r, dossier } = await conf();
+    /* Chaîne : un morceau après l'autre (le suivant est lancé à la fin de celui-ci), puis nettoyage des vieux jours */
+    if (b.a === "chaine") {
+      const plan = ((await sb.rpc("lumu_sauvegarde_plan")).data || []) as any[];
+      const i = Number(b.i) || 0;
+      if (i >= plan.length) { const n = await nettoyer(r, dossier, 7); return J({ ok: true, fini: true, ...n }); }
+      const [table, offset, limit] = plan[i];
+      let res: any;
+      try { res = await morceau(r, dossier, table, offset, limit, b.jour); } catch (e) { res = { erreur: String((e as any)?.message || e) }; if ((Number(b.essai) || 0) < 2) { await suivant({ ...b, essai: (Number(b.essai) || 0) + 1 }, cle); return J({ reessai: true, ...res }); } }
+      await suivant({ a: "chaine", i: i + 1, jour: b.jour }, cle);
+      return J({ ok: true, i, total: plan.length, ...res });
+    }
     if (b.a === "table") {
-      const { data, error } = await sb.rpc("lumu_export_table", { p_table: b.table, p_offset: b.offset || 0, p_limit: b.limit || 20000 });
+      return J({ ok: true, ...(await morceau(r, dossier, b.table, b.offset || 0, b.limit || 20000, b.jour)) });
+    }
+    if (b.a === "nettoyer") return J({ ok: true, ...(await nettoyer(r, dossier, Number(b.garder) || 7)) });
+    return J({ erreur: "action" }, 400);
+  } catch (e) { return J({ erreur: String((e as any)?.message || e) }, 500); }
+});
+function suivant(corps: any, _cle: string) {
+  /* L'appel suivant est lancé par la base (pg_net) : il ne dépend pas de la fin de celui-ci */
+  return sb.rpc("lumu_sauvegarde_suivant", { p_corps: corps });
+}
+async function morceau(r: any, dossier: string, table: string, offset: number, limit: number, jour: string) {
+      const { data, error } = await sb.rpc("lumu_export_table", { p_table: table, p_offset: offset, p_limit: limit });
       if (error) throw error;
       const lignes = (data as any[]).length;
-      const gz = await gzip(JSON.stringify({ table: b.table, offset: b.offset || 0, jour: b.jour, lignes: data }));
-      const fichier = `${b.table}-${String(b.offset || 0).padStart(7, "0")}.json.gz`;
-      const x = await r2(r, "PUT", `${dossier}/${b.jour}/${fichier}`, { body: gz, headers: { "content-type": "application/gzip" } });
+      const gz = await gzip(JSON.stringify({ table, offset, jour, lignes: data }));
+      const fichier = `${table}-${String(offset).padStart(7, "0")}.json.gz`;
+      const x = await r2(r, "PUT", `${dossier}/${jour}/${fichier}`, { body: gz, headers: { "content-type": "application/gzip" } });
       if (!x.ok) throw new Error("R2 " + x.status + " " + (await x.text()).slice(0, 200));
-      await sb.from("lumu_sauvegardes").upsert({ jour: b.jour, fichier, lignes, octets: gz.length, fait: new Date().toISOString() });
-      return J({ ok: true, fichier, lignes, octets: gz.length });
-    }
-    if (b.a === "nettoyer") {
-      const garder = Math.max(3, Number(b.garder) || 7);
+      await sb.from("lumu_sauvegardes").upsert({ jour, fichier, lignes, octets: gz.length, fait: new Date().toISOString() });
+      return { fichier, lignes, octets: gz.length };
+}
+async function nettoyer(r: any, dossier: string, garder: number) {
+      garder = Math.max(3, garder);
       const cles = await lister(r, dossier + "/");
       const jours = [...new Set(cles.map((k) => k.slice(dossier.length + 1).split("/")[0]))].sort();
       const vieux = jours.slice(0, Math.max(0, jours.length - garder));
       let n = 0;
       for (const k of cles) if (vieux.includes(k.slice(dossier.length + 1).split("/")[0])) { await r2(r, "DELETE", k); n++; }
       if (vieux.length) await sb.from("lumu_sauvegardes").delete().in("jour", vieux);
-      return J({ ok: true, jours, supprimes: n });
-    }
-    return J({ erreur: "action" }, 400);
-  } catch (e) { return J({ erreur: String((e as any)?.message || e) }, 500); }
-});
+      return { jours, supprimes: n };
+}

@@ -1,0 +1,23 @@
+name: Reconnaître l'imam par la voix
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "transcription/voix.py"
+      - ".github/workflows/voix.yml"
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: voix
+  cancel-in-progress: false
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - run: pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q speechbrain soundfile
+      - run: python transcription/voix.py
