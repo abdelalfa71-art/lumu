@@ -1,1 +1,1 @@
-purger 2 (effacer les anciens fichiers remplacés par leur version allégée) — relance
+convertir 4 (alléger les 587 audios encore lourds — 18/12)
