@@ -9067,8 +9067,13 @@ async function vueCoranAccueil() {
   let donnees = null;
   const charger = async () => {
     if (donnees) return donnees;
-    const r = await sb.from("yt_contenus").select("id,title,category,fichier_path,cover_path,duration_seconds,taille_octets,views_count,channel_id,auteur,type,embed_id,published_at,yt_channels(name)").eq("status", "published").eq("type", "audio").or("category.eq.Coran,category.eq.Invocation,title.ilike.%tafsir%,title.ilike.%tafsiir%,title.ilike.%jalalayn%,title.ilike.%تفسير%").limit(3000);
-    if (r.error) throw r.error;
+    /* Le serveur renvoie au plus 1000 lignes à la fois : on lit par pages pour avoir toutes les sourates de chaque lecteur */
+    const r = { data: [] };
+    for (let o = 0; o < 20000; o += 1000) {
+      const x = await sb.from("yt_contenus").select("id,title,category,fichier_path,cover_path,duration_seconds,taille_octets,views_count,channel_id,auteur,type,embed_id,published_at,yt_channels(name)").eq("status", "published").eq("type", "audio").or("category.eq.Coran,category.eq.Invocation,title.ilike.%tafsir%,title.ilike.%tafsiir%,title.ilike.%jalalayn%,title.ilike.%تفسير%").order("id").range(o, o + 999);
+      if (x.error) throw x.error;
+      r.data.push(...(x.data || [])); if (!x.data || x.data.length < 1000) break;
+    }
     const l = (r.data || []).filter(c => c.fichier_path || c.embed_id), estT = c => /tafs[iy]i?r|jalal[ae]yn|تفسير/i.test(c.title || "");
     /* Les copies en double (« … (1) ») ne sont montrées qu'une fois */
     const vus = new Set(), tafsir = l.filter(estT).map(lireTafsir).filter(x => { if (vus.has(x.cle)) return false; vus.add(x.cle); return true; });
