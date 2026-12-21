@@ -7314,8 +7314,10 @@ function vueDecouvrir() {
 const NORM_A = "àâäáãåçéèêëíìîïñóòôöõúùûüýÿɓɗŋƴÀÂÄÁÇÉÈÊËÍÎÏÑÓÔÖÚÙÛÜÝƁƊŊƳ", NORM_B = "aaaaaaceeeeiiiinooooouuuuyybdnyaaaaceeeeiiinooouuuuybdny";
 function normRechAudio(t) { let o = ""; for (const ch of String(t || "")) { const i = NORM_A.indexOf(ch); if (ch === "'" || ch === "’") continue; o += i >= 0 ? NORM_B[i] : ch; } return o.toLowerCase().replace(/\s+/g, " ").trim(); }
 async function rechercheDansAudios(q) {
-  const { data, error } = await sb.rpc("lumu_recherche_audios", { p_q: normRechAudio(q), p_limite: 30 });
-  if (error) return [];
+  /* Question (« comment bien faire sa prière ») : les audios qui traitent du sujet, au moment où il est abordé ; puis la phrase exacte */
+  const [rq, re] = await Promise.all([sb.rpc("lumu_recherche_question", { p_q: q, p_limite: 30 }), sb.rpc("lumu_recherche_audios", { p_q: normRechAudio(q), p_limite: 30 })]);
+  const vus = new Set(), data = [];
+  for (const x of [...((rq && rq.data) || []), ...((re && re.data) || [])]) if (!vus.has(x.contenu_id)) { vus.add(x.contenu_id); data.push(x); }
   return (data || []).filter(x => { try { return langOk({ category: "", langue_contenu: null, ...x }); } catch (e) { return true; } });
 }
 function afficherDansAudios(z, L, q) {
