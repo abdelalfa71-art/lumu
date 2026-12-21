@@ -2040,6 +2040,14 @@ body:has(.acc-b) #micro-fab { visibility: hidden !important; pointer-events: non
 .aj-verset .avr-ref { background: none; border: 0; color: #2a1f12; font-family: Georgia, serif; font-weight: 500; font-size: 14px; padding: 0; }
 .aj-verset .avr-ref::before { content: "("; } .aj-verset .avr-ref::after { content: ")"; }
 .aj-verset .avr-src { color: rgba(42,31,18,.6); }
+
+/* Rappel du jour : carte épurée (titre sur une ligne, nom de l'imam seul, pas de logo sur l'image) */
+.acc-rap-img::after { display: none !important; }
+.acc-rap-tx { padding: 9px 12px 10px !important; gap: 1px !important; }
+.acc-rap-tx b { -webkit-line-clamp: 1 !important; font-size: 14.5px !important; }
+.acc-rap-tx small { font-size: 12.5px !important; }
+.acc-rap-play { width: 48px !important; height: 48px !important; background: rgba(242,196,61,.92) !important; }
+.acc-rap-d { font-size: 11px !important; padding: 1px 7px !important; }
 </style>
 </head>
 <body>
@@ -8694,9 +8702,10 @@ async function vueAujourdhui() {
     for (let tour = 0; data.length < 10 && tour < 3; tour++) for (const x of gl) { if (data.length >= 10) break; const nv = x.g.filter(recent), base = nv.length > tour ? nv : x.g; const c = base[(tranche + tour) % Math.min(base.length, 4)]; if (c && !data.includes(c)) data.push(c); }
     const zr = w.querySelector("#aj-rap"); if (!zr) return;
     if (!data.length) { zr.innerHTML = `<p style="opacity:.7;margin:0">Bientôt un nouveau rappel.</p>`; return; }
-    const mini = c => { try { return (c.embed_source === "youtube" && /^[\w-]{11}$/.test(c.embed_id || "") && !c.cover_path) ? "https://i.ytimg.com/vi/" + c.embed_id + "/hqdefault.jpg" : (ytMini(c) || (c.cover_path ? urlMedia(c.cover_path) : "")); } catch (e) { return ""; } };
+    /* Vidéo YouTube : une image tirée du milieu de la vidéo (hq2), sans les gros titres écrits sur l'affiche */
+    const mini = c => { try { const yid = (c.embed_source === "youtube" && /^[\w-]{11}$/.test(c.embed_id || "")) ? c.embed_id : ((String(c.cover_path || "").match(/i\.ytimg\.com\/vi\/([\w-]{11})\//) || [])[1]); return yid ? "https://i.ytimg.com/vi/" + yid + "/hq2.jpg" : (ytMini(c) || (c.cover_path ? urlMedia(c.cover_path) : "")); } catch (e) { return ""; } };
     zr.innerHTML = `<div class="rap-car" id="rap-car">${data.map((c, k) => { const img = mini(c), nom = (c.yt_channels && c.yt_channels.name) || APP_NOM;
-      return `<button type="button" class="acc-rap" data-k="${k}" aria-label="${esc(c.title || "")}"><span class="acc-rap-img">${img ? `<img src="${esc(img)}" alt="" loading="${k ? "lazy" : "eager"}" onerror="this.remove()">` : ""}<span class="acc-rap-play">▶</span>${c.duration_seconds ? `<span class="acc-rap-d">${esc(fmtDuree(c.duration_seconds))}</span>` : ""}</span><span class="acc-rap-tx"><b dir="auto">${esc(c.title || "")}</b><small>${c.auteur ? `<span class="acc-rap-imam" role="link" tabindex="0" data-imam="${k}">${esc(c.auteur)}</span> · ` : ""}${esc(nom)}</small></span></button>`; }).join("")}</div>
+      return `<button type="button" class="acc-rap" data-k="${k}" aria-label="${esc(c.title || "")}"><span class="acc-rap-img">${img ? `<img src="${esc(img)}" alt="" loading="${k ? "lazy" : "eager"}" onerror="this.remove()">` : ""}<span class="acc-rap-play">▶</span>${c.duration_seconds ? `<span class="acc-rap-d">${esc(fmtDuree(c.duration_seconds))}</span>` : ""}</span><span class="acc-rap-tx"><b dir="auto">${esc(c.title || "")}</b>${c.auteur ? `<small><span class="acc-rap-imam" role="link" tabindex="0" data-imam="${k}">${esc(c.auteur)}</span></small>` : ""}</span></button>`; }).join("")}</div>
       ${data.length > 1 ? `<div class="rap-pts" aria-hidden="true">${data.map((_, k) => `<i${k ? "" : ' class="on"'}></i>`).join("")}</div>` : ""}`;
     const car = zr.querySelector("#rap-car"), pts = zr.querySelectorAll(".rap-pts i");
     /* Nom de l'imam : ouvre directement sa page */
