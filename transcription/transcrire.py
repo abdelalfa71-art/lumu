@@ -62,7 +62,7 @@ while time.time() - T0 < DUREE_MAX:
         if time.time() - T0 > DUREE_MAX + 1200: break
         src, wav = "/tmp/src.bin", "/tmp/a.wav"
         try:
-            urllib.request.urlretrieve(c["url"], src)
+            subprocess.run(["curl", "-fsSL", "--retry", "3", "-A", "Lumu-transcription/1.0", "-o", src, c["url"]], check=True, timeout=900)
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav], check=True, timeout=1800)
             lg = (c.get("langue") or "ff").lower()
             if lg in ("fr", "en", "ar", "ha", "ur", "tr", "sw", "es", "de", "pt", "ru", "id", "fa", "hi", "bn"): segs, moteur = whisper(wav, lg)

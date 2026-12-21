@@ -41,6 +41,9 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: gh workflow run transcription.yml -R ${{ github.repository }} --ref main
+      - run: |
+          # Relance seulement si cette série a vraiment travaillé (plus de 15 min) : sinon il n'y a plus rien à faire
+          debut=$(gh run view ${{ github.run_id }} -R ${{ github.repository }} --json createdAt -q .createdAt)
+          if [ $(( $(date +%s) - $(date -d "$debut" +%s) )) -gt 900 ]; then gh workflow run transcription.yml -R ${{ github.repository }} --ref main; else echo "Rien à faire : pas de relance"; fi
         env:
           GH_TOKEN: ${{ github.token }}
