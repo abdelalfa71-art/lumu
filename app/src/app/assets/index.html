@@ -1574,6 +1574,10 @@ body.defile #micro-fab { transform: translateY(140%) scale(.6); opacity: 0; poin
 .da-t { flex: none; font-weight: 800; color: #123C2B; white-space: nowrap; }
 .da-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .da-tx b { color: #123C2B; } .da-tx small { color: #8a6d2a; } .da-tx q { color: #3a2a12; font-size: 14px; quotes: "« " " »"; }
+.rech-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(15,138,95,.92); color: #fff; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.3); z-index: 2; cursor: pointer; } .rech-play svg { fill: #fff; } .rech-play.on { background: #123C2B; }
+.da-l { position: relative; overflow: hidden; padding-inline-end: 34px; } .da-l.da-on { border-color: #0F8A5F; box-shadow: 0 0 0 2px rgba(15,138,95,.25); }
+.da-ic { display: inline-block; width: 1.2em; } .da-barre { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; } .da-barre i { display: block; height: 100%; width: 0; background: #0F8A5F; transition: width .4s linear; }
+.da-ouvrir { position: absolute; top: 8px; inset-inline-end: 8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(18,60,43,.08); color: #123C2B; font-size: 14px; }
 .da-tx mark { background: #F2D06B; color: #123C2B; border-radius: 3px; padding: 0 2px; }
 .im-av { display: grid; place-items: center; flex: none; border-radius: 50%; color: #F2D06B; font-weight: 800; box-shadow: 0 0 0 2px #EFE3C8, 0 0 0 3px #B8892A; }
 .im-bande { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 8px; }
@@ -7309,6 +7313,23 @@ function vueDecouvrir() {
   puces(); charger(true);
 }
 
+/* Résultats de recherche : bouton ▶ sur les audios, lecture dans le mini-lecteur sans quitter la liste (comme un vocal WhatsApp) */
+function boutonEcoute(el, c, h) {
+  if (c.type !== "audio" || c.embed_id || !c.fichier_path) return;
+  const v = el.querySelector(".vignette-g"); if (!v) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "rech-play"; b.setAttribute("aria-label", "Écouter");
+  v.appendChild(b);
+  const etat = () => { const moi = AUD.c && AUD.c.id === c.id, on = moi && AUD.a && !AUD.a.paused; b.innerHTML = ico(on ? "pause" : "play", 30, true); b.classList.toggle("on", !!moi); };
+  ["pointerdown", "pointerup", "touchstart"].forEach(e => b.addEventListener(e, ev => ev.stopPropagation()));
+  b.addEventListener("click", ev => {
+    ev.stopPropagation(); ev.preventDefault();
+    if (AUD.c && AUD.c.id === c.id) AUD.basculer();
+    else { if (h && h.chapitre_t && !(chargerLocal("pos_" + c.id, 0) > 10)) sauverLocal("pos_" + c.id, h.chapitre_t); AUD.jouer(c); }
+    etat();
+  });
+  etat();
+  const tm = setInterval(() => { if (!el.isConnected) { clearInterval(tm); return; } etat(); }, 700);
+}
 /* ---------- Recherche ---------- */
 /* ---------- Recherche dans les audios (transcriptions minutées) : on touche, l'audio démarre au moment exact ---------- */
 const NORM_A = "àâäáãåçéèêëíìîïñóòôöõúùûüýÿɓɗŋƴÀÂÄÁÇÉÈÊËÍÎÏÑÓÔÖÚÙÛÜÝƁƊŊƳ", NORM_B = "aaaaaaceeeeiiiinooooouuuuyybdnyaaaaceeeeiiinooouuuuybdny";
@@ -7325,11 +7346,46 @@ function afficherDansAudios(z, L, q) {
   const mot = normRechAudio(q);
   const souligne = t => { const n = normRechAudio(t), i = n.indexOf(mot); if (i < 0) return esc(t.slice(0, 140)); const a = Math.max(0, i - 50); return (a ? "…" : "") + esc(t.slice(a, i)) + "<mark>" + esc(t.slice(i, i + mot.length)) + "</mark>" + esc(t.slice(i + mot.length, i + mot.length + 70)) + "…"; };
   z.innerHTML = `<h2 class="titre-section" style="margin-top:14px">🔎 ${trad("Dans les audios")} <small style="opacity:.7">(${L.length})</small></h2><div class="da-liste">${L.map((x, i) => `<button type="button" class="da-l" data-i="${i}"><span class="da-t">▶ ${fmtDuree(x.debut)}</span><span class="da-tx"><b dir="auto" data-notrad>${esc(x.title || "")}</b><small dir="auto" data-notrad>${esc(x.auteur || "")}</small><q dir="auto" data-notrad>${souligne(x.extrait || "")}</q></span></button>`).join("")}</div><p class="sous" style="font-size:12px">${trad("Texte reconnu automatiquement : il peut contenir des fautes.")}</p>`;
-  z.querySelectorAll("[data-i]").forEach(b => b.onclick = async () => {
-    const x = L[+b.dataset.i]; sauverLocal("pos_" + x.contenu_id, Math.max(0, Math.floor(x.debut) - 2));
-    const r = await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("id", x.contenu_id).maybeSingle();
-    if (r.data) router("contenu", { id: x.contenu_id, c: r.data });
+  /* Comme un vocal WhatsApp : on touche ▶, l'audio démarre au bon moment dans le mini-lecteur, sans quitter les résultats */
+  const cache = {}; let actif = -1;
+  const charger = async id => cache[id] || (cache[id] = (await sb.from("yt_contenus").select(CHAMPS_CONTENU).eq("id", id).maybeSingle()).data);
+  const lecture = () => { try { return !!(AUD.c && AUD.a && !AUD.a.paused); } catch (e) { return false; } };
+  const maj = () => {
+    z.querySelectorAll("[data-i]").forEach(b => {
+      const i = +b.dataset.i, x = L[i], moi = i === actif && AUD.c && AUD.c.id === x.contenu_id;
+      b.classList.toggle("da-on", !!moi);
+      b.querySelector(".da-ic").textContent = moi && lecture() ? "⏸" : "▶";
+      const br = b.querySelector(".da-barre i");
+      if (br) { let pc = 0; if (moi) { try { const d = AUD.a.duration; if (d > 0) pc = Math.min(100, AUD.a.currentTime * 100 / d); } catch (e) {} } br.style.width = pc + "%"; }
+    });
+  };
+  const jouer = async i => {
+    const x = L[i]; if (!x) return;
+    const c = await charger(x.contenu_id); if (!c || !z.isConnected) return;
+    /* Les vidéos s'ouvrent dans leur page ; les audios se jouent ici */
+    if (c.embed_id || (c.type !== "audio" && c.type !== "livre_audio")) { sauverLocal("pos_" + x.contenu_id, Math.max(0, Math.floor(x.debut) - 2)); router("contenu", { id: x.contenu_id, c }); return; }
+    const debut = Math.max(0, Math.floor(x.debut) - 2);
+    if (AUD.c && AUD.c.id === c.id) {
+      if (i === actif) { AUD.basculer(); maj(); return; }
+      try { AUD.a.currentTime = debut; } catch (e) {} AUD.lire();
+    } else {
+      sauverLocal("pos_" + c.id, debut);
+      AUD.jouer(c, L[i + 1] ? () => jouer(i + 1) : null, i > 0 ? () => jouer(i - 1) : null);
+      /* la reprise automatique ignore les 10 premières secondes : on place nous-mêmes le début */
+      if (debut > 0 && debut <= 10) { const a = AUD.a, f = () => { a.removeEventListener("loadedmetadata", f); try { a.currentTime = debut; } catch (e) {} }; a.addEventListener("loadedmetadata", f); }
+    }
+    actif = i; maj();
+  };
+  z.querySelectorAll("[data-i]").forEach(b => {
+    b.insertAdjacentHTML("beforeend", `<span class="da-barre"><i></i></span><span class="da-ouvrir" role="button" aria-label="Ouvrir">↗</span>`);
+    b.querySelector(".da-t").innerHTML = `<span class="da-ic">▶</span> ${fmtDuree(L[+b.dataset.i].debut)}`;
+    b.onclick = ev => {
+      const x = L[+b.dataset.i];
+      if (ev.target.closest(".da-ouvrir")) { ev.stopPropagation(); charger(x.contenu_id).then(c => { if (c) { sauverLocal("pos_" + x.contenu_id, Math.max(0, Math.floor(x.debut) - 2)); router("contenu", { id: x.contenu_id, c }); } }); return; }
+      jouer(+b.dataset.i);
+    };
   });
+  const tm = setInterval(() => { if (!z.isConnected) { clearInterval(tm); return; } if (actif >= 0) maj(); }, 500);
 }
 function vueRecherche() {
   let q = etat.params.q || "", categorie = etat.params.categorie || "", type = "", langue = "", duree = "", total = 0, seq = 0, minuteur = null, enCours = false, tmSug = null;
@@ -7389,7 +7445,7 @@ function vueRecherche() {
       if (!suite) zone.innerHTML = "";
       if (!suite) { const zd = wrap.querySelector("#dans-audios"); zd.innerHTML = ""; if (q.trim().length >= 3) rechercheDansAudios(q).then(L => { if (mon !== seq || !wrap.isConnected) return; afficherDansAudios(zd, L, q); }, () => {}); }
       if (!suite && q.trim()) autresResultats(q).then(L => { if (mon !== seq || !wrap.isConnected || !L.length) return; const za = wrap.querySelector("#autres"); za.innerHTML = ""; L.forEach(x => { const b = document.createElement("button"); b.className = "par-carte"; b.innerHTML = `<span class="par-ic">${x.ic}</span><span><b dir="auto">${esc(x.t)}</b><small dir="auto">${esc(x.s)}</small></span>`; b.onclick = x.f; za.appendChild(b); }); }, () => {});
-      lot.forEach(c => { zone.appendChild(carteGrande(c)); const h = chap && chap.get(c.id); if (h) { const b = document.createElement("button"); b.className = "chap-hint"; b.textContent = "▶ " + fmtDuree(h.chapitre_t) + " · " + h.chapitre_titre; b.onclick = () => { sauverLocal("pos_" + c.id, h.chapitre_t); router("contenu", { id: c.id, c }); }; zone.appendChild(b); } });
+      lot.forEach(c => { const cg = carteGrande(c); zone.appendChild(cg); boutonEcoute(cg, c, chap && chap.get(c.id)); const h = chap && chap.get(c.id); if (h) { const b = document.createElement("button"); b.className = "chap-hint"; b.textContent = "▶ " + fmtDuree(h.chapitre_t) + " · " + h.chapitre_titre; b.onclick = () => { sauverLocal("pos_" + c.id, h.chapitre_t); router("contenu", { id: c.id, c }); }; zone.appendChild(b); } });
       total += lot.length; fini = lot.length < 12;
       if (!total) zone.innerHTML = `<div class="centre">${lumuSVG(64)}<p style="margin-top:8px">Aucun résultat pour « ${esc(q || categorie)} ».</p></div>`;
     } catch (e) {
