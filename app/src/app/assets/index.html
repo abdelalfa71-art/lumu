@@ -10407,12 +10407,15 @@ async function vueCoran() {
     /* Sans le cadre vert : seule la zone du texte (à l'intérieur du cadre) remplit l'écran ; l'image elle-même n'est pas modifiée */
     if (zoom === 1) {
       const c = p <= 2 ? [0.022, 0.016, 0.978, 0.984] : [0.0705, 0.085, 0.931, 0.9255];
-      const W = zw / (c[2] - c[0]), H = zh / (c[3] - c[1]);
+      /* Petite marge autour du texte pour que les lettres du bord (à droite, en bas) ne soient jamais coupées */
+      const mx = Math.round(zw * 0.03), mh = Math.round(zh * 0.012), mb = Math.round(zh * 0.028);
+      const W = (zw - 2 * mx) / (c[2] - c[0]), H = (zh - mh - mb) / (c[3] - c[1]);
       img.style.objectFit = "fill"; img.style.width = W + "px"; img.style.height = H + "px"; img.style.maxWidth = "none";
-      img.style.marginLeft = (-c[0] * W) + "px"; img.style.marginTop = (-c[1] * H) + "px";
+      img.style.marginLeft = (mx - c[0] * W) + "px"; img.style.marginTop = (mh - c[1] * H) + "px";
+      img.style.clipPath = `inset(${c[1] * H}px ${(1 - c[2]) * W}px ${(1 - c[3]) * H}px ${c[0] * W}px)`;
       zone.style.overflow = "hidden"; zone.style.paddingTop = "0px"; return;
     }
-    img.style.marginLeft = img.style.marginTop = "0px"; zone.style.overflow = "auto";
+    img.style.marginLeft = img.style.marginTop = "0px"; img.style.clipPath = ""; zone.style.overflow = "auto";
     /* Agrandi : pleine largeur × zoom, on fait défiler */
     const W = zw * zoom; img.style.width = W + "px"; img.style.height = (W * ar) + "px";
   };
