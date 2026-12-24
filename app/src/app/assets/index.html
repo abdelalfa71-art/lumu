@@ -3253,7 +3253,7 @@ function render(rafraichi) {
     "mot-de-passe-oublie": vueMotDePasseOublie, "nouveau-mot-de-passe": vueNouveauMotDePasse,
     "changer-mot-de-passe": vueChangerMotDePasse,
     "pin-verrou": vuePinVerrou, "pin-creation": vuePinCreation, "arabe": vueArabe,
-    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "serie": vueSerie, "imams": vueImams, "en-direct": vueDirectImam, "direct-studio": vueDirectStudio, "nouveautes": vueNouveautes, "chemins": vueChemins, "chemin": vueChemin, "soutenir": vueSoutenir, "imams-suivis": vueImamsSuivis, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
+    "presentation": vuePresentation, "tarifs": vueTarifs, "videos": vueFlux, "rappels": vueFlux, "calendrier": vueCalendrier, "serie": vueSerie, "imams": vueImams, "en-direct": vueDirectImam, "direct-studio": vueDirectStudio, "nouveautes": vueNouveautes, "chemins": vueChemins, "chemin": vueChemin, "soutenir": vueSoutenir, "imams-suivis": vueImamsSuivis, "affiches": vueAffiches, "coran": vueCoran, "coran-accueil": vueCoranAccueil, "radios": vueRadios, "enfants": vueEnfants, "ramadan": vueRamadan, "plan-coran": vuePlanCoran, "tasbih": vueTasbih, "noms-allah": vueNomsAllah, "zakat": vueZakat, "mosquees": vueMosquees, "aujourdhui": vueAujourdhui, "essentiel": vueEssentiel, "essentiel-etape": vueEssentielEtape, "islamhouse": vueIslamHouse, "hadiths": vueHadiths, "hadith": vueHadith, "auteur": vueAuteur, "khatma": vueKhatma, "khatma-voir": vueKhatmaVoir, "questions": vueQuestions, "questions-imam": vueQuestionsImam, "parcours": vueParcours, "parcours-voir": vueParcoursVoir, "passage": vuePassage, "parcours-revoir": vueRevoir, "mes-parcours": vueMesParcours, "parcours-edit": vueParcoursEdit, "passage-edit": vuePassageEdit, "home": vueDecouvrir, "savants": vueSavants, "preches": vuePreches, "priere": vuePriere, "langues-choix": vueLanguesChoix, "tutoriel": vueTutoriel, "biblio": vueBiblio, "dossier": vueDossier, "direct": vueDirect, "chaine-edit": vueChaineEdit, "notifications": vueNotifications, "publier": vuePublier, "je-publie": vueJePublie, "profil": vueProfil, "contenu": vueContenu,
     "langue": vueLangue, "fil": vueFlux, "flux": vueEcouter, "radio": vueFlux, "recherche": vueRecherche, "abos": vueAbos, "espace": vueEspace, "importer": vueImport, "reels": vueFlux, "groupes": vueGroupes, "douas": vueDouas, "groupe": vueGroupe, "discussions": vueDiscussions, "conv": vueConv, "groupe-nouveau": vueNouveauGroupe, "livres": vueBibliotheque, "regroupements": vueRegroupements, "biblio-lire": vueBiblioLire, "azkar": vueAzkar, "bases": vueBases, "livre": vueLivre, "mes-livres": vueMesLivres, "livre-edition": vueEditeurLivre, "lives": vueLives, "live": vueLive, "live-nouveau": vueNouveauLive, "devenir-createur": vueDevenirCreateur, "admin": vueAdmin, "push-admin": vuePushAdmin, "mes-contenus": vueMesContenus, "legal": vueLegal, "lien": vueLien, "chaine": vueChaine, "playlist": vuePlaylist, "playlists": vuePlaylists, "stats": vueStats, "abonnements": vueAbonnements, "favoris": vueListeUtilisateur, "historique": vueListeUtilisateur, "hors": vueHors
   };
   document.body.classList.toggle("branche-tobi", TOBI_ROUTES.includes(etat.route));
@@ -3619,7 +3619,7 @@ async function apresConnexion() { await Promise.all([chargerReferentiel(), charg
 /* ---------- Navigation du bas ---------- */
 /* Icônes 3D réalistes (Fluent Emoji de Microsoft, licence MIT : LICENSE-fluentui-emoji.txt) */
 const NAV_3D = { home: "house", ecouter: "headphone", video: "television", coran: "open-book", apprendre: "graduation-cap" };
-const ic3d = (n, t = 28) => `<img class="ic3d" src="ic3d-${n}.png" alt="" width="${t}" height="${t}" loading="lazy" decoding="async">`;
+const ic3d = (n, t = 28) => /^[a-z-]+$/.test(n) ? `<img class="ic3d" src="ic3d-${n}.png" alt="" width="${t}" height="${t}" loading="lazy" decoding="async">` : `<span class="ic3d" aria-hidden="true" style="display:inline-grid;place-items:center;width:${t}px;height:${t}px;font-size:${Math.round(t*.8)}px;line-height:1">${n}</span>`;
 const IC = {
   pause: '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -8614,7 +8614,7 @@ async function vueAujourdhui() {
     ${(() => { const m = carteDuMoment(); return `<b class="acc-t" id="aj-vt" data-sec="invocation">${esc(trad(m.sec))}</b><div class="aj-verset" data-sec="invocation" data-cle="${m.cle}">${htmlCarteMoment(m)}</div>`; })()}
     <b class="acc-t" data-sec="rappels">Rappel du jour</b><div id="aj-rap" data-sec="rappels"><div class="centre"><div class="spin"></div></div></div>
     <div id="aj-ih" data-sec="islamhouse"></div>
-    <div data-sec="outils" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 8px">${[["kaaba", "Direct", "direct"], ["radio", "Radios", "radios"], ["brain", "Mémoriser", "coran-accueil"], ["busts-in-silhouette", "Khatma", "khatma"]].map(([i, t, r]) => `<button type="button" data-r="${r}" class="acc-tuile" style="padding:12px 4px;border-radius:16px;border:1px solid var(--bordure,#e3dccb);background:var(--surface,#fff);color:var(--texte,#14201b);font:inherit;font-size:13px;font-weight:700"><div style="display:grid;place-items:center;margin-bottom:4px">${ic3d(i, 32)}</div>${t}</button>`).join("")}</div>`);
+    <div data-sec="outils" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 8px">${[["open-book", "Finir le Coran", "plan-coran"], ["📿", "Tasbih", "tasbih"], ["scroll", "99 noms", "noms-allah"], ["💰", "Zakat", "zakat"], ["crescent-moon", "Ramadan", "ramadan"], ["📅", "Calendrier", "calendrier"], ["radio", "Radios", "radios"], ["brain", "Mémoriser", "coran-accueil"]].map(([i, t, r]) => `<button type="button" data-r="${r}" class="acc-tuile" style="padding:12px 4px;border-radius:16px;border:1px solid var(--bordure,#e3dccb);background:var(--surface,#fff);color:var(--texte,#14201b);font:inherit;font-size:13px;font-weight:700"><div style="display:grid;place-items:center;margin-bottom:4px">${ic3d(i, 32)}</div>${t}</button>`).join("")}</div>`);
   w.classList.add("acc-b", "acc-a");
   try { CHEMINS.carteAccueil(w.querySelector("#aj-chemin")); } catch (e) {}
   try { IMAMS_SUIVIS.nouveautes(w.querySelector("#aj-suivis")); } catch (e) {}
@@ -8812,6 +8812,7 @@ async function vueRamadan() {
       <p style="margin:6px 0 0">« La soif est partie, les veines sont humectées et la récompense est acquise, si Allah le veut. » <small style="opacity:.7">(Abû Dâwûd)</small></p></div>
     <div class="ec-tit" style="margin:16px 0 8px">📖 Un juz par jour</div>
     <button class="carte" id="rm-juz" style="display:flex;align-items:center;gap:12px;width:100%;text-align:start;font:inherit;background:var(--surface,#fff);color:var(--texte,#14201b)"><span style="font-size:28px">📖</span><span style="flex:1"><b>Juz ${Math.max(1, Math.min(30, jour || 1))} du jour</b><small style="display:block;opacity:.7">Page ${CORAN.debutJuz(Math.max(1, Math.min(30, jour || 1)))} · finir le Coran en 30 jours</small></span><span>›</span></button>
+    <button class="btn-outline" id="rm-plan" style="width:100%;margin:8px 0 0">🎯 Mon plan pour finir le Coran</button>
     <div class="ec-tit" style="margin:16px 0 8px">✅ Mon suivi${an ? " · " + an : ""}</div>
     <div id="rm-suivi" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px"></div>
     <p style="font-size:13px;opacity:.75;margin:6px 0 0">Touchez un jour pour cocher : 🍽️ jeûne → 🕌 + tarawih → 📖 + lecture.</p>
@@ -8834,6 +8835,7 @@ async function vueRamadan() {
     };
     maj(); var iv = setInterval(maj, 30000);
   }
+  w.querySelector("#rm-plan").onclick = () => router("plan-coran");
   w.querySelector("#rm-juz").onclick = () => router("coran", { page: CORAN.debutJuz(Math.max(1, Math.min(30, jour || 1))) });
   /* Suivi des 30 jours */
   const cles = ["", "🍽️", "🕌", "📖"], zs = w.querySelector("#rm-suivi"), cleAn = String(an || "x");
@@ -8843,6 +8845,197 @@ async function vueRamadan() {
   const zn = w.querySelector("#rm-n"), zz = w.querySelector("#rm-z");
   const calc = () => { const n = Math.max(1, Math.floor(+zn.value || 1)); sauverLocal("zakat_n", n); zz.textContent = `${n} sâʿ · environ ${(n * 2.5).toLocaleString("fr")} kg de nourriture`; };
   zn.oninput = calc; calc();
+}
+/* ---------- Plan personnel pour finir le Coran ---------- */
+const PLAN_CORAN = {
+  get() { return chargerLocal("plan_coran", null); },
+  jourISO(d) { const x = d || new Date(); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); },
+  etat(p) {
+    p = p || this.get(); if (!p) return null;
+    const d0 = new Date(p.debut + "T12:00:00"), auj = new Date(); auj.setHours(12, 0, 0, 0);
+    const jour = Math.max(1, Math.floor((auj - d0) / 864e5) + 1), fin = Math.min(604, Math.round(604 * Math.min(jour, p.jours) / p.jours));
+    const lu = Math.min(604, p.lu || 0);
+    return { ...p, jour: Math.min(jour, p.jours), retard: jour > p.jours && lu < 604, lu, cible: fin, de: lu + 1, a: Math.max(fin, lu + 1), aJour: lu >= fin, fini: lu >= 604, parJour: Math.max(1, Math.round(604 / p.jours)) };
+  },
+  resume() { const e = this.etat(); if (!e) return ""; if (e.fini) return "Terminé ✅"; return e.aJour ? "À jour ✅" : "Pages " + e.de + "–" + e.cible; }
+};
+async function vuePlanCoran() {
+  const w = ecran("Finir le Coran", null, `<div id="pc-z"></div>`), z = w.querySelector("#pc-z");
+  const DUREES = [[7, "1 semaine"], [15, "15 jours"], [30, "1 mois"], [60, "2 mois"], [90, "3 mois"], [180, "6 mois"], [365, "1 an"]];
+  const choisir = () => {
+    let duree = 30;
+    z.innerHTML = `<p style="margin:0 0 14px;opacity:.85">Choisissez en combien de temps vous voulez lire tout le Coran (604 pages). Lumu vous donne votre part de chaque jour.</p>
+      <div id="pc-d" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${DUREES.map(([n, t]) => `<button type="button" data-n="${n}" class="carte" style="margin:0;padding:14px 8px;text-align:center;font:inherit;background:var(--surface,#fff);color:var(--texte,#14201b)"><b style="display:block;font-size:17px">${t}</b><small style="opacity:.7">~${Math.max(1, Math.round(604 / n))} page${Math.round(604 / n) > 1 ? "s" : ""} par jour</small></button>`).join("")}</div>
+      <label style="display:block;margin:14px 0 6px">Commencer à la page<input class="champ" id="pc-p" type="number" min="1" max="604" value="1"></label>
+      <button class="btn" id="pc-ok" style="width:100%;margin-top:6px">Commencer mon plan</button>
+      <button class="btn-outline" id="pc-gr" style="width:100%;margin-top:10px">👥 Lire à plusieurs (khatma en groupe)</button>`;
+    const sel = () => z.querySelectorAll("[data-n]").forEach(b => { const on = +b.dataset.n === duree; b.style.background = on ? "#1b6b5c" : "var(--surface,#fff)"; b.style.color = on ? "#fff" : "var(--texte,#14201b)"; });
+    z.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { duree = +b.dataset.n; sel(); }); sel();
+    z.querySelector("#pc-ok").onclick = () => { const p0 = Math.max(1, Math.min(604, Math.floor(+z.querySelector("#pc-p").value || 1))); sauverLocal("plan_coran", { debut: PLAN_CORAN.jourISO(), jours: duree, lu: p0 - 1, cree: Date.now() }); voir(); };
+    z.querySelector("#pc-gr").onclick = () => router("khatma");
+  };
+  const voir = () => {
+    const e = PLAN_CORAN.etat(); if (!e) return choisir();
+    const derniere = +chargerLocal("coran_page", 0) || 0, pct = Math.round(e.lu * 100 / 604);
+    z.innerHTML = `<div class="carte" style="padding:18px;text-align:center;color:#fff;border:0;background:linear-gradient(135deg,#0f3d36,#1b6b5c 60%,#c9a227)">
+        <div style="font-size:14px;opacity:.9">Jour ${e.jour} / ${e.jours} · ${e.parJour} page${e.parJour > 1 ? "s" : ""} par jour</div>
+        <div style="font-size:30px;font-weight:900;margin:8px 0 4px">${e.fini ? "Coran terminé 🎉" : e.aJour ? "À jour ✅" : "Pages " + e.de + " à " + e.cible}</div>
+        <div style="font-size:14px;opacity:.9">${e.fini ? "Qu'Allah l'accepte de vous !" : e.aJour ? "Votre part du jour est lue. Vous pouvez avancer si vous voulez." : (e.cible - e.lu) + " page" + (e.cible - e.lu > 1 ? "s" : "") + " à lire aujourd'hui" + (e.retard ? " (plan dépassé)" : "")}</div>
+        <i style="display:block;height:10px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:12px"><u style="display:block;height:100%;width:${pct}%;background:#F2C43D"></u></i>
+        <small style="display:block;margin-top:6px;opacity:.9">${e.lu} / 604 pages · ${pct} %</small></div>
+      ${e.fini ? "" : `<button class="btn" id="pc-lire" style="width:100%;margin-top:14px">📖 Lire à partir de la page ${e.de}</button>
+      <button class="btn-outline" id="pc-fait" style="width:100%;margin-top:10px">✓ J'ai lu jusqu'à la page ${e.a}</button>
+      ${derniere > e.lu && derniere <= 604 ? `<button class="btn-outline" id="pc-der" style="width:100%;margin-top:10px">✓ J'ai lu jusqu'à la page ${derniere} (dernière ouverte)</button>` : ""}
+      <button class="btn-text" id="pc-aut" style="width:100%;margin-top:6px">Indiquer une autre page</button>`}
+      <button class="btn-text" id="pc-new" style="width:100%;margin-top:14px;opacity:.75">${e.fini ? "Commencer un nouveau plan" : "Changer ou arrêter le plan"}</button>`;
+    const marquer = n => { const p = PLAN_CORAN.get(); p.lu = Math.max(0, Math.min(604, n)); sauverLocal("plan_coran", p); if (p.lu >= 604) toast("Coran terminé, qu'Allah l'accepte ! 🎉"); voir(); };
+    const q = s => z.querySelector(s);
+    if (q("#pc-lire")) q("#pc-lire").onclick = () => router("coran", { page: e.de });
+    if (q("#pc-fait")) q("#pc-fait").onclick = () => marquer(e.a);
+    if (q("#pc-der")) q("#pc-der").onclick = () => marquer(derniere);
+    if (q("#pc-aut")) q("#pc-aut").onclick = async () => { const v = await formulaire("Où en êtes-vous ?", [{ label: "Dernière page lue (1 à 604)", exemple: "Ex. 120", requis: true }], "Enregistrer"); if (v && +v[0] > 0) marquer(Math.floor(+v[0])); };
+    q("#pc-new").onclick = () => { if (e.fini || confirm("Arrêter ce plan et en choisir un autre ?")) { sauverLocal("plan_coran", null); choisir(); } };
+  };
+  voir();
+}
+
+/* ---------- Tasbih (compteur de dhikr) ---------- */
+const DHIKRS = [
+  ["سُبْحَانَ اللَّهِ", "Subhân Allâh", "Gloire à Allah"],
+  ["الْحَمْدُ لِلَّهِ", "Al-hamdu lillâh", "Louange à Allah"],
+  ["اللَّهُ أَكْبَرُ", "Allâhu akbar", "Allah est le plus grand"],
+  ["لَا إِلَٰهَ إِلَّا اللَّهُ", "Lâ ilâha illa Allâh", "Nul dieu digne d'adoration sauf Allah"],
+  ["أَسْتَغْفِرُ اللَّهَ", "Astaghfirullâh", "Je demande pardon à Allah"],
+  ["اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", "Allâhumma salli 'alâ Muhammad", "Ô Allah, prie sur Muhammad"],
+  ["سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "Subhân Allâhi wa bihamdih", "Gloire et louange à Allah"],
+  ["لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", "Lâ hawla wa lâ quwwata illâ billâh", "Pas de force ni de puissance sauf par Allah"]
+];
+function vueTasbih() {
+  const st = chargerLocal("tasbih", { d: 0, obj: 33, n: 0, apres: false, etape: 0 }), auj = PLAN_CORAN.jourISO(), tot = chargerLocal("tasbih_jour", {});
+  const APRES = [[0, 33], [1, 33], [2, 33], [3, 1]];
+  const w = ecran("Tasbih", null, `
+    <label style="display:flex;align-items:center;gap:10px;margin:0 0 10px;font-weight:700"><input type="checkbox" id="tb-ap" ${st.apres ? "checked" : ""} style="width:22px;height:22px"> Après la prière (33 · 33 · 33 · 1)</label>
+    <div id="tb-ch" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px"></div>
+    <div id="tb-ob" style="display:flex;gap:8px;margin-bottom:12px"></div>
+    <div style="text-align:center">
+      <div id="tb-ar" dir="rtl" data-notrad style="font-family:'Amiri',serif;font-size:30px;font-weight:700;line-height:1.8"></div>
+      <div id="tb-tr" style="font-style:italic;opacity:.85"></div><small id="tb-fr" style="opacity:.7"></small>
+      <button type="button" id="tb-btn" aria-label="Compter" style="display:grid;place-items:center;width:min(72vw,280px);aspect-ratio:1;margin:18px auto 10px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#2a8f7a,#0f3d36);color:#fff;box-shadow:0 12px 30px rgba(15,61,54,.35),inset 0 -8px 0 rgba(0,0,0,.18);font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent">
+        <span><b id="tb-n" style="display:block;font-size:64px;line-height:1">0</b><small id="tb-sur" style="font-size:16px;opacity:.85"></small></span></button>
+      <i style="display:block;height:8px;border-radius:4px;background:var(--bordure,#e3dccb);overflow:hidden;max-width:280px;margin:0 auto"><u id="tb-bar" style="display:block;height:100%;width:0;background:#c9a227;transition:width .15s"></u></i>
+      <div style="display:flex;justify-content:center;gap:10px;margin-top:14px"><button class="btn-outline" id="tb-moins" style="margin:0;width:auto;padding:0 18px">−1</button><button class="btn-outline" id="tb-zero" style="margin:0;width:auto;padding:0 18px">↺ Remettre à zéro</button></div>
+      <p id="tb-tot" style="margin:14px 0 0;opacity:.8"></p>
+    </div>`);
+  const q = s => w.querySelector(s), sauver = () => sauverLocal("tasbih", st);
+  const objectif = () => st.apres ? APRES[st.etape][1] : st.obj, dhikr = () => DHIKRS[st.apres ? APRES[st.etape][0] : st.d];
+  const dessiner = () => {
+    const d = dhikr(), o = objectif();
+    q("#tb-ar").textContent = d[0]; q("#tb-tr").textContent = d[1]; q("#tb-fr").textContent = d[2];
+    q("#tb-n").textContent = st.n; q("#tb-sur").textContent = o ? "/ " + o : "";
+    q("#tb-bar").style.width = o ? Math.min(100, st.n * 100 / o) + "%" : "0";
+    q("#tb-tot").textContent = "Aujourd'hui : " + (tot[auj] || 0).toLocaleString("fr") + " dhikr";
+    q("#tb-ch").style.display = q("#tb-ob").style.display = st.apres ? "none" : "flex";
+    q("#tb-ch").innerHTML = DHIKRS.map((x, i) => `<button type="button" data-d="${i}" class="chip" style="flex:none;${i === st.d ? "background:#1b6b5c;color:#fff;border-color:#1b6b5c" : ""}">${esc(x[1])}</button>`).join("");
+    q("#tb-ob").innerHTML = [33, 99, 100, 0].map(n => `<button type="button" data-o="${n}" class="chip" style="flex:1;${n === st.obj ? "background:#1b6b5c;color:#fff;border-color:#1b6b5c" : ""}">${n || "∞"}</button>`).join("");
+    q("#tb-ch").querySelectorAll("[data-d]").forEach(b => b.onclick = () => { st.d = +b.dataset.d; st.n = 0; sauver(); dessiner(); });
+    q("#tb-ob").querySelectorAll("[data-o]").forEach(b => b.onclick = () => { st.obj = +b.dataset.o; st.n = 0; sauver(); dessiner(); });
+  };
+  const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  q("#tb-btn").onclick = () => {
+    st.n++; tot[auj] = (tot[auj] || 0) + 1; const o = objectif();
+    if (o && st.n >= o) {
+      vib([60, 60, 120]);
+      if (st.apres) { if (st.etape < APRES.length - 1) { st.etape++; st.n = 0; } else { toast("Dhikr après la prière terminé ✅"); st.etape = 0; st.n = 0; } }
+      else { toast(o + " · " + dhikr()[1] + " ✅"); st.n = 0; }
+    } else vib(12);
+    const garder = {}; Object.keys(tot).sort().slice(-30).forEach(k => garder[k] = tot[k]); sauverLocal("tasbih_jour", garder); sauver(); dessiner();
+  };
+  q("#tb-moins").onclick = () => { if (st.n > 0) { st.n--; tot[auj] = Math.max(0, (tot[auj] || 0) - 1); sauverLocal("tasbih_jour", tot); sauver(); dessiner(); } };
+  q("#tb-zero").onclick = () => { st.n = 0; st.etape = 0; sauver(); dessiner(); };
+  q("#tb-ap").onchange = e => { st.apres = e.target.checked; st.n = 0; st.etape = 0; sauver(); dessiner(); };
+  dessiner();
+}
+
+/* ---------- Les 99 noms d'Allah (liste rapportée par at-Tirmidhî) ---------- */
+const NOMS_ALLAH = [
+  ["الرَّحْمَٰنُ", "Ar-Rahmân", "Le Tout Miséricordieux"], ["الرَّحِيمُ", "Ar-Rahîm", "Le Très Miséricordieux"], ["الْمَلِكُ", "Al-Malik", "Le Souverain"], ["الْقُدُّوسُ", "Al-Quddûs", "Le Pur, le Très-Saint"],
+  ["السَّلَامُ", "As-Salâm", "La Paix, exempt de tout défaut"], ["الْمُؤْمِنُ", "Al-Mu'min", "Celui qui accorde la sécurité"], ["الْمُهَيْمِنُ", "Al-Muhaymin", "Celui qui veille sur tout"], ["الْعَزِيزُ", "Al-'Azîz", "Le Tout-Puissant"],
+  ["الْجَبَّارُ", "Al-Jabbâr", "Le Contraignant"], ["الْمُتَكَبِّرُ", "Al-Mutakabbir", "Le Suprême"], ["الْخَالِقُ", "Al-Khâliq", "Le Créateur"], ["الْبَارِئُ", "Al-Bâri'", "Celui qui donne l'existence"],
+  ["الْمُصَوِّرُ", "Al-Musawwir", "Celui qui donne forme"], ["الْغَفَّارُ", "Al-Ghaffâr", "Celui qui pardonne sans cesse"], ["الْقَهَّارُ", "Al-Qahhâr", "Le Dominateur suprême"], ["الْوَهَّابُ", "Al-Wahhâb", "Le Donateur généreux"],
+  ["الرَّزَّاقُ", "Ar-Razzâq", "Celui qui pourvoit à la subsistance"], ["الْفَتَّاحُ", "Al-Fattâh", "Celui qui ouvre, le Juge"], ["الْعَلِيمُ", "Al-'Alîm", "L'Omniscient"], ["الْقَابِضُ", "Al-Qâbid", "Celui qui restreint"],
+  ["الْبَاسِطُ", "Al-Bâsit", "Celui qui étend ses dons"], ["الْخَافِضُ", "Al-Khâfid", "Celui qui abaisse"], ["الرَّافِعُ", "Ar-Râfi'", "Celui qui élève"], ["الْمُعِزُّ", "Al-Mu'izz", "Celui qui donne la puissance"],
+  ["الْمُذِلُّ", "Al-Mudhill", "Celui qui humilie"], ["السَّمِيعُ", "As-Samî'", "Celui qui entend tout"], ["الْبَصِيرُ", "Al-Basîr", "Celui qui voit tout"], ["الْحَكَمُ", "Al-Hakam", "Le Juge"],
+  ["الْعَدْلُ", "Al-'Adl", "Le Juste"], ["اللَّطِيفُ", "Al-Latîf", "Le Bienveillant, le Subtil"], ["الْخَبِيرُ", "Al-Khabîr", "Le Parfaitement Informé"], ["الْحَلِيمُ", "Al-Halîm", "Le Longanime"],
+  ["الْعَظِيمُ", "Al-'Azîm", "L'Immense"], ["الْغَفُورُ", "Al-Ghafûr", "Le Pardonneur"], ["الشَّكُورُ", "Ash-Shakûr", "Le Reconnaissant"], ["الْعَلِيُّ", "Al-'Aliyy", "Le Très-Haut"],
+  ["الْكَبِيرُ", "Al-Kabîr", "Le Très-Grand"], ["الْحَفِيظُ", "Al-Hafîz", "Le Gardien"], ["الْمُقِيتُ", "Al-Muqît", "Celui qui nourrit"], ["الْحَسِيبُ", "Al-Hasîb", "Celui qui suffit, qui tient compte"],
+  ["الْجَلِيلُ", "Al-Jalîl", "Le Majestueux"], ["الْكَرِيمُ", "Al-Karîm", "Le Généreux"], ["الرَّقِيبُ", "Ar-Raqîb", "L'Observateur"], ["الْمُجِيبُ", "Al-Mujîb", "Celui qui exauce"],
+  ["الْوَاسِعُ", "Al-Wâsi'", "Le Vaste, l'Immense"], ["الْحَكِيمُ", "Al-Hakîm", "Le Sage"], ["الْوَدُودُ", "Al-Wadûd", "Le Bien-Aimant"], ["الْمَجِيدُ", "Al-Majîd", "Le Glorieux"],
+  ["الْبَاعِثُ", "Al-Bâ'ith", "Celui qui ressuscite"], ["الشَّهِيدُ", "Ash-Shahîd", "Le Témoin"], ["الْحَقُّ", "Al-Haqq", "La Vérité"], ["الْوَكِيلُ", "Al-Wakîl", "Le Garant"],
+  ["الْقَوِيُّ", "Al-Qawiyy", "Le Fort"], ["الْمَتِينُ", "Al-Matîn", "L'Inébranlable"], ["الْوَلِيُّ", "Al-Waliyy", "Le Protecteur"], ["الْحَمِيدُ", "Al-Hamîd", "Le Digne de louange"],
+  ["الْمُحْصِي", "Al-Muhsî", "Celui qui dénombre tout"], ["الْمُبْدِئُ", "Al-Mubdi'", "Celui qui commence la création"], ["الْمُعِيدُ", "Al-Mu'îd", "Celui qui la recommence"], ["الْمُحْيِي", "Al-Muhyî", "Celui qui donne la vie"],
+  ["الْمُمِيتُ", "Al-Mumît", "Celui qui donne la mort"], ["الْحَيُّ", "Al-Hayy", "Le Vivant"], ["الْقَيُّومُ", "Al-Qayyûm", "Celui qui subsiste par Lui-même"], ["الْوَاجِدُ", "Al-Wâjid", "Celui qui ne manque de rien"],
+  ["الْمَاجِدُ", "Al-Mâjid", "Le Noble"], ["الْوَاحِدُ", "Al-Wâhid", "L'Unique"], ["الْأَحَدُ", "Al-Ahad", "L'Un"], ["الصَّمَدُ", "As-Samad", "Celui dont tous ont besoin"],
+  ["الْقَادِرُ", "Al-Qâdir", "Le Capable"], ["الْمُقْتَدِرُ", "Al-Muqtadir", "Le Tout-Puissant"], ["الْمُقَدِّمُ", "Al-Muqaddim", "Celui qui fait avancer"], ["الْمُؤَخِّرُ", "Al-Mu'akhkhir", "Celui qui fait reculer"],
+  ["الْأَوَّلُ", "Al-Awwal", "Le Premier"], ["الْآخِرُ", "Al-Âkhir", "Le Dernier"], ["الظَّاهِرُ", "Az-Zâhir", "L'Apparent, au-dessus de tout"], ["الْبَاطِنُ", "Al-Bâtin", "Le Caché"],
+  ["الْوَالِي", "Al-Wâlî", "Le Maître de toute chose"], ["الْمُتَعَالِي", "Al-Muta'âlî", "Le Très-Élevé"], ["الْبَرُّ", "Al-Barr", "Le Bienfaisant"], ["التَّوَّابُ", "At-Tawwâb", "Celui qui accepte le repentir"],
+  ["الْمُنْتَقِمُ", "Al-Muntaqim", "Celui qui punit les injustes"], ["الْعَفُوُّ", "Al-'Afuww", "Celui qui efface les péchés"], ["الرَّءُوفُ", "Ar-Ra'ûf", "Le Très Compatissant"], ["مَالِكُ الْمُلْكِ", "Mâlik al-Mulk", "Le Possesseur du royaume"],
+  ["ذُو الْجَلَالِ وَالْإِكْرَامِ", "Dhû al-Jalâli wa al-Ikrâm", "Plein de majesté et de générosité"], ["الْمُقْسِطُ", "Al-Muqsit", "L'Équitable"], ["الْجَامِعُ", "Al-Jâmi'", "Celui qui rassemble"], ["الْغَنِيُّ", "Al-Ghaniyy", "Celui qui se suffit à Lui-même"],
+  ["الْمُغْنِي", "Al-Mughnî", "Celui qui enrichit"], ["الْمَانِعُ", "Al-Mâni'", "Celui qui retient"], ["الضَّارُّ", "Ad-Dârr", "Celui qui éprouve"], ["النَّافِعُ", "An-Nâfi'", "Celui qui rend service"],
+  ["النُّورُ", "An-Nûr", "La Lumière"], ["الْهَادِي", "Al-Hâdî", "Le Guide"], ["الْبَدِيعُ", "Al-Badî'", "Le Créateur sans modèle"], ["الْبَاقِي", "Al-Bâqî", "L'Éternel"],
+  ["الْوَارِثُ", "Al-Wârith", "L'Héritier de toute chose"], ["الرَّشِيدُ", "Ar-Rashîd", "Le Bien-Guidé, qui guide"], ["الصَّبُورُ", "As-Sabûr", "Le Patient"]
+];
+function vueNomsAllah() {
+  const appris = chargerLocal("noms_appris", {});
+  const w = ecran("Les 99 noms d'Allah", null, `
+    <div class="carte" style="padding:14px;margin:0 0 12px;background:var(--surface,#fff);color:var(--texte,#14201b)"><p style="margin:0">« Allah a quatre-vingt-dix-neuf noms, cent moins un. Quiconque les dénombre entrera au Paradis. »</p><small style="opacity:.7">(Al-Bukhârî et Muslim)</small></div>
+    <input class="champ" id="na-q" placeholder="Chercher un nom…" dir="auto" style="margin:0 0 6px">
+    <p id="na-c" style="margin:0 0 10px;font-size:13px;opacity:.75"></p>
+    <div id="na-l" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px"></div>
+    <p style="font-size:12px;opacity:.65;margin:12px 0 0">Liste rapportée par at-Tirmidhî. Touchez un nom pour le marquer comme appris.</p>`);
+  const l = w.querySelector("#na-l"), norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f\u064b-\u0652'’-]/g, "").toLowerCase();
+  const dessiner = () => {
+    const t = norm(w.querySelector("#na-q").value.trim());
+    w.querySelector("#na-c").textContent = Object.keys(appris).length + " / 99 appris";
+    l.innerHTML = NOMS_ALLAH.map((x, i) => [x, i]).filter(([x]) => !t || norm(x.join(" ")).includes(t)).map(([x, i]) => `<button type="button" data-i="${i}" class="carte" style="margin:0;padding:12px 8px;text-align:center;font:inherit;position:relative;background:${appris[i] ? "rgba(27,107,92,.12)" : "var(--surface,#fff)"};color:var(--texte,#14201b)"><small style="position:absolute;top:6px;inset-inline-start:8px;opacity:.5">${i + 1}</small>${appris[i] ? `<small style="position:absolute;top:6px;inset-inline-end:8px;color:#1b6b5c">✓</small>` : ""}<div dir="rtl" data-notrad style="font-family:'Amiri',serif;font-size:24px;font-weight:700;line-height:1.7;color:#0f3d36">${x[0]}</div><b style="display:block;font-size:14px">${esc(x[1])}</b><small style="display:block;opacity:.75;line-height:1.3">${esc(x[2])}</small></button>`).join("");
+    l.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { const i = b.dataset.i; if (appris[i]) delete appris[i]; else appris[i] = 1; sauverLocal("noms_appris", appris); dessiner(); });
+  };
+  w.querySelector("#na-q").oninput = dessiner; dessiner();
+}
+
+/* ---------- Calculateur de zakat sur les biens ---------- */
+function vueZakat() {
+  const v = chargerLocal("zakat_mal", { base: "or", or: 73000, ar: 860, ep: "", ma: "", cr: "", de: "" });
+  const champ = (id, t, aide) => `<label style="display:block;margin:0 0 10px">${t}${aide ? `<small style="display:block;opacity:.7">${aide}</small>` : ""}<input class="champ" id="zk-${id}" type="number" inputmode="numeric" min="0" placeholder="0" value="${v[id] || ""}" style="margin-top:4px"></label>`;
+  const w = ecran("Calcul de la zakat", null, `
+    <p style="margin:0 0 12px;opacity:.85">Pour l'argent, l'épargne et les marchandises gardés pendant une année lunaire complète. Montants en FCFA.</p>
+    <div class="carte" style="padding:14px;margin:0 0 12px;background:var(--surface,#fff);color:var(--texte,#14201b)">
+      ${champ("ep", "Argent liquide et épargne", "Maison, banque, mobile money")}
+      ${champ("ma", "Marchandises à vendre", "Valeur au prix de vente actuel")}
+      ${champ("cr", "Argent qu'on vous doit", "Seulement ce que vous êtes sûr de récupérer")}
+      ${champ("de", "Dettes à payer", "À retirer du total")}
+    </div>
+    <div class="carte" style="padding:14px;margin:0 0 12px;background:var(--surface,#fff);color:var(--texte,#14201b)">
+      <b style="display:block;margin-bottom:8px">Seuil (nisab)</b>
+      <div style="display:flex;gap:8px;margin-bottom:10px"><button type="button" class="chip" data-b="or" style="flex:1">Or · 85 g</button><button type="button" class="chip" data-b="ar" style="flex:1">Argent · 595 g</button></div>
+      <label id="zk-lp">Prix du gramme<input class="champ" id="zk-px" type="number" inputmode="numeric" min="0" style="margin-top:4px"></label>
+      <small style="display:block;opacity:.7;margin-top:4px">Prix indicatif de décembre 2026. Demandez le prix du jour à un bijoutier et corrigez-le si besoin.</small>
+    </div>
+    <div id="zk-r" class="carte" style="padding:18px;text-align:center;color:#fff;border:0;background:linear-gradient(135deg,#0f3d36,#1b6b5c 60%,#c9a227)"></div>
+    <p style="font-size:12px;opacity:.7;margin:12px 0 0">La zakat est de 2,5 % (un quarantième). Pour le bétail, les récoltes ou un cas particulier, demandez à un imam. La zakat al-fitr se trouve dans l'espace Ramadan.</p>`);
+  const q = s => w.querySelector(s), n = id => Math.max(0, +q("#zk-" + id).value || 0), f = x => Math.round(x).toLocaleString("fr") + " FCFA";
+  const calc = () => {
+    ["ep", "ma", "cr", "de"].forEach(k => v[k] = q("#zk-" + k).value); v[v.base] = n("px"); sauverLocal("zakat_mal", v);
+    w.querySelectorAll("[data-b]").forEach(b => { const on = b.dataset.b === v.base; b.style.background = on ? "#1b6b5c" : ""; b.style.color = on ? "#fff" : ""; b.style.borderColor = on ? "#1b6b5c" : ""; });
+    q("#zk-lp").firstChild.textContent = "Prix du gramme " + (v.base === "or" ? "d'or pur" : "d'argent pur") + " (FCFA)";
+    const total = n("ep") + n("ma") + n("cr") - n("de"), nisab = (v.base === "or" ? 85 : 595) * (+v[v.base] || 0);
+    q("#zk-r").innerHTML = !nisab ? `<b>Indiquez le prix du gramme</b>`
+      : total >= nisab ? `<div style="font-size:14px;opacity:.9">Total : ${f(total)} · seuil : ${f(nisab)}</div><div style="font-size:30px;font-weight:900;margin:6px 0">${f(total * 0.025)}</div><div style="font-size:14px;opacity:.9">Zakat à donner, si ces biens sont gardés depuis un an lunaire</div>`
+      : `<div style="font-size:14px;opacity:.9">Total : ${f(Math.max(0, total))} · seuil : ${f(nisab)}</div><div style="font-size:22px;font-weight:900;margin:6px 0">Pas de zakat à payer</div><div style="font-size:14px;opacity:.9">Votre total est sous le seuil.</div>`;
+  };
+  const prix = () => { q("#zk-px").value = v[v.base] || ""; };
+  w.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { v.base = b.dataset.b; prix(); calc(); });
+  w.querySelectorAll("input").forEach(i => i.oninput = calc);
+  prix(); calc();
 }
 /* ---------- Espace enfants : petites sourates, répétition, étoiles ---------- */
 function vueEnfants() {
@@ -11040,6 +11233,7 @@ function vueBiblio() {
     ["💬", "Rappels", () => router("dossier", { cat: "Rappel", titre: "Rappels" })]];
   T.unshift(["📜", "Hadiths expliqués", () => router("hadiths")], ["🎓", "Apprendre l'essentiel", () => router("essentiel")], ["🌐", "IslamHouse (Pular, FR, Hausa)", () => router("islamhouse")]);
   T.push(["🌙", "Ramadan", () => router("ramadan")], ["🕌", "Mosquées proches", () => router("mosquees")]);
+  T.push(["🎯", "Finir le Coran", () => router("plan-coran")], ["📿", "Tasbih", () => router("tasbih")], ["✨", "99 noms d'Allah", () => router("noms-allah")], ["💰", "Zakat", () => router("zakat")], ["📅", "Calendrier", () => router("calendrier")]);
   T.push(["🧸", "Histoires enfants", () => router("dossier", { cat: "Enfants", titre: "Histoires pour enfants" })], ["🎙️", "Patrimoine", () => router("dossier", { cat: "Patrimoine", titre: "Patrimoine" })], ["👥", "Groupes", () => router("groupes")]);
   w.innerHTML = `${enteteApp("Bibliothèque")}<div class="bb-langues" id="lg"></div>${modeEnfants() ? `<button class="bb-enf on" id="enf">🧸 <b>Mode Enfants activé</b><i aria-hidden="true">ON</i></button>` : ""}<div class="bb-grille" id="g"></div><details class="bb-plus"><summary>Plus</summary><div class="bb-grille" id="g2"></div></details><button class="btn-text" id="chlg" style="margin-top:14px">🌐 Changer mes langues</button>`;
   app.appendChild(w); brancherEntete(w);
