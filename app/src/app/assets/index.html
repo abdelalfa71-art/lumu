@@ -8445,7 +8445,29 @@ const AZKAR_RAPPEL = {
 setTimeout(() => { try { AZKAR_RAPPEL.planifier(); } catch (e) {} }, 11000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) try { AZKAR_RAPPEL.planifier(); } catch (e) {} });
 /* Renouvelle les alarmes une fois par jour, à l'ouverture de l'application */
+/* ---------- Widget Android : envoie les heures des prochaines prières ---------- */
+const WIDGET = {
+  async maj() {
+    if (!(window.LumuNative && LumuNative.widget)) return;
+    const l = PRIERE.coord(); if (!l || l.lat == null) return;
+    const auj = new Date().toISOString().slice(0, 10), cle = auj + "|" + PRIERE.cle(l);
+    if (chargerLocal("widget_plan", "") === cle) return;
+    const p = [], now = Date.now();
+    try {
+      const d0 = new Date(), mois = [[d0.getFullYear(), d0.getMonth() + 1]], d1 = new Date(now + 3 * 864e5); if (d1.getMonth() !== d0.getMonth()) mois.push([d1.getFullYear(), d1.getMonth() + 1]);
+      for (const [y, m] of mois) {
+        const j = await (await fetch(`https://api.aladhan.com/v1/calendar/${y}/${m}?latitude=${l.lat}&longitude=${l.lng}&method=3&iso8601=true`)).json();
+        (j.data || []).forEach(day => PRIERE.NOMS.forEach(([k, nom]) => { const t = Date.parse(day.timings[k]); if (t > now - 864e5 && t < now + 4 * 864e5) p.push({ t, nom }); }));
+      }
+    } catch (e) { return; }
+    p.sort((a, b) => a.t - b.t);
+    const hj = []; try { for (let k = -1; k < 5; k++) { const d = new Date(now + k * 864e5), h = hijri(d); hj.push([PLAN_CORAN.jourISO(d), h.d + " " + MOIS_HIJRI.fr[h.m - 1]]); } } catch (e) {}
+    const n = chargerLocal("priere_n", null);
+    try { LumuNative.widget(JSON.stringify({ p, ville: (n && n.nom) || l.ville || l.nom || "", hijri: hj })); sauverLocal("widget_plan", cle); } catch (e) {}
+  }
+};
 setTimeout(() => { try { ADHAN.planifier(); } catch (e) {} }, 9000);
+setTimeout(() => { try { WIDGET.maj(); } catch (e) {} }, 11000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) try { ADHAN.planifier(); } catch (e) {} });
 async function reglagesAdhan(z) {
   if (!z) return;

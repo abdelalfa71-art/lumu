@@ -70,6 +70,8 @@ class MainActivity : AppCompatActivity() {
         }
         // Adhan : la page envoie les prochaines heures de prière ; l'application sonne même fermée
         @JavascriptInterface fun programmerAdhan(json: String?) { try { Adhan.programmer(applicationContext, json ?: "[]") } catch (e: Exception) {} }
+        // Widget de l'écran d'accueil : heures des prières, ville, date hégirienne
+        @JavascriptInterface fun widget(json: String?) { try { LumuWidget.enregistrer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
         /** Plein écran sans changer l'orientation (lecture du Coran) : barres du téléphone cachées, un glissement les fait réapparaître */
         @JavascriptInterface fun immersif(actif: Boolean) {
             runOnUiThread {
