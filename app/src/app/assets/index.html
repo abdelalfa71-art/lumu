@@ -2078,6 +2078,22 @@ body:has(.acc-b) #micro-fab { visibility: hidden !important; pointer-events: non
 .acc-rap-tx small { font-size: 12.5px !important; }
 .acc-rap-play { width: 48px !important; height: 48px !important; background: rgba(242,196,61,.92) !important; }
 .acc-rap-d { font-size: 11px !important; padding: 1px 7px !important; }
+/* ---- Lecteur audio aux couleurs de Lumu (vert étoilé + or) ---- */
+html:root body .lecteur-audio { background-color: #0F3D2E !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23F2C43D' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E") !important; border: 2px solid #F2C43D !important; border-radius: 26px !important; padding: 22px 14px 18px !important; color: #fff !important; box-shadow: 0 10px 28px rgba(15,61,46,.28) !important; }
+html:root body .lecteur-audio::after { background: radial-gradient(circle, #0F3D2E 0 38%, #0b2f2a 40% 100%) !important; top: calc(22px + min(32vw, 125px)) !important; }
+html:root body .lecteur-audio .au-art { box-shadow: 0 0 0 3px #F2C43D, 0 18px 44px rgba(0,0,0,.45) !important; }
+html:root body .lecteur-audio .au-t { color: #fff !important; opacity: .9 !important; }
+html:root body .lecteur-audio .au-seek { accent-color: #F2C43D !important; }
+html:root body .lecteur-audio .au-btns button, html:root body .lecteur-audio .au-btns .au-np { color: #fff !important; }
+html:root body .lecteur-audio .au-btns .au-pp { background: #F2C43D !important; color: #0F3D2E !important; box-shadow: 0 8px 22px rgba(0,0,0,.35) !important; }
+html:root body .lecteur-audio #au-vit, html:root body .lecteur-audio #au-rep { text-decoration: none !important; color: #fff !important; border: 1.5px solid rgba(242,196,61,.8) !important; border-radius: 999px !important; padding: 7px 14px !important; margin: 4px 4px 0 !important; font-size: 13.5px !important; font-weight: 700 !important; background: rgba(255,255,255,.06) !important; }
+html:root body .lecteur-audio #au-rep[style*="800"] { background: #F2C43D !important; color: #0F3D2E !important; border-color: #F2C43D !important; }
+html:root body #hq-b, html:root body #nt-b { display: flex !important; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; width: auto !important; min-height: 50px; margin: 12px 0 0 !important; padding: 8px 10px !important; border-radius: 16px !important; border: 1.5px solid #C9A227 !important; background: #FBF6EA !important; color: #0F3D2E !important; font-size: 14.5px !important; font-weight: 800 !important; vertical-align: top; }
+
+html:root body .tx-z { border: 1.5px solid #C9A227 !important; border-radius: 18px !important; background: #FBF6EA !important; }
+.tx-z summary b { color: #0F3D2E; }
+html.nuit #hq-b, html.nuit #nt-b, html.nuit html:root body .tx-z { background: rgba(255,255,255,.06) !important; color: #fff !important; }
+html.nuit .tx-z summary b { color: #fff; }
 </style>
 </head>
 <body>
@@ -9151,6 +9167,7 @@ const HALAQA = {
   s: null, iv: null, dernierMsg: 0, msgs: [], nonLus: 0,
   bouton(root, c) {
     if (!root || !c || c.radio || c.externe || !c.id) return;
+    const ancienA = root.parentNode && root.parentNode.querySelector("#au-act"); if (ancienA) ancienA.remove();
     const ancien = root.parentNode && root.parentNode.querySelector("#hq-b"); if (ancien) ancien.remove();
     const b = document.createElement("button"); b.type = "button"; b.id = "hq-b"; b.className = "btn-outline"; b.style.cssText = "width:100%;margin:10px 0 0";
     b.textContent = this.s && this.s.contenu_id === c.id ? "👥 " + trad("Séance en cours") + " · " + this.s.code : "👥 " + trad("Écouter en groupe");
@@ -9328,7 +9345,9 @@ const NOTES = {
     const n = this.tout().filter(x => x.ref && x.ref.id === c.id).length;
     b.textContent = "📝 " + trad("Prendre une note") + (n ? " · " + n : "");
     b.onclick = async () => { const t = AUD.c && AUD.c.id === c.id && AUD.a ? AUD.a.currentTime : 0; if (await this.editer(null, { id: c.id, title: c.title || "", t: Math.floor(t) })) this.bouton(root, c); };
-    (root.parentNode.querySelector("#hq-b") || root.parentNode.querySelector("#tx-z") || root).after(b);
+    const hq = root.parentNode.querySelector("#hq-b");
+    if (hq) { let r = hq.parentNode.id === "au-act" ? hq.parentNode : null; if (!r) { r = document.createElement("div"); r.id = "au-act"; r.style.cssText = "display:flex;gap:10px;align-items:stretch"; hq.before(r); r.appendChild(hq); } r.appendChild(b); }
+    else (root.parentNode.querySelector("#tx-z") || root).after(b);
   }
 };
 function vueNotes() {
