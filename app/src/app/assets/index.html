@@ -2104,6 +2104,8 @@ html:root body .tx-z { margin-top: 8px !important; padding: 8px 14px !important;
 html:root body #au-act { margin-top: 8px; }
 html:root body #hq-b:not(.ia), html:root body #nt-b:not(.ia) { min-height: 42px !important; margin-top: 0 !important; padding: 6px 8px !important; font-size: 14px !important; white-space: nowrap; }
 /* Barre d'actions du lecteur : une ligne d'icônes rondes à bord doré, juste sous le lecteur */
+html:root body .actions.act-cache { display: none !important; }
+html:root body .menu-plus { max-height: 72vh; overflow-y: auto; }
 html:root body .actions.act-lect { display: flex !important; flex-wrap: nowrap; justify-content: space-between; gap: 2px; margin: 10px 0 0 !important; padding: 0 !important; overflow-x: auto; scrollbar-width: none; }
 html:root body .actions.act-lect::-webkit-scrollbar { display: none; }
 html:root body .actions.act-lect .ia { min-width: 0; flex: 1 1 0; gap: 3px; }
@@ -6488,8 +6490,8 @@ const AUD = {
     }
     if (mien()) { this.suiv = suiv || null; this.prec = prec || null; this.sessionMedia(); }
     else if (auto) this.jouer(c, suiv, prec);
-    try { const act = root.parentNode && root.parentNode.querySelector(".actions"); if (act && act.previousElementSibling !== root) root.after(act); if (act) act.classList.add("act-lect"); } catch (e) {}
     try { TEXTE_SYNC.lier(root, c); HALAQA.bouton(root, c); NOTES.bouton(root, c); } catch (e) {}
+    try { const act = root.parentNode && root.parentNode.querySelector(".actions"); if (act) { act.classList.add("act-cache"); menuActionsLecteur(root.parentNode, act); } } catch (e) {}
     this.maj();
   }
 };
@@ -9344,6 +9346,34 @@ async function statsImam(zone, nom) {
   zone.innerHTML = `<details class="carte" style="margin:10px 0;padding:12px 14px;background:var(--surface,#fff);color:var(--texte,#14201b)"><summary><b>📊 ${esc(trad("Audience des 30 derniers jours"))}</b></summary>
     <div style="display:flex;gap:10px;margin:10px 0"><div style="flex:1;text-align:center;padding:10px;border-radius:12px;background:rgba(27,107,92,.1)"><b style="display:block;font-size:22px">${h >= 1 ? h.toLocaleString("fr") : Math.round(h * 60)}</b><small>${h >= 1 ? "heures écoutées" : "minutes écoutées"}</small></div><div style="flex:1;text-align:center;padding:10px;border-radius:12px;background:rgba(201,162,39,.14)"><b style="display:block;font-size:22px">${(+s.audios_30j).toLocaleString("fr")}</b><small>audios écoutés</small></div></div>
     ${top.length ? `<small style="opacity:.7">Les plus écoutés</small>${top.map((t, i) => `<div style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--bordure,#eee)"><b style="opacity:.5">${i + 1}</b><span style="flex:1" dir="auto">${esc(t.title)}</span><small style="opacity:.7;white-space:nowrap">${Math.round(t.minutes)} min</small></div>`).join("")}` : ""}</details>`;
+}
+/* Les actions (partager, favori, suivre…) passent dans le menu ⋯ : le lecteur reste dégagé */
+function menuActionsLecteur(wrap, act) {
+  const bp = wrap.querySelector("#plus"), mp = wrap.querySelector("#menu-plus");
+  if (!bp || !mp || bp._actions) return; bp._actions = true;
+  const lib = b => {
+    const i = (b.querySelector(".ia-i") || {}).textContent || "", l = ((b.querySelector(".ia-l") || {}).textContent || "").trim();
+    switch (b.id) {
+      case "partager": return ["↗️", trad("Partager")];
+      case "favori": return /❤/.test(i) ? ["💔", trad("Retirer des favoris")] : ["❤️", trad("Ajouter aux favoris")];
+      case "suivre-imam": return /🔔/.test(i) ? ["🔕", trad("Ne plus suivre l'imam")] : ["🔔", trad("Suivre l'imam")];
+      case "hq-b": return ["👥", HALAQA.s ? trad("Séance") + " " + HALAQA.s.code : trad("Écouter en groupe")];
+      case "nt-b": return ["📝", trad("Prendre une note") + (/\d/.test(l) ? " (" + l.replace(/\D+/g, "") + ")" : "")];
+      case "com-b": return ["💬", trad("Commentaires")];
+      default: return /^\d+$/.test(l) ? [b.classList.contains("on") ? "💚" : "👍", (b.classList.contains("on") ? trad("Je n'aime plus") : trad("J'aime")) + " · " + l] : [i.trim() || "•", l];
+    }
+  };
+  bp.addEventListener("click", () => {
+    mp.querySelectorAll(".mp-ia").forEach(x => x.remove());
+    const premier = mp.firstElementChild;
+    [...act.querySelectorAll(".ia")].forEach(b => {
+      const [ic, t] = lib(b), m = document.createElement("button");
+      m.type = "button"; m.className = "btn-outline mp-ia"; m.textContent = ic + " " + t;
+      m.onclick = ev => { ev.stopPropagation(); mp.hidden = true; bp.setAttribute("aria-expanded", "false"); b.click(); };
+      mp.insertBefore(m, premier);
+    });
+    const sep = document.createElement("hr"); sep.className = "mp-ia"; sep.style.cssText = "border:0;border-top:1px solid var(--bordure);margin:4px 8px;width:auto"; mp.insertBefore(sep, premier);
+  }, true);
 }
 /* ---------- Mes notes ---------- */
 const NOTES = {
