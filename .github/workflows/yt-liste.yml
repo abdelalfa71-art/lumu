@@ -1,28 +1,32 @@
 name: Liste d'une chaîne YouTube (titres seulement)
 # Récupère seulement la liste des vidéos (titre, identifiant, durée) pour les intégrer avec le lecteur officiel YouTube.
-# Aucune vidéo n'est téléchargée.
+# Aucune vidéo n'est téléchargée. Chaque jour, seules les dernières vidéos de chaque chaîne sont relues ;
+# Lumu (tâche planifiée dans la base) lit ensuite yt/nouveautes.json et ajoute les nouvelles vidéos.
 on:
+  schedule:
+    - cron: "13 3 * * *"
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [yt/chaines.txt, .github/workflows/yt-liste.yml]
+    paths: [yt/chaines.txt, yt/classer.py, .github/workflows/yt-liste.yml]
 permissions:
   contents: write
 jobs:
   liste:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q yt-dlp
       - run: |
+          FIN=""; [ "${{ github.event_name }}" = "schedule" ] && FIN="--playlist-end 40"
           while read -r nom url; do
             [ -z "$nom" ] && continue
             for onglet in videos shorts streams; do
-              yt-dlp --flat-playlist --dump-single-json --no-warnings "$url/$onglet" > "yt/$nom-$onglet.json" || rm -f "yt/$nom-$onglet.json"
+              yt-dlp --flat-playlist --dump-single-json --no-warnings $FIN "$url/$onglet" > "yt/$nom-$onglet.json.tmp" && mv "yt/$nom-$onglet.json.tmp" "yt/$nom-$onglet.json" || rm -f "yt/$nom-$onglet.json.tmp"
             done
           done < yt/chaines.txt
-          ls -la yt
+          python3 yt/classer.py
       - run: |
           git config user.name "lumu-robot"; git config user.email "robot@lumu.local"
-          git add yt/*.json && git commit -m "Liste YouTube mise à jour [skip ci]" && git push || echo "rien de nouveau"
+          git add yt/*.json && git commit -m "Liste YouTube mise à jour [skip ci]" && git pull --rebase -q && git push || echo "rien de nouveau"
