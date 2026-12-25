@@ -2088,7 +2088,7 @@ html:root body .lecteur-audio .au-btns button, html:root body .lecteur-audio .au
 html:root body .lecteur-audio .au-btns .au-pp { background: #F2C43D !important; color: #0F3D2E !important; box-shadow: 0 8px 22px rgba(0,0,0,.35) !important; }
 html:root body .lecteur-audio #au-vit, html:root body .lecteur-audio #au-rep { text-decoration: none !important; color: #fff !important; border: 1.5px solid rgba(242,196,61,.8) !important; border-radius: 999px !important; padding: 7px 14px !important; margin: 4px 4px 0 !important; font-size: 13.5px !important; font-weight: 700 !important; background: rgba(255,255,255,.06) !important; }
 html:root body .lecteur-audio #au-rep[style*="800"] { background: #F2C43D !important; color: #0F3D2E !important; border-color: #F2C43D !important; }
-html:root body #hq-b, html:root body #nt-b { display: flex !important; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; width: auto !important; min-height: 50px; margin: 12px 0 0 !important; padding: 8px 10px !important; border-radius: 16px !important; border: 1.5px solid #C9A227 !important; background: #FBF6EA !important; color: #0F3D2E !important; font-size: 14.5px !important; font-weight: 800 !important; vertical-align: top; }
+html:root body #hq-b:not(.ia), html:root body #nt-b:not(.ia) { display: flex !important; align-items: center; justify-content: center; gap: 6px; flex: 1 1 0; width: auto !important; min-height: 50px; margin: 12px 0 0 !important; padding: 8px 10px !important; border-radius: 16px !important; border: 1.5px solid #C9A227 !important; background: #FBF6EA !important; color: #0F3D2E !important; font-size: 14.5px !important; font-weight: 800 !important; vertical-align: top; }
 
 html:root body .tx-z { border: 1.5px solid #C9A227 !important; border-radius: 18px !important; background: #FBF6EA !important; }
 .tx-z summary b { color: #0F3D2E; }
@@ -2102,7 +2102,15 @@ html:root body .lecteur-audio .au-btns .au-pp { width: 64px !important; height: 
 html:root body .lecteur-audio #au-vit, html:root body .lecteur-audio #au-rep { padding: 5px 12px !important; margin-top: 0 !important; font-size: 13px !important; }
 html:root body .tx-z { margin-top: 8px !important; padding: 8px 14px !important; }
 html:root body #au-act { margin-top: 8px; }
-html:root body #hq-b, html:root body #nt-b { min-height: 42px !important; margin-top: 0 !important; padding: 6px 8px !important; font-size: 14px !important; white-space: nowrap; }
+html:root body #hq-b:not(.ia), html:root body #nt-b:not(.ia) { min-height: 42px !important; margin-top: 0 !important; padding: 6px 8px !important; font-size: 14px !important; white-space: nowrap; }
+/* Barre d'actions du lecteur : une ligne d'icônes rondes à bord doré, juste sous le lecteur */
+html:root body .actions.act-lect { display: flex !important; flex-wrap: nowrap; justify-content: space-between; gap: 2px; margin: 10px 0 0 !important; padding: 0 !important; overflow-x: auto; scrollbar-width: none; }
+html:root body .actions.act-lect::-webkit-scrollbar { display: none; }
+html:root body .actions.act-lect .ia { min-width: 0; flex: 1 1 0; gap: 3px; }
+html:root body .actions.act-lect .ia-i { width: 42px; height: 42px; font-size: 20px; background: #FBF6EA; border: 1.5px solid #C9A227; box-shadow: none; color: #0F3D2E; }
+html:root body .actions.act-lect .ia-l { font-size: 10.5px; white-space: nowrap; max-width: 64px; overflow: hidden; text-overflow: ellipsis; color: #0F3D2E; opacity: 1; }
+html:root body .actions.act-lect .ia.on .ia-i { background: #fde8ef; color: #e0245e; border-color: #e0245e; }
+html.nuit body .actions.act-lect .ia-i { background: rgba(255,255,255,.06); color: #fff; } html.nuit body .actions.act-lect .ia-l { color: #fff; }
 </style>
 </head>
 <body>
@@ -6480,6 +6488,7 @@ const AUD = {
     }
     if (mien()) { this.suiv = suiv || null; this.prec = prec || null; this.sessionMedia(); }
     else if (auto) this.jouer(c, suiv, prec);
+    try { const act = root.parentNode && root.parentNode.querySelector(".actions"); if (act && act.previousElementSibling !== root) root.after(act); if (act) act.classList.add("act-lect"); } catch (e) {}
     try { TEXTE_SYNC.lier(root, c); HALAQA.bouton(root, c); NOTES.bouton(root, c); } catch (e) {}
     this.maj();
   }
@@ -9143,7 +9152,7 @@ const TEXTE_SYNC = {
     const ancien = root.parentNode && root.parentNode.querySelector("#tx-z"); if (ancien) ancien.remove();
     const z = document.createElement("details"); z.id = "tx-z"; z.className = "carte tx-z"; z.hidden = true;
     z.innerHTML = `<summary><b>📜 ${esc(trad("Texte de l'audio"))}</b></summary><div class="tx-l"></div><small class="tx-n">${esc(trad("Transcription automatique : elle peut contenir des erreurs. Touchez une phrase pour l'écouter."))}</small>`;
-    root.after(z);
+    { const act = root.nextElementSibling && root.nextElementSibling.classList.contains("actions") ? root.nextElementSibling : null; (act || root).after(z); }
     let seg = null; try { const r = await sb.rpc("lumu_transcription", { p_id: c.id }); seg = r && r.data; } catch (e) {}
     if (!z.isConnected || !Array.isArray(seg) || !seg.length) return;
     seg = seg.filter(s => Array.isArray(s) && s[1] && String(s[1]).trim());
@@ -9178,10 +9187,12 @@ const HALAQA = {
     if (!root || !c || c.radio || c.externe || !c.id) return;
     const ancienA = root.parentNode && root.parentNode.querySelector("#au-act"); if (ancienA) ancienA.remove();
     const ancien = root.parentNode && root.parentNode.querySelector("#hq-b"); if (ancien) ancien.remove();
-    const b = document.createElement("button"); b.type = "button"; b.id = "hq-b"; b.className = "btn-outline"; b.style.cssText = "width:100%;margin:10px 0 0";
-    b.textContent = this.s && this.s.contenu_id === c.id ? "👥 " + this.s.code : "👥 " + trad("En groupe");
+    const act = root.parentNode && root.parentNode.querySelector(".actions");
+    const b = document.createElement("button"); b.type = "button"; b.id = "hq-b";
+    const lib = this.s && this.s.contenu_id === c.id ? this.s.code : trad("Groupe");
+    if (act) { b.className = "ia"; b.innerHTML = `<span class="ia-i">👥</span><span class="ia-l">${esc(lib)}</span>`; act.appendChild(b); }
+    else { b.className = "btn-outline"; b.style.cssText = "width:100%;margin:10px 0 0"; b.textContent = "👥 " + lib; (root.parentNode.querySelector("#tx-z") || root).after(b); }
     b.onclick = () => this.s ? this.ouvrirChat() : this.menu(c);
-    (root.parentNode.querySelector("#tx-z") || root).after(b);
   },
   menu(c) {
     if (!etat.parentId) { router("connexion", { message: "Connectez-vous pour écouter en groupe." }); return; }
@@ -9256,7 +9267,7 @@ const HALAQA = {
   quitter(silencieux) {
     clearInterval(this.iv); this.iv = null;
     if (this._ev && AUD.a) ["play", "pause", "seeked"].forEach(e => AUD.a.removeEventListener(e, this._ev)); this._ev = null;
-    this.s = null; this.bandeau(); const b = document.getElementById("hq-b"); if (b) b.textContent = "👥 " + trad("En groupe");
+    this.s = null; this.bandeau(); const b = document.getElementById("hq-b"); if (b) { const l = b.querySelector(".ia-l"); if (l) l.textContent = trad("Groupe"); else b.textContent = "👥 " + trad("En groupe"); }
     if (!silencieux) toast("Vous avez quitté la séance.");
   }
 };
@@ -9350,13 +9361,22 @@ const NOTES = {
   bouton(root, c) {
     if (!root || !c || !c.id || c.radio) return;
     const ancien = root.parentNode && root.parentNode.querySelector("#nt-b"); if (ancien) ancien.remove();
-    const b = document.createElement("button"); b.type = "button"; b.id = "nt-b"; b.className = "btn-outline"; b.style.cssText = "width:100%;margin:10px 0 0";
-    const n = this.tout().filter(x => x.ref && x.ref.id === c.id).length;
-    b.textContent = "📝 " + trad("Note") + (n ? " · " + n : "");
+    const b = document.createElement("button"); b.type = "button"; b.id = "nt-b";
+    const n = this.tout().filter(x => x.ref && x.ref.id === c.id).length, act = root.parentNode && root.parentNode.querySelector(".actions");
+    if (act) { b.className = "ia"; b.innerHTML = `<span class="ia-i">📝</span><span class="ia-l">${esc(trad("Note"))}${n ? " · " + n : ""}</span>`; }
+    else { b.className = "btn-outline"; b.style.cssText = "width:100%;margin:10px 0 0"; b.textContent = "📝 " + trad("Note") + (n ? " · " + n : ""); }
     b.onclick = async () => { const t = AUD.c && AUD.c.id === c.id && AUD.a ? AUD.a.currentTime : 0; if (await this.editer(null, { id: c.id, title: c.title || "", t: Math.floor(t) })) this.bouton(root, c); };
     const hq = root.parentNode.querySelector("#hq-b");
-    if (hq) { let r = hq.parentNode.id === "au-act" ? hq.parentNode : null; if (!r) { r = document.createElement("div"); r.id = "au-act"; r.style.cssText = "display:flex;gap:10px;align-items:stretch"; hq.before(r); r.appendChild(hq); } r.appendChild(b); }
+    if (act) { act.appendChild(b); this.comBouton(act); }
+    else if (hq) { let r = hq.parentNode.id === "au-act" ? hq.parentNode : null; if (!r) { r = document.createElement("div"); r.id = "au-act"; r.style.cssText = "display:flex;gap:10px;align-items:stretch"; hq.before(r); r.appendChild(hq); } r.appendChild(b); }
     else (root.parentNode.querySelector("#tx-z") || root).after(b);
+  },
+  comBouton(act) {
+    let b = act.querySelector("#com-b"); if (b) b.remove();
+    b = document.createElement("button"); b.type = "button"; b.id = "com-b"; b.className = "ia";
+    b.innerHTML = `<span class="ia-i">💬</span><span class="ia-l">${esc(trad("Avis"))}</span>`;
+    b.onclick = () => { const t = document.getElementById("cm-titre"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    act.appendChild(b);
   }
 };
 function vueNotes() {
