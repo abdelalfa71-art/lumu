@@ -8,9 +8,9 @@ M = [(r'midjiyawa', 'Cheikh Moussa Midjiyawa'), (r'goy\s*goy', 'Imam Bouba Goygo
      (r'mah?mo?u?d\s*goni', 'Oustaz Mahmoud Goni'), (r'iya\s*hambouye|modibb?o\s*iya\b', 'Modibbo Iya Hambouye'), (r'souaibou', 'Modibbo Souaibou'),
      (r'hamadi[ck]ou?', 'Modibbo Hamadikou'), (r'ma[iy]gaga|meiganga', 'Dr Hamidou Meiganga'), (r'\bhayatou\b', 'Dr Hayatou'),
      (r'hamadjam|hamandjam', 'Mal Hamadjam Maroua'), (r'moubarak', 'Moddibbo Moubarak Guider'),
-     (r'moussa\s*al[\s_-]*dja?[iy]i|mala\s*moussa\s*garoua', 'Cheikh Moussa Al-Djayi Garoua'), (r'oumar\s*sahit', 'Imam Oumar Sahit'),
+     (r'mala\s*moussa\s*garoua', 'Mala Moussa Garoua'), (r'moussa\s*al[\s_-]*dja?[iy]i', 'Cheikh Moussa Al-Djayi Garoua'), (r'oumar\s*sahit', 'Imam Oumar Sahit'),
      (r'bayero', 'Moddibbo Bayero'), (r'ahmadou\s*modibb?o\s*garoua', 'Ahmadou Modibo Garoua'), (r'oumarou\s*garoua', 'Oustaz Oumarou Garoua'),
-     (r'abdallah\s*ous?man', 'Oustaz Abdallah Ousman'), (r'\b(?:o?ustaz|ustas|oustas)\s*hamid\b', 'Oustaz Hamid')]
+     (r'abdallah\s*ous?man', 'Oustaz Abdallah Ousman'), (r'\b(?:o?ustaz|ustas|oustas)\s*hamid\b', 'Dr Hamidou Meiganga')]
 EXC = re.compile(r'umdat|biya|pr[ée]sident|abdoul\s*madjid', re.I)
 CH = {'muh_awwal': ('Muhammad Awwal', None, 'ff'), 'allahwallu': ('Allah Wallu islamTV', None, 'ff'),
       'daroulsalafiya': ('daroul salafiya Cameroun', None, 'ff'), 'sawtoulhaqq': ('Sawtoul HAQQ', None, 'ff'),
