@@ -1,0 +1,15 @@
+name = "lumu-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+account_id = "55ebfbd4c136f4058e73d9611647bab5"
+workers_dev = true
+
+[vars]
+# Empreinte (sha-256) de la clé d'administration ; la clé elle-même n'est pas dans le dépôt.
+ADMIN_HASH = "667cbf199b9a541ad40f281405d0835cd95131b8ebac547f7b54bcc4f73e0335"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "lumu-media"
+
+# Les bases D1 sont ajoutées par le workflow (identifiants créés au premier déploiement).

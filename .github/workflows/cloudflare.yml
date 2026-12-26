@@ -1,0 +1,45 @@
+name: Cloudflare (base Lumu sur D1)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [cloudflare/**, .github/workflows/cloudflare.yml]
+permissions:
+  contents: write
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 55ebfbd4c136f4058e73d9611647bab5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Jeton présent ?
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Le secret CLOUDFLARE_API_TOKEN n'est pas encore ajouté dans GitHub."; exit 1; fi
+      - run: npm i -g wrangler@3 >/dev/null 2>&1
+      - name: Bases D1 (créées si absentes)
+        working-directory: cloudflare
+        run: |
+          wrangler whoami
+          for nom in lumu-base lumu-recherche; do
+            wrangler d1 list --json > /tmp/d1.json
+            id=$(python3 -c "import json,sys;l=json.load(open('/tmp/d1.json'));print(next((d['uuid'] for d in l if d['name']=='$nom'),''))")
+            if [ -z "$id" ]; then wrangler d1 create $nom; wrangler d1 list --json > /tmp/d1.json; id=$(python3 -c "import json;l=json.load(open('/tmp/d1.json'));print(next((d['uuid'] for d in l if d['name']=='$nom'),''))"); fi
+            b=DB; [ "$nom" = "lumu-recherche" ] && b=RECH
+            grep -q "binding = \"$b\"" wrangler.toml || printf '\n[[d1_databases]]\nbinding = "%s"\ndatabase_name = "%s"\ndatabase_id = "%s"\n' "$b" "$nom" "$id" >> wrangler.toml
+          done
+          cat wrangler.toml
+      - name: Schéma
+        working-directory: cloudflare
+        run: |
+          [ -f schema/base.sql ] && wrangler d1 execute lumu-base --remote --file schema/base.sql -y || true
+          [ -f schema/recherche.sql ] && wrangler d1 execute lumu-recherche --remote --file schema/recherche.sql -y || true
+      - name: Déployer
+        working-directory: cloudflare
+        run: wrangler deploy
+      - name: Garder les identifiants D1 dans le dépôt
+        run: |
+          git config user.name "lumu-robot"; git config user.email "robot@lumu.local"
+          git add cloudflare/wrangler.toml && git commit -m "D1 : identifiants des bases [skip ci]" && git pull --rebase -q && git push || true
