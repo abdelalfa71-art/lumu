@@ -112,6 +112,7 @@ const sb = {
       select(c) { q.p.push("select=" + encodeURIComponent(c)); return api; },
       eq(k, v) { q.p.push(k + "=eq." + encodeURIComponent(v)); return api; },
       lt(k, v) { q.p.push(k + "=lt." + encodeURIComponent(v)); return api; },
+      is(k, v) { q.p.push(k + "=is." + v); return api; },
       gte(k, v) { q.p.push(k + "=gte." + encodeURIComponent(v)); return api; },
       lte(k, v) { q.p.push(k + "=lte." + encodeURIComponent(v)); return api; },
       limit(n) { q.p.push("limit=" + n); return api; },
@@ -133,20 +134,30 @@ __RADIO__
 const chargerBase = RADIO.charger;
 RADIO.charger = async function () {
   if (this.pool) return;
-  const j = this.heureCm().j, cle = "https://lumu-radio.local/base-" + j;
+  /* Économie de données : la liste complète n'est téléchargée qu'une fois par semaine (7 colonnes seulement) ;
+     les autres jours, seuls les audios publiés depuis la veille sont ajoutés (quelques Ko) */
+  const j = this.heureCm().j, veille = j + "T00:00:00+01:00", cle = "https://lumu-radio.local/base";
+  const CH = "id,title,category,langue_contenu,fichier_path,duration_seconds,auteur";
+  const lire = async (depuis) => {
+    const l = [];
+    for (let o = 0; o < 30000; o += 1000) {
+      let q = sb.from("yt_contenus").select(CH).eq("status", "published").eq("type", "audio").is("embed_id", null).lt("published_at", veille);
+      if (depuis) q = q.gte("published_at", depuis);
+      const d = ((await q.order("id").range(o, o + 999)) || {}).data || []; l.push(...d); if (d.length < 1000) break;
+    }
+    return l;
+  };
   try {
     const ca = await caches.open("lumu-radio-base"), r = await ca.match(cle);
-    if (r) { this.base = await r.json(); }
-    else {
-      this.pool = null; this.base = null;
-      const l = [], veille = j + "T00:00:00+01:00";
-      for (let o = 0; o < 20000; o += 1000) {
-        const r2 = await sb.from("yt_contenus").select("id,title,category,langue_contenu,fichier_path,cover_path,duration_seconds,channel_id,auteur,type,embed_id").eq("status", "published").eq("type", "audio").lt("published_at", veille).order("id").range(o, o + 999);
-        const d = (r2 && r2.data) || []; l.push(...d); if (d.length < 1000) break;
-      }
-      this.base = l;
-      try { for (const k of await ca.keys()) await ca.delete(k); await ca.put(cle, new Response(JSON.stringify(l))); } catch (e) {}
+    let b = r ? await r.json() : null;
+    if (!b || !b.l || !b.plein || Date.now() - Date.parse(b.plein) > 7 * 864e5) b = { j, plein: new Date().toISOString(), l: await lire(null) };
+    else if (b.j !== j) {
+      const neufs = await lire(b.j + "T00:00:00+01:00"), ids = new Set(neufs.map(x => x.id));
+      /* Même ordre que la liste complète (par id) : la grille reste identique sur tous les téléphones */
+      b = { j, plein: b.plein, l: b.l.filter(x => !ids.has(x.id)).concat(neufs).sort((x, y) => x.id < y.id ? -1 : x.id > y.id ? 1 : 0) };
     }
+    this.base = b.l;
+    try { await ca.put(cle, new Response(JSON.stringify(b))); } catch (e) {}
   } catch (e) {
     if (!this.base) { await chargerBase.call(this); return; }
   }
@@ -174,7 +185,7 @@ const R = {
   direct() {
     try { if (DIR.joue) return; } catch (e) {}
     const d = RADIO.enDirect(); if (!d) { this.actif = false; this.maj(); return; }
-    this.d = d; this.c = d.c; const a = this.a, off = Math.floor(d.off || 0);
+    this.d = d; this.c = d.c; this.repli = false; const a = this.a, off = Math.floor(d.off || 0);
     const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
     a.addEventListener("loadedmetadata", caler);
     a.src = urlMedia(d.c.fichier_path); a.volume = 1;
@@ -240,6 +251,13 @@ R.a.addEventListener("timeupdate", () => R.temps());
 ["play", "pause", "playing", "waiting"].forEach(ev => R.a.addEventListener(ev, () => R.maj()));
 R.a.addEventListener("error", () => {
   if (!R.actif || !R.a.src) return;
+  /* Fichier tout juste converti : il est encore dans l'ancien stockage quelques minutes */
+  if (R.c && !R.repli && R.c.fichier_path && !/^https?:/.test(R.c.fichier_path)) {
+    R.repli = true; const t = R.a.currentTime || (R.d ? R.d.off : 0) || 0;
+    R.a.src = MEDIA_SB + R.c.fichier_path.split("/").map(encodeURIComponent).join("/");
+    R.a.addEventListener("loadedmetadata", function f() { R.a.removeEventListener("loadedmetadata", f); if (t > 3) try { R.a.currentTime = t; } catch (e) {} });
+    R.a.play().catch(() => {}); return;
+  }
   if (++R.essais > 5) { R.essais = 0; R.actif = false; R.a.removeAttribute("src"); R.msg = "Connexion faible. Touchez ▶ pour réessayer."; R.maj(); return; }
   R.msg = "Connexion faible… reprise"; R.maj(); setTimeout(() => { R.msg = ""; R.direct(); }, 3000 * R.essais);
 });

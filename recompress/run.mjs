@@ -1,4 +1,5 @@
-// Réduit les audios lourds (parole) en MP3 mono 48 kbit/s ; convertit aussi AMR et WAV. Le Coran et les invocations ne sont jamais touchés.
+// Mode « convertir » : audios lourds (parole) en MP3 mono 48 kbit/s. Mode « opus » : tous les audios stockés en Opus mono
+// (parole 24 kbit/s, Coran et invocations 32 kbit/s), environ 2,5 fois moins de données.
 // Les anciens fichiers sont conservés jusqu'à la purge (mode « purger »).
 import { createClient } from "@supabase/supabase-js";
 import { execFileSync } from "node:child_process";
@@ -31,7 +32,9 @@ if (mode.startsWith("purger")) {
 }
 
 const SHARD = +(process.env.SHARD || 0), SHARDS = +(process.env.SHARDS || 1);
-const { liste: tous } = await appel({ a: "liste", seuil: 56 });
+/* Mode « opus » : tous les audios stockés passent en Opus mono (parole 24 kbit/s, Coran et invocations 32 kbit/s) */
+const OPUS = mode.startsWith("opus");
+const { liste: tous } = await appel(OPUS ? { a: "liste", mode: "opus" } : { a: "liste", seuil: 56 });
 const liste = tous.filter(c => parseInt(c.id.replace(/-/g, "").slice(0, 8), 16) % SHARDS === SHARD);
 console.log(`${liste.length} audios à alléger`);
 let ok = 0, ignores = 0, echecs = 0, gain = 0;
@@ -41,16 +44,18 @@ for (const [i, c] of liste.entries()) {
     const r = await fetch(src);
     if (!r.ok) throw new Error("téléchargement " + r.status);
     fs.writeFileSync("in.bin", Buffer.from(await r.arrayBuffer()));
-    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", "in.bin", "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", "32000", "-c:a", "libmp3lame", "-b:a", "48k", "out.mp3"]);
-    const duree = parseFloat(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", "out.mp3"]).toString());
-    const taille = fs.statSync("out.mp3").size;
-    if (taille > c.taille_octets * 0.7) { ignores++; await appel({ a: "ignorer", id: c.id }); console.log(`[${i + 1}/${liste.length}] ignoré (gain faible) ${c.id}`); continue; }
+    const sortie = OPUS ? "out.opus" : "out.mp3";
+    if (OPUS) execFileSync("ffmpeg", ["-y", "-v", "error", "-i", "in.bin", "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", (c.debit || 24) + "k", "-vbr", "on", "-application", (c.debit || 24) > 24 ? "audio" : "voip", sortie]);
+    else execFileSync("ffmpeg", ["-y", "-v", "error", "-i", "in.bin", "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", "32000", "-c:a", "libmp3lame", "-b:a", "48k", sortie]);
+    const duree = parseFloat(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", sortie]).toString());
+    const taille = fs.statSync(sortie).size;
+    if (taille > c.taille_octets * (OPUS ? 0.8 : 0.7)) { ignores++; await appel({ a: "ignorer", id: c.id, passe: OPUS ? "opus" : null }); console.log(`[${i + 1}/${liste.length}] ignoré (gain faible) ${c.id}`); continue; }
     if (!(duree > 1)) throw new Error("conversion vide");
     if (c.duration_seconds && Math.abs(duree - c.duration_seconds) > Math.max(3, c.duration_seconds * 0.02)) { ignores++; console.log(`[${i + 1}/${liste.length}] durée différente ${c.id}: ${duree} vs ${c.duration_seconds}`); continue; }
-    const s = await appel({ a: "signer", id: c.id });
-    const up = await sb.storage.from("yt-media").uploadToSignedUrl(s.path, s.token, fs.readFileSync("out.mp3"), { contentType: "audio/mpeg" });
+    const s = await appel({ a: "signer", id: c.id, ext: OPUS ? "opus" : "mp3" });
+    const up = await sb.storage.from("yt-media").uploadToSignedUrl(s.path, s.token, fs.readFileSync(sortie), { contentType: OPUS ? "audio/ogg" : "audio/mpeg" });
     if (up.error) throw up.error;
-    await appel({ a: "finaliser", id: c.id, path: s.path, taille, duree });
+    await appel({ a: "finaliser", id: c.id, path: s.path, taille, duree, passe: OPUS ? "opus" : null });
     gain += c.taille_octets - taille; ok++;
     console.log(`[${i + 1}/${liste.length}] ok ${c.id} ${(c.taille_octets / 1048576).toFixed(1)} Mo -> ${(taille / 1048576).toFixed(1)} Mo`);
   } catch (e) {

@@ -4387,7 +4387,7 @@ async function vueDirectStudio() {
   };
   const segment = () => {
     if (!vivant) return;
-    const k = n++, parts = [], r = new MediaRecorder(flux, { mimeType: mime || undefined, audioBitsPerSecond: 16000 });
+    const k = n++, parts = [], r = new MediaRecorder(flux, { mimeType: mime || undefined, audioBitsPerSecond: 12000 });
     r.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
     r.onstop = () => { if (parts.length) envoyer(k, new Blob(parts, { type: "audio/webm" })); };
     r.start();
@@ -4422,7 +4422,7 @@ async function vueDirectStudio() {
     if (ins.error) { $("#ds-go").disabled = false; flux.getTracks().forEach(t => t.stop()); toast(trad("Impossible de démarrer : ") + (ins.error.message || "")); return; }
     d = ins.data; vivant = true; t0 = Date.now();
     /* Enregistrement complet en parallèle, publié à la fin comme rediffusion */
-    complet = new MediaRecorder(flux, { mimeType: mime || undefined, audioBitsPerSecond: 24000 });
+    complet = new MediaRecorder(flux, { mimeType: mime || undefined, audioBitsPerSecond: 20000 });
     complet.ondataavailable = e => { if (e.data && e.data.size) morceauxComplet.push(e.data); };
     complet.start(10000);
     segment(); boucle();
@@ -9751,12 +9751,28 @@ const RADIO = {
   SLOTS: [["Rappel", /rappel/i], ["Coran", /coran|quran|r[ée]citation/i], ["Invocation", /invocation|dou?a|dua|dhikr/i], ["Prêche", /pr[eê]che|conf[eé]rence|cours|khutba|[ée]ducation/i]],
   async charger() {
     if (this.pool) return;
-    /* Toute la base audio de Lumu (publiée avant aujourd'hui, pour que tous les téléphones aient la même grille) */
-    const veille = this.heureCm().j + "T00:00:00+01:00", l = [];
-    for (let o = 0; o < 20000; o += 1000) {
-      const r = await sb.from("yt_contenus").select("id,title,category,langue_contenu,fichier_path,cover_path,duration_seconds,channel_id,auteur,type,embed_id").eq("status", "published").eq("type", "audio").lt("published_at", veille).order("id").range(o, o + 999);
-      const d = (r && r.data) || []; l.push(...d); if (d.length < 1000) break;
+    /* Toute la base audio de Lumu publiée avant aujourd'hui (même grille sur tous les téléphones).
+       Économie de données : liste complète une fois par semaine, sinon seulement les audios publiés depuis. */
+    const j = this.heureCm().j, veille = j + "T00:00:00+01:00", cle = "https://lumu.local/radio-base", CH = "id,title,category,langue_contenu,fichier_path,duration_seconds,auteur";
+    const lire = async (depuis) => {
+      const l = [];
+      for (let o = 0; o < 30000; o += 1000) {
+        let q = sb.from("yt_contenus").select(CH).eq("status", "published").eq("type", "audio").is("embed_id", null).lt("published_at", veille);
+        if (depuis) q = q.gte("published_at", depuis);
+        const r = await q.order("id").range(o, o + 999); if (r && r.error) throw r.error;
+        const d = (r && r.data) || []; l.push(...d); if (d.length < 1000) break;
+      }
+      return l;
+    };
+    let b = null, ca = null;
+    try { ca = await caches.open("lumu-radio-base"); const r = await ca.match(cle); b = r ? await r.json() : null; } catch (e) {}
+    if (!b || !b.l || !b.plein || Date.now() - Date.parse(b.plein) > 7 * 864e5) b = { j, plein: new Date().toISOString(), l: await lire(null) };
+    else if (b.j !== j) {
+      const neufs = await lire(b.j + "T00:00:00+01:00"), ids = new Set(neufs.map(x => x.id));
+      b = { j, plein: b.plein, l: b.l.filter(x => !ids.has(x.id)).concat(neufs).sort((x, y) => x.id < y.id ? -1 : x.id > y.id ? 1 : 0) };
     }
+    try { if (ca) await ca.put(cle, new Response(JSON.stringify(b))); } catch (e) {}
+    const l = b.l;
     this.pool = l.filter(c => c.fichier_path && !c.embed_id && langOk(c) && !/umd?at/i.test(c.title || ""));
     this._tr = {}; this.preparer();
   },
@@ -9848,7 +9864,12 @@ const RADIO = {
     if (this._a) return this._a;
     const a = this._a = new Audio(); a.preload = "auto";
     a.addEventListener("ended", () => this.suivant());
-    a.addEventListener("error", () => { if (this.actif && a.src) setTimeout(() => this.suivant(), 2000); });
+    a.addEventListener("error", () => {
+      if (!this.actif || !a.src) return;
+      /* Audio tout juste converti : on essaie d'abord l'ancien stockage, puis on passe au suivant */
+      if (!a.dataset.repli && a.src.startsWith(MEDIA_R2 + "/")) { repliMedia({ target: a }); a.play().catch(() => {}); return; }
+      setTimeout(() => this.suivant(), 2000);
+    });
     ["play", "pause", "playing", "waiting"].forEach(ev => a.addEventListener(ev, () => this.maj()));
     /* Un autre son de Lumu démarre (audio, vidéo) : la radio se met en pause */
     document.addEventListener("play", e => { if (e.target !== a && !a.paused) a.pause(); }, true);
@@ -9864,7 +9885,7 @@ const RADIO = {
     try { if (AUD.a && !AUD.a.paused) AUD.a.pause(); } catch (e) {}
     const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
     a.addEventListener("loadedmetadata", caler);
-    a.src = urlMedia(c.fichier_path); a.volume = 1;
+    delete a.dataset.repli; a.src = urlMedia(c.fichier_path); a.volume = 1;
     a.play().catch(() => this.maj());
     try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: c.title || "Lumu Radio", artist: (c.auteur || "") + " · Lumu Radio", album: "Lumu Radio" }); } catch (e) {}
     this.maj();
