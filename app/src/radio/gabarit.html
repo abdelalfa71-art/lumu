@@ -267,6 +267,8 @@ $("b-langue").onclick = () => feuille("Langue des émissions", '<p style="margin
 }));
 $("b-part").onclick = async () => {
   const t = "J'écoute Lumu Radio : rappels, Coran et cours en direct, toute la journée.";
+  /* Application Android : on envoie le fichier d'installation de Lumu Radio */
+  try { if (window.LumuNative && LumuNative.partagerApk) { LumuNative.partagerApk(t + " Installez ce fichier pour écouter."); return; } } catch (e) {}
   try { if (window.LumuNative && LumuNative.partager) { LumuNative.partager("Lumu Radio", t); return; } } catch (e) {}
   try { if (navigator.share) { await navigator.share({ title: "Lumu Radio", text: t }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(t); R.msg = "Texte copié"; R.maj(); setTimeout(() => { R.msg = ""; R.maj(); }, 2500); } catch (e) {}

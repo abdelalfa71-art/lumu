@@ -228,6 +228,30 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {}
         }
+        /** Partage le fichier d'installation de l'application elle-même (WhatsApp, Bluetooth…) : l'ami l'installe sans Internet */
+        @JavascriptInterface fun partagerApk(texte: String?) {
+            runOnUiThread { Toast.makeText(this@MainActivity, "Préparation du fichier d'installation…", Toast.LENGTH_SHORT).show() }
+            Thread {
+                try {
+                    val dossier = File(cacheDir, "partage"); dossier.mkdirs()
+                    dossier.listFiles()?.forEach { it.delete() }
+                    val nom = getString(R.string.app_name).replace(Regex("[^A-Za-z0-9]+"), "-").trim('-')
+                    val f = File(dossier, "$nom.apk")
+                    File(applicationInfo.sourceDir).inputStream().use { i -> f.outputStream().use { o -> i.copyTo(o) } }
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fp", f)
+                    runOnUiThread {
+                        val i = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/vnd.android.package-archive"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name))
+                            if (!texte.isNullOrEmpty()) putExtra(Intent.EXTRA_TEXT, texte)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(i, "Partager " + getString(R.string.app_name)))
+                    }
+                } catch (e: Exception) { runOnUiThread { Toast.makeText(this@MainActivity, "Partage impossible.", Toast.LENGTH_LONG).show() } }
+            }.start()
+        }
         @JavascriptInterface fun partagerFichier(url: String?, nom: String?, mime: String?, titre: String?) {
             if (url.isNullOrEmpty() || !url.startsWith("https://")) return
             runOnUiThread { Toast.makeText(this@MainActivity, "Préparation de l'audio…", Toast.LENGTH_SHORT).show() }
