@@ -45,11 +45,14 @@ for (const [i, c] of liste.entries()) {
     if (!r.ok) throw new Error("téléchargement " + r.status);
     fs.writeFileSync("in.bin", Buffer.from(await r.arrayBuffer()));
     const sortie = OPUS ? "out.opus" : "out.mp3";
+    /* AMR (enregistreur vocal) et WAV : illisibles ou trop lourds dans l'application → toujours convertis, même sans gain de taille */
+    const illisible = /amr|wav/i.test(c.mime || "") || /\.(amr|awb|wav)$/i.test(c.fichier_path);
+    if (OPUS && /amr|awb/i.test((c.mime || "") + c.fichier_path)) c.debit = 16;
     if (OPUS) execFileSync("ffmpeg", ["-y", "-v", "error", "-i", "in.bin", "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", (c.debit || 24) + "k", "-vbr", "on", "-application", (c.debit || 24) > 24 ? "audio" : "voip", sortie]);
     else execFileSync("ffmpeg", ["-y", "-v", "error", "-i", "in.bin", "-vn", "-map_metadata", "-1", "-ac", "1", "-ar", "32000", "-c:a", "libmp3lame", "-b:a", "48k", sortie]);
     const duree = parseFloat(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", sortie]).toString());
     const taille = fs.statSync(sortie).size;
-    if (taille > c.taille_octets * (OPUS ? 0.8 : 0.7)) { ignores++; await appel({ a: "ignorer", id: c.id, passe: OPUS ? "opus" : null }); console.log(`[${i + 1}/${liste.length}] ignoré (gain faible) ${c.id}`); continue; }
+    if (!(OPUS && illisible) && taille > c.taille_octets * (OPUS ? 0.8 : 0.7)) { ignores++; await appel({ a: "ignorer", id: c.id, passe: OPUS ? "opus" : null }); console.log(`[${i + 1}/${liste.length}] ignoré (gain faible) ${c.id}`); continue; }
     if (!(duree > 1)) throw new Error("conversion vide");
     if (c.duration_seconds && Math.abs(duree - c.duration_seconds) > Math.max(3, c.duration_seconds * 0.02)) { ignores++; console.log(`[${i + 1}/${liste.length}] durée différente ${c.id}: ${duree} vs ${c.duration_seconds}`); continue; }
     const s = await appel({ a: "signer", id: c.id, ext: OPUS ? "opus" : "mp3" });
