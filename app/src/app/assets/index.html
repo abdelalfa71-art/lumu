@@ -2091,6 +2091,15 @@ html:root body .diapo.radio .r-play { background: #F2C43D !important; color: #0F
 .r-now small { color: #DCE8E0; font-size: 14px; }
 .r-now .r-prog { color: #F2C43D; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
 .r-suite { margin: 0; color: #DCE8E0; font-size: 13px; max-width: 520px; opacity: .9; }
+html:root body .diapo.radio { justify-content: center; gap: 10px; padding: calc(84px + env(safe-area-inset-top, 0px)) 22px 28px; }
+.diapo.radio > * { flex-shrink: 0; } .diapo.radio h2 { font-size: 30px !important; line-height: 1.1; }
+.radio-vue > .pastille-priere, .radio-vue > .flamme-jour { opacity: 0; pointer-events: none; transition: opacity .2s; }
+html:root body .diapo.radio .r-play { width: 128px; height: 128px; }
+html:root body .r-now { min-height: 0; max-width: 340px; font-size: 16px; }
+.r-now b { font-size: 17px !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.r-now small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px; }
+.r-suite { max-width: 320px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px !important; opacity: .75 !important; }
+.diapo.radio .r-min { font-size: 14px; gap: 6px; } .diapo.radio .r-min button { min-height: 34px; padding: 6px 12px; } .diapo.radio .r-sleep:empty { display: none; }
 .r-grille-b { background: rgba(255,255,255,.08); color: #fff; border: 1.5px solid rgba(242,196,61,.8); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; font-size: 14px; }
 /* ---- Lecteur audio aux couleurs de Lumu (vert étoilé + or) ---- */
 html:root body .lecteur-audio { background-color: #0F3D2E !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23F2C43D' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E") !important; border: 2px solid #F2C43D !important; border-radius: 26px !important; padding: 22px 14px 18px !important; color: #fff !important; box-shadow: 0 10px 28px rgba(15,61,46,.28) !important; }
@@ -2406,7 +2415,7 @@ window.__lumuMajWeb = v => majAuto();
 function majOccupe() {
   try {
     if (window.AUD && AUD.a && !AUD.a.paused) return true;
-    if (window.RADIO && RADIO.actif) return true;
+    if (window.RADIO && RADIO.joue && RADIO.joue()) return true;
     if ([...document.querySelectorAll("video,audio")].some(m => !m.paused && !m.ended)) return true;
     const f = document.activeElement; if (f && (f.tagName === "TEXTAREA" || (f.tagName === "INPUT" && !/button|checkbox|radio|range/.test(f.type)) || f.isContentEditable)) return true;
     if (document.querySelector(".flux, #lumu-maint")) return true;
@@ -6327,7 +6336,6 @@ const AUD = {
       if (r.m > 1) { r.reste = r.m; this.majRep && this.majRep(); }
       this.maj();
       if (this.file && this.file.length) { const n = this.file.shift(); this.jouer(n); return; }
-      if (RADIO.actif && this.c && this.c.id === RADIO.cur) { RADIO.suivant(); return; }
       if (this.suiv && this.ui && this.ui.root.isConnected) this.suiv();
     });
     a.addEventListener("timeupdate", () => {
@@ -6409,7 +6417,7 @@ const AUD = {
   },
   /** 20 dernières écoutes : mémorisation + enregistrement automatique après quelques secondes d'écoute */
   memoriser(c) {
-    if (RADIO.actif || c.type !== "audio" || c.embed_id || c.externe) return;
+    if (c.type !== "audio" || c.embed_id || c.externe) return;
     HORS.noter(c);
     clearTimeout(this.tAuto);
     if (!HORS.auto() || HORS.ids.has(c.id) || navigator.onLine === false) return;
@@ -6421,7 +6429,7 @@ const AUD = {
   saut(d) { if (this.a && this.c) this.a.currentTime = Math.max(0, Math.min(this.a.duration || 1e9, this.a.currentTime + d)); },
   arreter() {
     if (!this.a) return;
-    this.envoyer(); this.a.pause(); this.a.removeAttribute("src"); this.a.load(); RADIO.actif = false; RADIO.cur = null;
+    this.envoyer(); this.a.pause(); this.a.removeAttribute("src"); this.a.load();
     this.c = null; this.suiv = null; this.prec = null;
     if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; } catch (e) {} }
     this.maj();
@@ -8219,7 +8227,7 @@ const SECOUSSE = {
       const g = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2), t = Date.now();
       if (g < 24 || t - this.dern < 250) return; this.dern = t;
       if (t - this.prem > 1500) { this.n = 0; } if (!this.n) this.prem = t; this.n++;
-      if (this.n >= 2) { this.n = 0; try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {} if (!RADIO.actif) RADIO.demarrer(); else AUD.basculer(); }
+      if (this.n >= 2) { this.n = 0; try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {} RADIO.bascule(); }
     };
     window.addEventListener("devicemotion", this.h);
   }
@@ -9785,39 +9793,56 @@ const RADIO = {
     if (!this.pool || !this.pool.length) { this.msg = "Pas encore d'audio disponible."; this.maj(); return; }
     this.actif = true; this.msg = ""; this.suivant();
   },
+  /* Lecteur propre à la radio : indépendant du lecteur Lumu (pas de mini-lecteur, pas d'historique) */
+  get a() {
+    if (this._a) return this._a;
+    const a = this._a = new Audio(); a.preload = "auto";
+    a.addEventListener("ended", () => this.suivant());
+    a.addEventListener("error", () => { if (this.actif && a.src) setTimeout(() => this.suivant(), 2000); });
+    ["play", "pause", "playing", "waiting"].forEach(ev => a.addEventListener(ev, () => this.maj()));
+    /* Un autre son de Lumu démarre (audio, vidéo) : la radio se met en pause */
+    document.addEventListener("play", e => { if (e.target !== a && !a.paused) a.pause(); }, true);
+    return a;
+  },
+  joue() { return !!(this.actif && this._a && !this._a.paused); },
+  pause() { try { this._a && this._a.pause(); } catch (e) {} this.maj(); },
   suivant() {
     if (!this.actif) return;
     const c = this.prochain(); if (!c) { this.actif = false; this.maj(); return; }
-    const off = this._direct ? Math.floor(this._direct.off) : 0;
-    this.cur = c.id; this.titre = c.title; this.auteur = c.auteur || ""; sauverLocal("pos_" + c.id, off);
-    AUD.jouer(c, () => this.suivant(), null);
-    if (off > 3) setTimeout(() => { try { if (AUD.c && AUD.c.id === c.id && AUD.a && Math.abs((AUD.a.currentTime || 0) - off) > 8) AUD.a.currentTime = off; } catch (e) {} }, 1200);
+    const off = this._direct ? Math.floor(this._direct.off) : 0, a = this.a;
+    this.cur = c.id; this.titre = c.title; this.auteur = c.auteur || "";
+    try { if (AUD.a && !AUD.a.paused) AUD.a.pause(); } catch (e) {}
+    const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
+    a.addEventListener("loadedmetadata", caler);
+    a.src = urlMedia(c.fichier_path); a.volume = 1;
+    a.play().catch(() => this.maj());
+    try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: c.title || "Lumu Radio", artist: (c.auteur || "") + " · Lumu Radio", album: "Lumu Radio" }); } catch (e) {}
     this.maj();
   },
   /* Reprendre = revenir au direct (comme une vraie radio) */
   retourDirect() { if (!this.actif) return this.demarrer(); this.suivant(); },
-  bascule() { if (!this.actif) return this.demarrer(); if (AUD.a && AUD.a.paused) return this.retourDirect(); AUD.basculer(); },
-  stop() { this.actif = false; this.cur = null; clearInterval(this.tm); this.fin = 0; this.maj(); },
+  bascule() { if (!this.actif) return this.demarrer(); if (this.joue()) return this.pause(); this.retourDirect(); },
+  stop() { this.pause(); this.actif = false; this.cur = null; clearInterval(this.tm); this.fin = 0; this.maj(); },
   minuteur(min) {
     clearInterval(this.tm); this.fin = min ? Date.now() + min * 60000 : 0; this.maj();
     if (!min) return;
     this.tm = setInterval(() => {
       const reste = this.fin - Date.now();
-      if (reste <= 0) { clearInterval(this.tm); this.fin = 0; this.actif = false; try { AUD.a.pause(); AUD.a.volume = 1; } catch (e) {} this.maj(); return; }
-      if (reste < 8000) { try { AUD.a.volume = Math.max(0, reste / 8000); } catch (e) {} }
+      if (reste <= 0) { clearInterval(this.tm); this.fin = 0; this.actif = false; try { this.a.pause(); this.a.volume = 1; } catch (e) {} this.maj(); return; }
+      if (reste < 8000) { try { this.a.volume = Math.max(0, reste / 8000); } catch (e) {} }
       this.maj();
     }, 1000);
   },
   maj() {
     const z = document.getElementById("radio-ui"); if (!z) return;
-    const joue = this.actif && AUD.a && !AUD.a.paused && AUD.c && AUD.c.id === this.cur;
+    const joue = this.joue();
     z.classList.toggle("on", !!this.actif); z.classList.toggle("joue", !!joue);
     const bt = z.querySelector("#r-play"); bt.innerHTML = this.charge ? '<div class="spinner"></div>' : ico(joue ? "pause" : "play", 64, true);
     bt.setAttribute("aria-label", joue ? "Pause" : "Lecture");
     const d = this._direct, hh = sec => { const m = Math.floor(sec / 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
     z.querySelector("#r-now").innerHTML = this.msg ? esc(this.msg) : this.actif ? `<small class="r-prog">${esc(this.genre || "")}</small><b>${esc(this.titre || "")}</b>${this.auteur ? `<small>${esc(this.auteur)}</small>` : ""}` : `<b>👆 ${esc(trad("Écouter le direct"))}</b><small>${esc((this.enDirectTitre && this.enDirectTitre()) || "")}</small>`;
     const zs = z.querySelector("#r-suite"); if (zs) zs.innerHTML = this.actif && d && d.suivant ? `${esc(trad("À suivre"))} · ${hh(d.suivantA)} — <span dir="auto">${esc(d.suivant.title)}</span>` : "";
-    z.querySelector("#r-skip").hidden = !this.actif || !(AUD.a && AUD.a.paused);
+    z.querySelector("#r-skip").hidden = true;
     z.classList.toggle("direct", !!joue);
     const rest = this.fin ? Math.max(0, Math.ceil((this.fin - Date.now()) / 60000)) : 0;
     z.querySelectorAll("[data-min]").forEach(b => { const m = +b.dataset.min; b.classList.toggle("on", m === 0 ? !this.fin : !!this.fin && Math.abs(rest - m) <= m && b.dataset.sel === "1"); });
@@ -9831,7 +9856,7 @@ function radioSlide() {
     <p class="r-now" id="r-now" dir="auto"></p><p class="r-suite" id="r-suite" dir="auto"></p>
     <button type="button" class="r-grille-b" id="r-grille">📻 ${esc(trad("Programme du jour"))}</button>
     <div class="r-min"><span>${ico("moon", 18)} Dormir</span><button data-min="30">30 min</button><button data-min="60">1 h</button><button data-min="0" class="on">Sans</button></div><p class="r-sleep" id="r-sleep"></p>
-    <p class="r-ast">Balayez vers le haut pour les vidéos ↑</p>`;
+    `;
   sec.querySelector("#r-play").onclick = () => RADIO.bascule();
   sec.querySelector("#r-skip").onclick = () => RADIO.retourDirect();
   sec.querySelector("#r-grille").onclick = async () => {
@@ -9846,7 +9871,16 @@ function radioSlide() {
       zz => { const x = zz.querySelector('[style*="rgba(27,107,92,.14)"]'); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 50); });
   };
   sec.querySelectorAll("[data-min]").forEach(b => b.onclick = () => { sec.querySelectorAll("[data-min]").forEach(x => x.dataset.sel = ""); b.dataset.sel = "1"; RADIO.minuteur(+b.dataset.min); });
-  setTimeout(() => { RADIO.maj(); if (!RADIO.actif && !RADIO.charge && !(AUD.a && !AUD.a.paused)) RADIO.demarrer(); }, 300);
+  /* Radio visible : on masque les pastilles du haut ; radio quittée (défilement, autre page) : pause */
+  let vu = false;
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    vu = en.isIntersecting && en.intersectionRatio > 0.6;
+    const w = sec.closest(".flux, .ecran, main") || sec.parentElement && sec.parentElement.parentElement; if (w) w.classList.toggle("radio-vue", vu);
+    if (vu) { RADIO.maj(); if (!RADIO.joue() && !RADIO.charge && !(AUD.a && !AUD.a.paused)) RADIO.actif ? RADIO.retourDirect() : RADIO.demarrer(); }
+    else if (RADIO.joue()) RADIO.pause();
+  }), { threshold: [0, 0.6, 1] });
+  setTimeout(() => io.observe(sec), 200);
+  const veille = setInterval(() => { if (!sec.isConnected) { clearInterval(veille); io.disconnect(); RADIO.pause(); } }, 1500);
   return sec;
 }
 
