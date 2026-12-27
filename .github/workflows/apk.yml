@@ -35,7 +35,7 @@ jobs:
             echo "LUMU_KS_PASS=$(cat $RUNNER_TEMP/sig/kp.txt)" >> "$GITHUB_ENV"
           else echo "Pas de clé : signature temporaire"; fi
       - name: Compiler
-        run: gradle assembleAppDebug assembleAdminDebug bundleAppRelease --no-daemon
+        run: gradle assembleAppDebug assembleAdminDebug assembleRadioDebug bundleAppRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Lumu-APK

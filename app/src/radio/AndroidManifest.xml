@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- Lumu Radio n'a pas le widget des heures de prière de Lumu -->
+        <receiver android:name="com.lumu.app.LumuWidget" tools:node="remove" />
+    </application>
+</manifest>

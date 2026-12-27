@@ -24,9 +24,11 @@ object MajWeb {
     const val NATIF = 2
 
     /* Chaque application a sa propre interface et son propre manifeste : Lumu (app) et Lumu Admin (admin) */
-    private val ADMIN = BuildConfig.FLAVOR == "admin"
-    private val DOSSIER = if (ADMIN) "admin" else "app"
-    private val MANIFESTE = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/" + (if (ADMIN) "admin.json" else "web.json")
+    /* ADMIN = toute application autre que Lumu (Lumu Admin, Lumu Radio) : interface et manifeste à part, pas de mode essai */
+    private val FL = BuildConfig.FLAVOR
+    private val ADMIN = FL != "app"
+    private val DOSSIER = FL
+    private val MANIFESTE = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/" + (if (ADMIN) "$FL.json" else "web.json")
     /** Téléphones d'essai (choisis dans Lumu Admin) : ils reçoivent aussi les versions d'essai (maj/essai.json) */
     private const val MANIFESTE_ESSAI = "https://raw.githubusercontent.com/abdelalfa71-art/lumu/main/maj/essai.json"
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("lumu_maj", Context.MODE_PRIVATE)
@@ -53,12 +55,12 @@ object MajWeb {
     @Volatile private var enCours = false
     @Volatile private var derniere = 0L
 
-    private fun racine(ctx: Context) = File(ctx.filesDir, if (ADMIN) "web-admin" else "web")
+    private fun racine(ctx: Context) = File(ctx.filesDir, if (ADMIN) "web-$FL" else "web")
 
     /** Numéro de la version livrée dans l'APK (lu dans sw.js : « lumu-vNNN »). */
     fun versionLivree(ctx: Context): Int = try {
         val t = ctx.assets.open(if (ADMIN) "index.html" else "sw.js").bufferedReader().use { it.readText() }
-        Regex(if (ADMIN) "lumu-admin-v(\\d+)" else "lumu-v(\\d+)").find(t)?.groupValues?.get(1)?.toInt() ?: 0
+        Regex(if (ADMIN) "lumu-$FL-v(\\d+)" else "lumu-v(\\d+)").find(t)?.groupValues?.get(1)?.toInt() ?: 0
     } catch (e: Exception) { 0 }
 
     private fun versionDe(d: File): Int = try { File(d, ".v").readText().trim().toInt() } catch (e: Exception) { 0 }

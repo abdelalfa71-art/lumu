@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<!-- lumu-radio-v3 -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F3D2E">
+<title>Lumu Radio</title>
+<link rel="icon" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root { --vert: #0F3D2E; --vert2: #1B6B5C; --or: #F2C43D; --or2: #C9A227; --clair: #DCE8E0; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; background-color: var(--vert); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23F2C43D' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E"); overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.app { height: 100%; display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.haut { display: flex; align-items: center; gap: 10px; }
+.haut img { width: 40px; height: 40px; border-radius: 10px; }
+.haut h1 { margin: 0; font-size: 22px; font-weight: 900; color: var(--or); flex: 1; }
+.live { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .08em; background: rgba(255,255,255,.16); }
+.live.on { background: #C62828; animation: pls 1.6s ease-in-out infinite; }
+@keyframes pls { 50% { box-shadow: 0 0 0 8px rgba(198,40,40,.25); } }
+.centre { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; min-height: 0; }
+.disque { position: relative; width: min(62vw, 250px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, rgba(242,196,61,.16), rgba(15,61,46,0) 70%); }
+.disque::before { content: ""; position: absolute; inset: 6%; border-radius: 50%; border: 2px solid rgba(242,196,61,.35); }
+.joue .disque::before { animation: onde 2.2s ease-out infinite; }
+@keyframes onde { 0% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1.18); opacity: 0; } }
+.play { width: 58%; aspect-ratio: 1; border-radius: 50%; border: 0; background: var(--or); color: var(--vert); display: grid; place-items: center; box-shadow: 0 14px 40px rgba(0,0,0,.45); transition: transform .15s; }
+.play:active { transform: scale(.94); }
+.play svg { width: 42%; height: 42%; fill: var(--vert); }
+.prog { color: var(--or); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titre { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.3; max-width: 360px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.auteur { color: var(--clair); font-size: 14px; }
+.barre { width: min(100%, 340px); }
+.barre .piste { height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
+.barre .rempli { height: 100%; width: 0; background: var(--or); border-radius: 3px; }
+.barre .temps { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--clair); opacity: .8; margin-top: 4px; }
+.suite { font-size: 13px; color: var(--clair); opacity: .8; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msg { color: var(--or); font-weight: 700; min-height: 18px; font-size: 14px; }
+.bas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pil { border: 1.5px solid rgba(242,196,61,.7); background: rgba(255,255,255,.07); border-radius: 999px; padding: 9px 14px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.pil.on { background: var(--or); color: var(--vert); border-color: var(--or); }
+.fond { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; z-index: 10; }
+.fond.ouv { display: block; }
+.feuille { position: fixed; left: 0; right: 0; bottom: 0; max-height: 82%; z-index: 11; background-color: var(--vert); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23F2C43D' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E"); border-top: 2px solid var(--or); border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.feuille.ouv { transform: none; }
+.feuille header { display: flex; align-items: center; padding: 14px 18px 8px; }
+.feuille header b { flex: 1; color: var(--or); font-size: 18px; }
+.feuille header button { border: 0; background: rgba(255,255,255,.12); width: 36px; height: 36px; border-radius: 50%; font-size: 18px; }
+.feuille .corps { overflow: auto; padding: 0 16px 18px; }
+.grp { margin: 14px 0 4px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--or2); }
+.ligne { display: flex; gap: 12px; padding: 8px 8px; border-radius: 10px; font-size: 14.5px; }
+.ligne b { min-width: 48px; color: var(--or); }
+.ligne.maint { background: rgba(242,196,61,.16); font-weight: 800; }
+.choix { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 4px; }
+.spin { width: 38%; aspect-ratio: 1; border-radius: 50%; border: 4px solid rgba(15,61,46,.25); border-top-color: var(--vert); animation: tour .9s linear infinite; }
+@keyframes tour { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="haut"><img src="icon-192.png" alt=""><h1>Lumu Radio</h1><span class="live" id="live">● EN DIRECT</span></div>
+  <div class="centre">
+    <div class="disque"><button class="play" id="play" aria-label="Lecture"></button></div>
+    <div class="prog" id="prog"></div>
+    <p class="titre" id="titre" dir="auto">Lumu Radio</p>
+    <div class="auteur" id="auteur" dir="auto"></div>
+    <div class="barre" id="barre" hidden><div class="piste"><div class="rempli" id="rempli"></div></div><div class="temps"><span id="t1"></span><span id="t2"></span></div></div>
+    <div class="suite" id="suite" dir="auto"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="bas">
+    <button class="pil" id="b-prog">📻 Programme</button>
+    <button class="pil" id="b-dormir">🌙 Dormir</button>
+    <button class="pil" id="b-langue">🌍 Langue</button>
+    <button class="pil" id="b-part">📤 Partager</button>
+  </div>
+</div>
+<div class="fond" id="fond"></div>
+<div class="feuille" id="feuille"><header><b id="f-titre"></b><button id="f-x" aria-label="Fermer">✕</button></header><div class="corps" id="f-corps"></div></div>
+<script>
+"use strict";
+const SUPABASE_URL = "https://edzzikmtxeslhvowbnix.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkenppa210eGVzbGh2b3dibml4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjE0MDIsImV4cCI6MjA5OTgzNzQwMn0.i5k6gzYSAaNQyp33LNo0pRCdH0cQuXkTiHx7DqFK6uQ";
+const MEDIA_R2 = "https://pub-219eba1ceb6541faa51ca288ea147baa.r2.dev";
+const MEDIA_SB = "https://edzzikmtxeslhvowbnix.supabase.co/storage/v1/object/public/yt-media/";
+function urlMedia(chemin) { if (!chemin) return ""; if (chemin.startsWith(MEDIA_SB)) chemin = decodeURIComponent(chemin.slice(MEDIA_SB.length).split("?")[0]); else if (/^https:\/\//.test(chemin)) return chemin; return MEDIA_R2 + "/" + chemin.split("/").map(encodeURIComponent).join("/"); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+function trad(s) { return s; }
+function ico() { return ""; }
+function sauverLocal(k, v) { try { localStorage.setItem("lr_" + k, JSON.stringify(v)); } catch (e) {} }
+function chargerLocal(k, d) { try { const v = localStorage.getItem("lr_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+const LANGUES = [["", "Toutes"], ["ff", "Fulfulde"], ["ha", "Haoussa"], ["fr", "Français"], ["ar", "العربية"], ["en", "English"]];
+function langOk(c) { const l = chargerLocal("langue", ""); return !l || !c || c.category === "Coran" || ((c.langue_contenu || "ff") === l); }
+const CORAN = {
+  NOMS: "Al-Fatiha,Al-Baqara,Al-Imran,An-Nisa,Al-Ma'ida,Al-An'am,Al-A'raf,Al-Anfal,At-Tawba,Yunus,Hud,Yusuf,Ar-Ra'd,Ibrahim,Al-Hijr,An-Nahl,Al-Isra,Al-Kahf,Maryam,Ta-Ha,Al-Anbiya,Al-Hajj,Al-Mu'minun,An-Nur,Al-Furqan,Ash-Shu'ara,An-Naml,Al-Qasas,Al-Ankabut,Ar-Rum,Luqman,As-Sajda,Al-Ahzab,Saba,Fatir,Ya-Sin,As-Saffat,Sad,Az-Zumar,Ghafir,Fussilat,Ash-Shura,Az-Zukhruf,Ad-Dukhan,Al-Jathiya,Al-Ahqaf,Muhammad,Al-Fath,Al-Hujurat,Qaf,Adh-Dhariyat,At-Tur,An-Najm,Al-Qamar,Ar-Rahman,Al-Waqi'a,Al-Hadid,Al-Mujadala,Al-Hashr,Al-Mumtahana,As-Saff,Al-Jumu'a,Al-Munafiqun,At-Taghabun,At-Talaq,At-Tahrim,Al-Mulk,Al-Qalam,Al-Haqqa,Al-Ma'arij,Nuh,Al-Jinn,Al-Muzzammil,Al-Muddaththir,Al-Qiyama,Al-Insan,Al-Mursalat,An-Naba,An-Nazi'at,Abasa,At-Takwir,Al-Infitar,Al-Mutaffifin,Al-Inshiqaq,Al-Buruj,At-Tariq,Al-A'la,Al-Ghashiya,Al-Fajr,Al-Balad,Ash-Shams,Al-Layl,Ad-Duha,Ash-Sharh,At-Tin,Al-Alaq,Al-Qadr,Al-Bayyina,Az-Zalzala,Al-Adiyat,Al-Qari'a,At-Takathur,Al-Asr,Al-Humaza,Al-Fil,Quraysh,Al-Ma'un,Al-Kawthar,Al-Kafirun,An-Nasr,Al-Masad,Al-Ikhlas,Al-Falaq,An-Nas".split(",")
+};
+const AUD = { a: null };
+/* Mini-client de la base Lumu (lecture seule, clé publique) */
+const sb = {
+  from(t) {
+    const q = { p: [], o: "", r: null };
+    const api = {
+      select(c) { q.p.push("select=" + encodeURIComponent(c)); return api; },
+      eq(k, v) { q.p.push(k + "=eq." + encodeURIComponent(v)); return api; },
+      lt(k, v) { q.p.push(k + "=lt." + encodeURIComponent(v)); return api; },
+      order(k) { q.p.push("order=" + k); return api; },
+      range(a, b) { q.r = a + "-" + b; return api; },
+      then(ok, ko) {
+        return fetch(SUPABASE_URL + "/rest/v1/" + t + "?" + q.p.join("&"), { headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, ...(q.r ? { Range: q.r, "Range-Unit": "items" } : {}) } })
+          .then(r => r.ok ? r.json().then(d => ({ data: d })) : r.text().then(m => { throw new Error(m || ("HTTP " + r.status)); })).then(ok, ko);
+      }
+    };
+    return api;
+  }
+};
+
+/* ---- Grille et émissions : même moteur que la radio de l'application Lumu ---- */
+const RADIO = {
+  actif: false, pool: null, slot: 0, deja: new Set(), cur: null, fin: 0, tm: null, titre: "", genre: "", charge: false,
+  SLOTS: [["Rappel", /rappel/i], ["Coran", /coran|quran|r[ée]citation/i], ["Invocation", /invocation|dou?a|dua|dhikr/i], ["Prêche", /pr[eê]che|conf[eé]rence|cours|khutba|[ée]ducation/i]],
+  async charger() {
+    if (this.pool) return;
+    /* Toute la base audio de Lumu (publiée avant aujourd'hui, pour que tous les téléphones aient la même grille) */
+    const veille = this.heureCm().j + "T00:00:00+01:00", l = [];
+    for (let o = 0; o < 20000; o += 1000) {
+      const r = await sb.from("yt_contenus").select("id,title,category,langue_contenu,fichier_path,cover_path,duration_seconds,channel_id,auteur,type,embed_id").eq("status", "published").eq("type", "audio").lt("published_at", veille).order("id").range(o, o + 999);
+      const d = (r && r.data) || []; l.push(...d); if (d.length < 1000) break;
+    }
+    this.pool = l.filter(c => c.fichier_path && !c.embed_id && langOk(c) && !/umd?at/i.test(c.title || ""));
+    this._tr = {}; this.preparer();
+  },
+  melanger(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  /* ---- Radio en direct : tout le monde entend la même chose au même moment ----
+     La journée (heure du Cameroun) est découpée en tranches ; chaque tranche a son genre et une liste
+     tirée au sort avec la date comme graine (même liste sur tous les téléphones). On rejoint l'émission en cours. */
+  GRILLE: [[0, 4, "Coran", "Coran de la nuit"], [4, 7, "Invocation", "Coran et azkar du matin", "Coran"], [7, 12, "Rappel", "Rappels et dourous", "Prêche"], [12, 14, "Coran", "Coran de midi"], [14, 18, "Prêche", "Dourous de l'après-midi", "Rappel"], [18, 20, "Invocation", "Azkar du soir", "Coran"], [20, 24, "Rappel", "Rappels du soir", "Prêche"]],
+  heureCm(t) { const d = new Date((t || Date.now()) + 3600e3); return { j: d.toISOString().slice(0, 10), s: d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds() }; },
+  graine(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; },
+  duree(c) { return Math.max(60, Math.min(+c.duration_seconds || 900, 3 * 3600)); },
+  /* Prépare les « émissions » à partir de la base : séries d'un imam (dans l'ordre des épisodes),
+     l'heure d'un imam, émissions à thème, et récitations complètes du Coran par récitateur. */
+  preparer() {
+    const P = this.pool, num = t => { const m = String(t || "").match(/(\d{1,4})(?!.*\d)/); return m ? +m[1] : null; };
+    const cleSerie = c => (c.auteur || "") + "|" + String(c.title || "").toLowerCase().replace(/[\d#°.:()\-–_]+/g, " ").replace(/\b(dars|partie|part|vol|volume|episode|épisode|n|no|lecture|jour|day)\b/g, " ").replace(/\s+/g, " ").trim();
+    const g = new Map();
+    for (const c of P) { if (/coran/i.test(c.category || "") || !c.auteur) continue; const k = cleSerie(c); if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
+    this.series = [...g.entries()].filter(([, l]) => l.length >= 4).map(([k, l]) => ({ nom: (l[0].title || "").replace(/\s*[-–:#]?\s*(dars|partie|vol\.?|épisode)?\s*\d+\s*$/i, "").trim() || k.split("|")[1], auteur: l[0].auteur, l: l.sort((x, y) => (num(x.title) ?? 1e9) - (num(y.title) ?? 1e9) || String(x.title).localeCompare(String(y.title))) })).sort((a, b) => a.nom < b.nom ? -1 : 1);
+    const im = new Map(); for (const c of P) { if (/coran/i.test(c.category || "") || !c.auteur) continue; if (!im.has(c.auteur)) im.set(c.auteur, []); im.get(c.auteur).push(c); }
+    this.imams = [...im.entries()].filter(([, l]) => l.length >= 5).map(([n, l]) => ({ n, l: l.sort((x, y) => x.id < y.id ? -1 : 1) })).sort((a, b) => a.n < b.n ? -1 : 1);
+    const rc = new Map(); for (const c of P) { if (!/coran/i.test(c.category || "") || !c.auteur) continue; if (!rc.has(c.auteur)) rc.set(c.auteur, []); rc.get(c.auteur).push(c); }
+    const noS = c => { const t = String(c.title || "").replace(/^sourate\s+/i, "").toLowerCase(); const i = (Array.isArray(CORAN.NOMS) ? CORAN.NOMS : String(CORAN.NOMS || "").split(",")).map(x => String(x).toLowerCase()).findIndex(x => x && t.startsWith(x)); return i >= 0 ? i + 1 : (num(c.title) || 999); };
+    this.recitateurs = [...rc.entries()].filter(([, l]) => l.length >= 30).map(([n, l]) => ({ n, l: l.sort((x, y) => noS(x) - noS(y)) })).sort((a, b) => a.n < b.n ? -1 : 1);
+    this.THEMES = [["La prière", /pri[eè]re|salat|sallaari|juulde|salla/i], ["La patience", /patien|sabr|munyal/i], ["Le jeûne", /je[uû]ne|siyam|sawm|ramadan|koorka/i], ["Les parents", /parent|walidain|birr|daada|baaba/i], ["Le repentir", /repent|tawba|tuubu|istighfar/i], ["La mort et l'au-delà", /mort|tombe|qabr|akhira|janna|paradis|enfer|jahannam/i], ["Le Prophète ﷺ", /proph[eè]te|sira|seera|annabi|nulaaɗo|rasul/i], ["L'unicité d'Allah", /tawh?id|aqida|aqeeda|shirk/i], ["Le mariage et la famille", /mariage|nikah|dewgal|famille|epoux|épouse/i], ["Le Coran expliqué", /tafsir|tafsiir|jalalayn|تفسير/i]];
+  },
+  jourNo(j) { return Math.floor(Date.parse(j + "T12:00:00Z") / 864e5); },
+  tranche(j, i) {
+    const cle = j + "|" + i; this._tr = this._tr || {}; if (this._tr[cle]) return this._tr[cle];
+    if (!this.series) this.preparer();
+    const [h0, h1, g1, nomT] = this.GRILLE[i], r = this.graine(cle), J = this.jourNo(j), liste = [];
+    let t = h0 * 3600; const fin = h1 * 3600;
+    const ajouter = (em, items) => { for (const c of items) { if (t >= fin) return; liste.push({ c, debut: t, em }); t += this.duree(c); } };
+    const choisir = l => l[Math.floor(r() * l.length)];
+    const parCat = re => this.pool.filter(c => re.test(c.category || ""));
+    let tour = 0;
+    while (t < fin && tour < 60) {
+      tour++;
+      if (g1 === "Coran" && this.recitateurs.length) {
+        /* Récitation complète, reprise là où l'on s'était arrêté la veille */
+        const rec = this.recitateurs[(J + i) % this.recitateurs.length], dep = (J * 7 + i * 13) % rec.l.length;
+        ajouter("Récitation · " + rec.n, rec.l.slice(dep).concat(rec.l.slice(0, dep)).slice(0, 40));
+      } else if (g1 === "Invocation") {
+        const inv = parCat(/invocation|dou?a|dua|dhikr/i), cor = parCat(/coran/i).filter(c => this.duree(c) <= 900);
+        const a = inv.length ? choisir(inv) : null, b = cor.length ? choisir(cor) : null;
+        if (!a && !b) { ajouter(nomT, [choisir(this.pool)]); continue; }
+        ajouter(nomT, [a, b].filter(Boolean));
+      } else {
+        /* Rappels et dourous : on alterne série, heure d'un imam et thème du jour */
+        const type = (tour + J) % 3;
+        if (type === 0 && this.series.length) {
+          const se = this.series[(J * 3 + i + tour) % this.series.length], ep = (J * 2 + tour) % se.l.length;
+          ajouter("Série · " + se.nom + " — " + se.auteur, se.l.slice(ep, ep + 2));
+        } else if (type === 1 && this.imams.length) {
+          const x = this.imams[(J * 5 + i * 3 + tour) % this.imams.length], d = Math.floor(r() * x.l.length);
+          ajouter("L'heure de " + x.n, x.l.slice(d, d + 3).concat(x.l.slice(0, Math.max(0, d + 3 - x.l.length))));
+        } else {
+          const th = this.THEMES[(J + i + tour) % this.THEMES.length], l = this.pool.filter(c => !/coran/i.test(c.category || "") && th[1].test(c.title || ""));
+          if (l.length) { const a = l.slice().sort((x, y) => x.id < y.id ? -1 : 1); const d = Math.floor(r() * a.length); ajouter("Thème du jour · " + th[0], a.slice(d, d + 3)); }
+          else { const re = g1 === "Prêche" ? /pr[eê]che|cours|conf/i : /rappel/i, l2 = parCat(re); ajouter(nomT, [choisir(l2.length ? l2 : this.pool)]); }
+        }
+      }
+    }
+    return (this._tr[cle] = liste);
+  },
+  programme() {
+    const { j } = this.heureCm(), out = [];
+    this.GRILLE.forEach((g, i) => { let der = null; for (const e of this.tranche(j, i)) if (e.em !== der) { out.push({ debut: e.debut, em: e.em, tranche: g[3] }); der = e.em; } });
+    return out;
+  },
+  enDirect(t) {
+    const { j, s } = this.heureCm(t), i = this.GRILLE.findIndex(g => s >= g[0] * 3600 && s < g[1] * 3600);
+    const l = this.tranche(j, i);
+    let k = 0; for (let x = 0; x < l.length; x++) if (l[x].debut <= s) k = x; else break;
+    const e = l[k]; if (!e) return null;
+    const off = Math.max(0, s - e.debut), suiv = l[k + 1] || (this.tranche(j, (i + 1) % this.GRILLE.length)[0]);
+    return { c: e.c, em: e.em, off: off < this.duree(e.c) - 5 ? off : 0, tranche: this.GRILLE[i], suivant: suiv ? suiv.c : null, suivantA: suiv ? suiv.debut : null };
+  },
+  prochain() { const d = this.enDirect(); if (!d) return null; this._direct = d; this.genre = d.em || d.tranche[3]; return d.c; },
+  async demarrer() {
+    if (this.charge) return; this.charge = true; this.maj();
+    try { await this.charger(); } catch (e) { this.pool = null; }
+    this.charge = false;
+    if (!this.pool || !this.pool.length) { this.msg = "Pas encore d'audio disponible."; this.maj(); return; }
+    this.actif = true; this.msg = ""; this.suivant();
+  },
+  /* Lecteur propre à la radio : indépendant du lecteur Lumu (pas de mini-lecteur, pas d'historique) */
+  get a() {
+    if (this._a) return this._a;
+    const a = this._a = new Audio(); a.preload = "auto";
+    a.addEventListener("ended", () => this.suivant());
+    a.addEventListener("error", () => { if (this.actif && a.src) setTimeout(() => this.suivant(), 2000); });
+    ["play", "pause", "playing", "waiting"].forEach(ev => a.addEventListener(ev, () => this.maj()));
+    /* Un autre son de Lumu démarre (audio, vidéo) : la radio se met en pause */
+    document.addEventListener("play", e => { if (e.target !== a && !a.paused) a.pause(); }, true);
+    return a;
+  },
+  joue() { return !!(this.actif && this._a && !this._a.paused); },
+  pause() { try { this._a && this._a.pause(); } catch (e) {} this.maj(); },
+  suivant() {
+    if (!this.actif) return;
+    const c = this.prochain(); if (!c) { this.actif = false; this.maj(); return; }
+    const off = this._direct ? Math.floor(this._direct.off) : 0, a = this.a;
+    this.cur = c.id; this.titre = c.title; this.auteur = c.auteur || "";
+    try { if (AUD.a && !AUD.a.paused) AUD.a.pause(); } catch (e) {}
+    const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
+    a.addEventListener("loadedmetadata", caler);
+    a.src = urlMedia(c.fichier_path); a.volume = 1;
+    a.play().catch(() => this.maj());
+    try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: c.title || "Lumu Radio", artist: (c.auteur || "") + " · Lumu Radio", album: "Lumu Radio" }); } catch (e) {}
+    this.maj();
+  },
+  /* Reprendre = revenir au direct (comme une vraie radio) */
+  retourDirect() { if (!this.actif) return this.demarrer(); this.suivant(); },
+  bascule() { if (!this.actif) return this.demarrer(); if (this.joue()) return this.pause(); this.retourDirect(); },
+  stop() { this.pause(); this.actif = false; this.cur = null; clearInterval(this.tm); this.fin = 0; this.maj(); },
+  minuteur(min) {
+    clearInterval(this.tm); this.fin = min ? Date.now() + min * 60000 : 0; this.maj();
+    if (!min) return;
+    this.tm = setInterval(() => {
+      const reste = this.fin - Date.now();
+      if (reste <= 0) { clearInterval(this.tm); this.fin = 0; this.actif = false; try { this.a.pause(); this.a.volume = 1; } catch (e) {} this.maj(); return; }
+      if (reste < 8000) { try { this.a.volume = Math.max(0, reste / 8000); } catch (e) {} }
+      this.maj();
+    }, 1000);
+  },
+  maj() {
+    const z = document.getElementById("radio-ui"); if (!z) return;
+    const joue = this.joue();
+    z.classList.toggle("on", !!this.actif); z.classList.toggle("joue", !!joue);
+    const bt = z.querySelector("#r-play"); bt.innerHTML = this.charge ? '<div class="spinner"></div>' : ico(joue ? "pause" : "play", 64, true);
+    bt.setAttribute("aria-label", joue ? "Pause" : "Lecture");
+    const d = this._direct, hh = sec => { const m = Math.floor(sec / 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+    z.querySelector("#r-now").innerHTML = this.msg ? esc(this.msg) : this.actif ? `<small class="r-prog">${esc(this.genre || "")}</small><b>${esc(this.titre || "")}</b>${this.auteur ? `<small>${esc(this.auteur)}</small>` : ""}` : `<b>👆 ${esc(trad("Écouter le direct"))}</b><small>${esc((this.enDirectTitre && this.enDirectTitre()) || "")}</small>`;
+    const zs = z.querySelector("#r-suite"); if (zs) zs.innerHTML = this.actif && d && d.suivant ? `${esc(trad("À suivre"))} · ${hh(d.suivantA)} — <span dir="auto">${esc(d.suivant.title)}</span>` : "";
+    z.querySelector("#r-skip").hidden = true;
+    z.classList.toggle("direct", !!joue);
+    const rest = this.fin ? Math.max(0, Math.ceil((this.fin - Date.now()) / 60000)) : 0;
+    z.querySelectorAll("[data-min]").forEach(b => { const m = +b.dataset.min; b.classList.toggle("on", m === 0 ? !this.fin : !!this.fin && Math.abs(rest - m) <= m && b.dataset.sel === "1"); });
+    z.querySelector("#r-sleep").textContent = this.fin ? "😴 Arrêt dans " + rest + " min" : "";
+  }
+};
+
+/* La base audio du jour est gardée sur le téléphone : elle n'est téléchargée qu'une fois par jour */
+const chargerBase = RADIO.charger;
+RADIO.charger = async function () {
+  if (this.pool) return;
+  const j = this.heureCm().j, cle = "https://lumu-radio.local/base-" + j;
+  try {
+    const ca = await caches.open("lumu-radio-base"), r = await ca.match(cle);
+    if (r) { this.base = await r.json(); }
+    else {
+      this.pool = null; this.base = null;
+      const l = [], veille = j + "T00:00:00+01:00";
+      for (let o = 0; o < 20000; o += 1000) {
+        const r2 = await sb.from("yt_contenus").select("id,title,category,langue_contenu,fichier_path,cover_path,duration_seconds,channel_id,auteur,type,embed_id").eq("status", "published").eq("type", "audio").lt("published_at", veille).order("id").range(o, o + 999);
+        const d = (r2 && r2.data) || []; l.push(...d); if (d.length < 1000) break;
+      }
+      this.base = l;
+      try { for (const k of await ca.keys()) await ca.delete(k); await ca.put(cle, new Response(JSON.stringify(l))); } catch (e) {}
+    }
+  } catch (e) {
+    if (!this.base) { await chargerBase.call(this); return; }
+  }
+  this.pool = this.base.filter(c => c.fichier_path && !c.embed_id && langOk(c) && !/umd?at/i.test(c.title || ""));
+  this._tr = {}; this.preparer();
+};
+
+/* ---- Lecteur ---- */
+const $ = id => document.getElementById(id);
+const IC = { play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>', pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>' };
+const hh = s => { const m = Math.floor(s / 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const mmss = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const R = {
+  a: new Audio(), actif: false, charge: false, c: null, d: null, fin: 0, tm: null, msg: "", essais: 0,
+  natif(jouant) { try { if (window.LumuNative && LumuNative.media) LumuNative.media(this.c ? this.c.title || "Lumu Radio" : "", "Lumu Radio", !!jouant); } catch (e) {} },
+  joue() { return this.actif && !this.a.paused; },
+  async demarrer() {
+    if (this.charge) return; this.charge = true; this.msg = ""; this.maj();
+    try { await RADIO.charger(); this.essais = 0; } catch (e) { RADIO.pool = null; }
+    this.charge = false;
+    if (!RADIO.pool || !RADIO.pool.length) { this.msg = navigator.onLine === false ? "Pas de connexion internet." : "Impossible de joindre Lumu. Touchez ▶ pour réessayer."; this.maj(); return; }
+    this.actif = true; this.direct();
+  },
+  /* Rejoindre l'émission en cours, au bon moment (tout le monde entend la même chose) */
+  direct() {
+    const d = RADIO.enDirect(); if (!d) { this.actif = false; this.maj(); return; }
+    this.d = d; this.c = d.c; const a = this.a, off = Math.floor(d.off || 0);
+    const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
+    a.addEventListener("loadedmetadata", caler);
+    a.src = urlMedia(d.c.fichier_path); a.volume = 1;
+    a.play().catch(() => this.maj());
+    try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.c.title || "Lumu Radio", artist: (d.c.auteur || "") + " · Lumu Radio", album: "Lumu Radio", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] }); } catch (e) {}
+    this.maj();
+  },
+  bascule() { if (!this.actif) return this.demarrer(); if (this.joue()) { this.a.pause(); return; } this.direct(); },
+  dormir(min) {
+    clearInterval(this.tm); this.fin = min ? Date.now() + min * 60000 : 0; sauverLocal("dormir", min); this.maj();
+    if (!min) return;
+    this.tm = setInterval(() => {
+      const reste = this.fin - Date.now();
+      if (reste <= 0) { clearInterval(this.tm); this.fin = 0; this.a.pause(); this.a.volume = 1; this.maj(); return; }
+      if (reste < 8000) this.a.volume = Math.max(0, reste / 8000);
+      this.maj();
+    }, 1000);
+  },
+  maj() {
+    const j = this.joue();
+    document.body.classList.toggle("joue", j);
+    $("live").classList.toggle("on", j);
+    $("play").innerHTML = this.charge ? '<div class="spin"></div>' : (j ? IC.pause : IC.play);
+    $("play").setAttribute("aria-label", j ? "Pause" : "Lecture");
+    const d = this.d;
+    if (this.actif && d) {
+      $("prog").textContent = d.em || d.tranche[3] || "";
+      $("titre").textContent = d.c.title || "";
+      $("auteur").textContent = d.c.auteur || "";
+      $("suite").textContent = d.suivant ? "À suivre · " + hh(d.suivantA) + " — " + d.suivant.title : "";
+    } else {
+      $("prog").textContent = ""; $("titre").textContent = this.charge ? "Préparation du direct…" : "Touchez pour écouter le direct"; $("auteur").textContent = ""; $("suite").textContent = "";
+    }
+    $("msg").textContent = this.msg || (this.fin ? "😴 Arrêt dans " + Math.max(0, Math.ceil((this.fin - Date.now()) / 60000)) + " min" : "");
+    $("b-dormir").classList.toggle("on", !!this.fin);
+    $("b-langue").innerHTML = "🌍 " + esc((LANGUES.find(l => l[0] === chargerLocal("langue", "")) || LANGUES[0])[1]);
+    this.temps();
+    this.natif(j);
+  },
+  temps() {
+    const a = this.a, ok = this.actif && a.duration > 0 && isFinite(a.duration);
+    $("barre").hidden = !ok; if (!ok) return;
+    $("rempli").style.width = Math.min(100, a.currentTime / a.duration * 100) + "%";
+    $("t1").textContent = mmss(a.currentTime); $("t2").textContent = "-" + mmss(a.duration - a.currentTime);
+  }
+};
+R.a.preload = "auto";
+R.a.addEventListener("ended", () => R.direct());
+R.a.addEventListener("timeupdate", () => R.temps());
+["play", "pause", "playing", "waiting"].forEach(ev => R.a.addEventListener(ev, () => R.maj()));
+R.a.addEventListener("error", () => {
+  if (!R.actif || !R.a.src) return;
+  if (++R.essais > 5) { R.essais = 0; R.actif = false; R.a.removeAttribute("src"); R.msg = "Connexion faible. Touchez ▶ pour réessayer."; R.maj(); return; }
+  R.msg = "Connexion faible… reprise"; R.maj(); setTimeout(() => { R.msg = ""; R.direct(); }, 3000 * R.essais);
+});
+R.a.addEventListener("playing", () => { R.essais = 0; });
+/* Boutons de la notification (application Android) et du téléphone */
+window.__lumuMedia = a => { if (a === "stop") { R.a.pause(); return; } if (a === "next" || a === "prev") { R.direct(); return; } R.bascule(); };
+try { if ("mediaSession" in navigator) { navigator.mediaSession.setActionHandler("play", () => R.bascule()); navigator.mediaSession.setActionHandler("pause", () => R.a.pause()); navigator.mediaSession.setActionHandler("nexttrack", () => R.direct()); } } catch (e) {}
+/* Retour dans l'application après une coupure : on revient au direct */
+document.addEventListener("visibilitychange", () => { if (!document.hidden && R.actif && R.a.paused && R.d && !R.fin) R.maj(); });
+setInterval(() => { if (R.actif && R.d && R.d.suivantA && RADIO.heureCm().s > R.d.suivantA + 30 && R.a.paused) R.d = RADIO.enDirect() || R.d; R.maj(); }, 30000);
+
+/* ---- Feuilles ---- */
+function feuille(titre, html, lier) {
+  $("f-titre").textContent = titre; $("f-corps").innerHTML = html;
+  $("fond").classList.add("ouv"); $("feuille").classList.add("ouv");
+  if (lier) lier($("f-corps"));
+}
+function fermer() { $("fond").classList.remove("ouv"); $("feuille").classList.remove("ouv"); }
+$("fond").onclick = fermer; $("f-x").onclick = fermer;
+$("play").onclick = () => R.bascule();
+$("b-prog").onclick = async () => {
+  feuille("Programme du jour", '<p style="opacity:.8">Préparation…</p>');
+  try { await RADIO.charger(); } catch (e) {}
+  const l = RADIO.pool && RADIO.pool.length ? RADIO.programme() : [], mt = RADIO.heureCm().s; let der = "";
+  const html = '<p style="margin:0 0 6px;opacity:.8;font-size:13px">Préparé automatiquement chaque jour avec les audios de Lumu. Heure du Cameroun.</p>' + (l.length ? l.map((e, k) => {
+    const s = l[k + 1], ici = e.debut <= mt && (!s || s.debut > mt), t = e.tranche !== der ? '<div class="grp">' + esc(e.tranche) + "</div>" : ""; der = e.tranche;
+    return t + '<div class="ligne' + (ici ? " maint" : "") + '"><b>' + hh(e.debut) + '</b><span dir="auto">' + (ici ? "🔴 " : "") + esc(e.em) + "</span></div>";
+  }).join("") : '<p>Programme indisponible pour le moment.</p>');
+  feuille("Programme du jour", html, z => { const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60); });
+};
+$("b-dormir").onclick = () => feuille("Arrêt automatique", '<div class="choix">' + [[15, "15 min"], [30, "30 min"], [60, "1 h"], [90, "1 h 30"], [0, "Sans"]].map(([m, t]) => '<button class="pil' + ((m === 0 && !R.fin) ? " on" : "") + '" data-m="' + m + '">' + t + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { R.dormir(+b.dataset.m); fermer(); }));
+$("b-langue").onclick = () => feuille("Langue des émissions", '<p style="margin:0 0 6px;opacity:.8;font-size:13px">Le Coran est toujours diffusé.</p><div class="choix">' + LANGUES.map(([k, n]) => '<button class="pil' + (chargerLocal("langue", "") === k ? " on" : "") + '" data-l="' + k + '">' + esc(n) + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
+  sauverLocal("langue", b.dataset.l); RADIO.pool = null; RADIO._tr = {}; fermer(); R.maj();
+  if (R.actif) { R.actif = false; R.demarrer(); }
+}));
+$("b-part").onclick = async () => {
+  const t = "J'écoute Lumu Radio : rappels, Coran et cours en direct, toute la journée.";
+  try { if (window.LumuNative && LumuNative.partager) { LumuNative.partager("Lumu Radio", t); return; } } catch (e) {}
+  try { if (navigator.share) { await navigator.share({ title: "Lumu Radio", text: t }); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(t); R.msg = "Texte copié"; R.maj(); setTimeout(() => { R.msg = ""; R.maj(); }, 2500); } catch (e) {}
+};
+if ("serviceWorker" in navigator && location.protocol === "https:" && !/appassets/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(() => {});
+R.maj();
+/* La radio se lance seule à l'ouverture */
+R.demarrer();
+</script>
+</body>
+</html>

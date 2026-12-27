@@ -583,7 +583,7 @@ class MainActivity : AppCompatActivity() {
         }
         instance = this
         LumuFcm.recupererJeton(applicationContext)
-        try { Nouveautes.planifier(applicationContext) } catch (e: Exception) {}
+        if (BuildConfig.FLAVOR != "radio") try { Nouveautes.planifier(applicationContext) } catch (e: Exception) {}
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) demandeNotif.launch(Manifest.permission.POST_NOTIFICATIONS)

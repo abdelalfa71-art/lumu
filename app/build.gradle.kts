@@ -29,6 +29,12 @@ android {
             applicationId = "com.lumu.admin"
             buildConfigField("String", "SITE_URL", "\"\"")
         }
+        // Variante « radio » : Lumu Radio, application à part qui lit la même base que Lumu
+        create("radio") {
+            dimension = "cible"
+            applicationId = "com.lumu.radio"
+            buildConfigField("String", "SITE_URL", "\"\"")
+        }
     }
     buildFeatures { buildConfig = true }
     // Signature fixe de Lumu : les mises à jour s'installent par-dessus sans désinstaller
