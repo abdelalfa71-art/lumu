@@ -9699,7 +9699,7 @@ const RADIO = {
       const r = await sb.from("yt_contenus").select("id,title,category,langue_contenu,fichier_path,cover_path,duration_seconds,channel_id,auteur,type,embed_id").eq("status", "published").eq("type", "audio").lt("published_at", veille).order("id").range(o, o + 999);
       const d = (r && r.data) || []; l.push(...d); if (d.length < 1000) break;
     }
-    this.pool = l.filter(c => c.fichier_path && !c.embed_id && langOk(c));
+    this.pool = l.filter(c => c.fichier_path && !c.embed_id && langOk(c) && !/umd?at/i.test(c.title || ""));
     this._tr = {}; this.preparer();
   },
   melanger(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
@@ -12418,7 +12418,8 @@ async function lotFil(mode, depuis, nb) {
   if (mode === "pour-vous") {
     if (!depuis) FLUX_VUS.clear();
     const r = await sb.rpc("yt_recommandations", { p_limit: nb * 4, p_exclude: [...FLUX_VUS], p_embed: false, p_types: TYPES_FLUX });
-    if (r.error) throw r.error;
+    /* Si les recommandations échouent, on montre les nouveautés plutôt qu'une erreur */
+    if (r.error) { if (erreurReseau(r.error)) throw r.error; return lotFil("nouveautes", depuis, nb); }
     const ids = (r.data || []).map(x => x.id);
     if (!ids.length) return [];
     const { data, error } = await sb.from("yt_contenus").select(CHAMPS_CONTENU).in("id", ids);
