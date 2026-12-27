@@ -3,7 +3,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "app/src/radio/assets/**"
+      - "app/src/radio/**"
+      - "app/src/app/assets/index.html"
       - "maj/natif_min"
   workflow_dispatch:
 permissions:
@@ -16,6 +17,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # La radio reprend toujours le moteur de grille de Lumu : on refabrique la page à chaque changement
+      - name: Refabriquer la page de Lumu Radio
+        run: |
+          python3 app/src/radio/fabriquer.py
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet app/src/radio/assets; then
+            git add app/src/radio/assets && git commit -qm "Lumu Radio : page refabriquée [skip ci]"
+            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          fi
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Écrire maj/radio.json
         run: |
           python3 - <<'PY'
@@ -24,7 +35,7 @@ jobs:
           v = int(re.search(r'lumu-radio-v(\d+)', open(d + "/index.html").read()).group(1))
           f = {n: hashlib.sha256(open(os.path.join(d, n), "rb").read()).hexdigest() for n in sorted(os.listdir(d)) if os.path.isfile(os.path.join(d, n)) and re.match(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$', n)}
           natif = int(open("maj/natif_min").read().strip() or 1)
-          json.dump({"v": v, "commit": os.environ["GITHUB_SHA"], "natif_min": natif, "fichiers": f}, open("maj/radio.json", "w"), indent=1)
+          json.dump({"v": v, "commit": os.environ["SHA"], "natif_min": natif, "fichiers": f}, open("maj/radio.json", "w"), indent=1)
           print(v, len(f), "fichiers")
           PY
       - name: Préchauffer jsDelivr et vérifier les empreintes
