@@ -1183,7 +1183,7 @@ body.clip-ouvert { overflow: hidden; } body.clip-ouvert #micro-fab, body.clip-ou
 #manuel textarea { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
 .pastille-priere { position: absolute; z-index: 7; top: calc(64px + env(safe-area-inset-top, 0px)); inset-inline-start: 12px; display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; border: 1px solid rgba(255,255,255,.14); border-radius: 28px; padding: 8px 16px 8px 12px; font: inherit; max-width: calc(100% - 24px); }
 .pp-ic { font-size: 24px; } .pp-t { display: flex; flex-direction: column; text-align: start; line-height: 1.2; min-width: 0; } .pp-t b { font-size: 18px; font-weight: 800; } .pp-t small { font-size: 13px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pp-q { font-size: 22px; margin-inline-start: 4px; }
-.diapo.radio { flex-direction: column; gap: 14px; background: radial-gradient(120% 70% at 50% 40%, #0F8A5F 0%, #07281D 55%, #060908 100%); text-align: center; padding: 120px 24px 40px; }
+.diapo.radio { flex-direction: column; gap: 12px; background: radial-gradient(120% 70% at 50% 40%, #0F8A5F 0%, #07281D 55%, #060908 100%); text-align: center; padding: 120px 24px 40px; }
 .r-nom { margin: 0; color: #9FE8C7; font-weight: 700; letter-spacing: .06em; font-size: 15px; text-transform: uppercase; } .diapo.radio h2 { margin: 0; font-size: 36px; font-weight: 900; color: #fff; }
 .r-ctr { display: flex; align-items: center; gap: 18px; margin: 8px 0; } .r-play { width: 164px; height: 164px; border-radius: 50%; border: 0; background: #fff; color: #0F8A5F; display: grid; place-items: center; box-shadow: 0 0 0 0 rgba(52,211,153,.5), 0 14px 40px rgba(0,0,0,.5); transition: transform .15s; }
 .r-play svg { color: #0F8A5F; fill: #0F8A5F; stroke: #0F8A5F; } .r-play:active { transform: scale(.94); } #radio-ui.joue .r-play { animation: r-puls 2s infinite; } @keyframes r-puls { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.55), 0 14px 40px rgba(0,0,0,.5); } 100% { box-shadow: 0 0 0 44px rgba(52,211,153,0), 0 14px 40px rgba(0,0,0,.5); } }
@@ -2078,6 +2078,20 @@ body:has(.acc-b) #micro-fab { visibility: hidden !important; pointer-events: non
 .acc-rap-tx small { font-size: 12.5px !important; }
 .acc-rap-play { width: 48px !important; height: 48px !important; background: rgba(242,196,61,.92) !important; }
 .acc-rap-d { font-size: 11px !important; padding: 1px 7px !important; }
+/* ---- Lumu Radio en direct, aux couleurs de Lumu ---- */
+html:root body .diapo.radio { background-color: #0F3D2E !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23F2C43D' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E") !important; }
+.diapo.radio h2 { color: #F2C43D !important; }
+.r-live { display: inline-flex; align-items: center; gap: 6px; background: #C62828; color: #fff; padding: 4px 12px; border-radius: 999px; font-size: 13px; letter-spacing: .08em; }
+.diapo.radio:not(.direct) .r-live { background: rgba(255,255,255,.18); }
+.diapo.radio.direct .r-live { animation: rLive 1.6s ease-in-out infinite; }
+@keyframes rLive { 50% { box-shadow: 0 0 0 8px rgba(198,40,40,.25); } }
+html:root body .diapo.radio .r-play { background: #F2C43D !important; color: #0F3D2E !important; border: 0 !important; }
+.r-now { display: flex; flex-direction: column; gap: 3px; max-width: 520px; }
+.r-now b { color: #fff; font-size: 18px; line-height: 1.3; }
+.r-now small { color: #DCE8E0; font-size: 14px; }
+.r-now .r-prog { color: #F2C43D; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.r-suite { margin: 0; color: #DCE8E0; font-size: 13px; max-width: 520px; opacity: .9; }
+.r-grille-b { background: rgba(255,255,255,.08); color: #fff; border: 1.5px solid rgba(242,196,61,.8); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 700; font-size: 14px; }
 /* ---- Lecteur audio aux couleurs de Lumu (vert étoilé + or) ---- */
 html:root body .lecteur-audio { background-color: #0F3D2E !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23F2C43D' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M28 4l7 17 17 7-17 7-7 17-7-17-17-7 17-7z'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E") !important; border: 2px solid #F2C43D !important; border-radius: 26px !important; padding: 22px 14px 18px !important; color: #fff !important; box-shadow: 0 10px 28px rgba(15,61,46,.28) !important; }
 html:root body .lecteur-audio::after { background: radial-gradient(circle, #0F3D2E 0 38%, #0b2f2a 40% 100%) !important; top: calc(22px + min(32vw, 125px)) !important; }
@@ -9683,17 +9697,37 @@ const RADIO = {
     this.pool = ((r && r.data) || []).filter(c => c.fichier_path && !c.embed_id && langOk(c));
   },
   melanger(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
-  prochain() {
-    const lg = (mesLangues() || [])[0] || "";
-    for (let k = 0; k < this.SLOTS.length; k++) {
-      const [nom, re] = this.SLOTS[(this.slot + k) % this.SLOTS.length];
-      let l = this.pool.filter(c => re.test(c.category || "") && !this.deja.has(c.id));
-      if (nom === "Prêche") { const f = l.filter(c => c.langue_contenu === "ff" || c.langue_contenu === lg); if (f.length) l = f; }
-      if (l.length) { this.slot = (this.slot + k + 1) % this.SLOTS.length; this.genre = nom; return this.melanger(l)[0]; }
+  /* ---- Radio en direct : tout le monde entend la même chose au même moment ----
+     La journée (heure du Cameroun) est découpée en tranches ; chaque tranche a son genre et une liste
+     tirée au sort avec la date comme graine (même liste sur tous les téléphones). On rejoint l'émission en cours. */
+  GRILLE: [[0, 4, "Coran", "Coran de la nuit"], [4, 7, "Invocation", "Coran et azkar du matin", "Coran"], [7, 12, "Rappel", "Rappels et dourous", "Prêche"], [12, 14, "Coran", "Coran de midi"], [14, 18, "Prêche", "Dourous de l'après-midi", "Rappel"], [18, 20, "Invocation", "Azkar du soir", "Coran"], [20, 24, "Rappel", "Rappels du soir", "Prêche"]],
+  heureCm(t) { const d = new Date((t || Date.now()) + 3600e3); return { j: d.toISOString().slice(0, 10), s: d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds() }; },
+  graine(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; },
+  duree(c) { return Math.max(60, Math.min(+c.duration_seconds || 900, 3 * 3600)); },
+  tranche(j, i) {
+    const cle = j + "|" + i; this._tr = this._tr || {}; if (this._tr[cle]) return this._tr[cle];
+    const [h0, h1, g1, , g2] = this.GRILLE[i], re1 = (this.SLOTS.find(x => x[0] === g1) || [])[1], re2 = g2 ? (this.SLOTS.find(x => x[0] === g2) || [])[1] : null;
+    let base = this.pool.filter(c => re1 && re1.test(c.category || "")), aux = re2 ? this.pool.filter(c => re2.test(c.category || "")) : [];
+    if (!base.length) base = aux.length ? aux : this.pool.slice();
+    const r = this.graine(cle), tri = l => l.slice().sort((x, y) => x.id < y.id ? -1 : 1).map(c => [r(), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+    const A = tri(base), B = tri(aux), liste = []; let t = h0 * 3600, ia = 0, ib = 0;
+    while (t < h1 * 3600 && (A.length || B.length)) {
+      let c = (B.length && liste.length % 3 === 2) ? B[ib++ % B.length] : A[ia++ % A.length];
+      if (liste.length && liste[liste.length - 1].c.id === c.id && A.length + B.length > 1) c = A.length > 1 ? A[ia++ % A.length] : (B[ib++ % B.length] || c);
+      liste.push({ c, debut: t }); t += this.duree(c);
+      if (liste.length > 400) break;
     }
-    let l = this.pool.filter(c => !this.deja.has(c.id)); if (!l.length) { this.deja.clear(); l = this.pool; }
-    this.genre = ""; return l.length ? this.melanger(l.slice())[0] : null;
+    return (this._tr[cle] = liste);
   },
+  enDirect(t) {
+    const { j, s } = this.heureCm(t), i = this.GRILLE.findIndex(g => s >= g[0] * 3600 && s < g[1] * 3600);
+    const l = this.tranche(j, i);
+    let k = 0; for (let x = 0; x < l.length; x++) if (l[x].debut <= s) k = x; else break;
+    const e = l[k]; if (!e) return null;
+    const off = Math.max(0, s - e.debut), suiv = l[k + 1] || (this.tranche(j, (i + 1) % this.GRILLE.length)[0]);
+    return { c: e.c, off: off < this.duree(e.c) - 5 ? off : 0, tranche: this.GRILLE[i], suivant: suiv ? suiv.c : null, suivantA: suiv ? suiv.debut : null };
+  },
+  prochain() { const d = this.enDirect(); if (!d) return null; this._direct = d; this.genre = d.tranche[3]; return d.c; },
   async demarrer() {
     if (this.charge) return; this.charge = true; this.maj();
     try { await this.charger(); } catch (e) { this.pool = null; }
@@ -9704,10 +9738,15 @@ const RADIO = {
   suivant() {
     if (!this.actif) return;
     const c = this.prochain(); if (!c) { this.actif = false; this.maj(); return; }
-    this.deja.add(c.id); this.cur = c.id; this.titre = c.title; sauverLocal("pos_" + c.id, 0);
-    AUD.jouer(c, () => this.suivant(), null); this.maj();
+    const off = this._direct ? Math.floor(this._direct.off) : 0;
+    this.cur = c.id; this.titre = c.title; this.auteur = c.auteur || ""; sauverLocal("pos_" + c.id, off);
+    AUD.jouer(c, () => this.suivant(), null);
+    if (off > 3) setTimeout(() => { try { if (AUD.c && AUD.c.id === c.id && AUD.a && Math.abs((AUD.a.currentTime || 0) - off) > 8) AUD.a.currentTime = off; } catch (e) {} }, 1200);
+    this.maj();
   },
-  bascule() { if (!this.actif) return this.demarrer(); AUD.basculer(); },
+  /* Reprendre = revenir au direct (comme une vraie radio) */
+  retourDirect() { if (!this.actif) return this.demarrer(); this.suivant(); },
+  bascule() { if (!this.actif) return this.demarrer(); if (AUD.a && AUD.a.paused) return this.retourDirect(); AUD.basculer(); },
   stop() { this.actif = false; this.cur = null; clearInterval(this.tm); this.fin = 0; this.maj(); },
   minuteur(min) {
     clearInterval(this.tm); this.fin = min ? Date.now() + min * 60000 : 0; this.maj();
@@ -9725,8 +9764,11 @@ const RADIO = {
     z.classList.toggle("on", !!this.actif); z.classList.toggle("joue", !!joue);
     const bt = z.querySelector("#r-play"); bt.innerHTML = this.charge ? '<div class="spinner"></div>' : ico(joue ? "pause" : "play", 64, true);
     bt.setAttribute("aria-label", joue ? "Pause" : "Lecture");
-    z.querySelector("#r-now").textContent = this.msg || (this.actif ? ((this.genre ? this.genre + " · " : "") + this.titre) : "👆 Écouter");
-    z.querySelector("#r-skip").hidden = !this.actif;
+    const d = this._direct, hh = sec => { const m = Math.floor(sec / 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+    z.querySelector("#r-now").innerHTML = this.msg ? esc(this.msg) : this.actif ? `<small class="r-prog">${esc(this.genre || "")}</small><b>${esc(this.titre || "")}</b>${this.auteur ? `<small>${esc(this.auteur)}</small>` : ""}` : `<b>👆 ${esc(trad("Écouter le direct"))}</b><small>${esc((this.enDirectTitre && this.enDirectTitre()) || "")}</small>`;
+    const zs = z.querySelector("#r-suite"); if (zs) zs.innerHTML = this.actif && d && d.suivant ? `${esc(trad("À suivre"))} · ${hh(d.suivantA)} — <span dir="auto">${esc(d.suivant.title)}</span>` : "";
+    z.querySelector("#r-skip").hidden = !this.actif || !(AUD.a && AUD.a.paused);
+    z.classList.toggle("direct", !!joue);
     const rest = this.fin ? Math.max(0, Math.ceil((this.fin - Date.now()) / 60000)) : 0;
     z.querySelectorAll("[data-min]").forEach(b => { const m = +b.dataset.min; b.classList.toggle("on", m === 0 ? !this.fin : !!this.fin && Math.abs(rest - m) <= m && b.dataset.sel === "1"); });
     z.querySelector("#r-sleep").textContent = this.fin ? "😴 Arrêt dans " + rest + " min" : "";
@@ -9734,13 +9776,15 @@ const RADIO = {
 };
 function radioSlide() {
   const sec = document.createElement("section"); sec.className = "diapo radio"; sec.id = "radio-ui";
-  sec.innerHTML = `<div class="r-lum"></div><p class="r-nom">La Lumière de poche</p><h2>Lumu Radio</h2>
-    <div class="r-ctr"><button class="r-play" id="r-play" aria-label="Lecture"></button><button class="r-skip" id="r-skip" aria-label="Suivant" hidden>${ico("skip", 26)}</button></div>
-    <p class="r-now" id="r-now" dir="auto"></p>
+  sec.innerHTML = `<div class="r-lum"></div><p class="r-nom"><span class="r-live">● ${esc(trad("EN DIRECT"))}</span></p><h2>Lumu Radio</h2>
+    <div class="r-ctr"><button class="r-play" id="r-play" aria-label="Lecture"></button><button class="r-skip" id="r-skip" aria-label="Revenir au direct" hidden>⏩</button></div>
+    <p class="r-now" id="r-now" dir="auto"></p><p class="r-suite" id="r-suite" dir="auto"></p>
+    <button type="button" class="r-grille-b" id="r-grille">📻 ${esc(trad("Programme du jour"))}</button>
     <div class="r-min"><span>${ico("moon", 18)} Dormir</span><button data-min="30">30 min</button><button data-min="60">1 h</button><button data-min="0" class="on">Sans</button></div><p class="r-sleep" id="r-sleep"></p>
     <p class="r-ast">Balayez vers le haut pour les vidéos ↑</p>`;
   sec.querySelector("#r-play").onclick = () => RADIO.bascule();
-  sec.querySelector("#r-skip").onclick = () => RADIO.suivant();
+  sec.querySelector("#r-skip").onclick = () => RADIO.retourDirect();
+  sec.querySelector("#r-grille").onclick = () => ouvrirFeuille("Programme de Lumu Radio", `<p style="margin:0 0 10px;opacity:.8">${esc(trad("Tout le monde écoute la même émission au même moment. Heure du Cameroun."))}</p>` + RADIO.GRILLE.map(g => `<div style="display:flex;gap:12px;padding:10px 4px;border-top:1px solid var(--bordure)"><b style="min-width:110px;color:#1b6b5c">${String(g[0]).padStart(2, "0")}:00 – ${String(g[1] % 24).padStart(2, "0")}:00</b><span>${esc(trad(g[3]))}</span></div>`).join(""));
   sec.querySelectorAll("[data-min]").forEach(b => b.onclick = () => { sec.querySelectorAll("[data-min]").forEach(x => x.dataset.sel = ""); b.dataset.sel = "1"; RADIO.minuteur(+b.dataset.min); });
   setTimeout(() => RADIO.maj(), 0);
   return sec;
