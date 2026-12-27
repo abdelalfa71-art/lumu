@@ -9773,7 +9773,7 @@ const RADIO = {
     }
     try { if (ca) await ca.put(cle, new Response(JSON.stringify(b))); } catch (e) {}
     const l = b.l;
-    this.pool = l.filter(c => c.fichier_path && !c.embed_id && langOk(c) && !/umd?at/i.test(c.title || ""));
+    this.pool = l.filter(c => c.fichier_path && !c.embed_id && !/\.(amr|awb|3gp|3ga)$/i.test(c.fichier_path) && langOk(c) && !/umd?at/i.test(c.title || ""));
     this._tr = {}; this.preparer();
   },
   melanger(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },

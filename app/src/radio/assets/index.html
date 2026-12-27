@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v11 -->
+<!-- lumu-radio-v12 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -54,6 +54,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ligne { display: flex; gap: 12px; padding: 8px 8px; border-radius: 10px; font-size: 14.5px; }
 .ligne b { min-width: 48px; color: var(--or); }
 .ligne.maint { background: rgba(242,196,61,.16); font-weight: 800; }
+.live-b[hidden] { display: none !important; }
 .live-b { border-color: #E53935; background: rgba(198,40,40,.28); max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .ondes { display: flex; gap: 4px; justify-content: center; align-items: center; height: 46px; margin: 10px 0; }
 .ondes i { width: 5px; border-radius: 3px; background: var(--or); height: 10px; }
@@ -155,7 +156,7 @@ const RADIO = {
     }
     try { if (ca) await ca.put(cle, new Response(JSON.stringify(b))); } catch (e) {}
     const l = b.l;
-    this.pool = l.filter(c => c.fichier_path && !c.embed_id && langOk(c) && !/umd?at/i.test(c.title || ""));
+    this.pool = l.filter(c => c.fichier_path && !c.embed_id && !/\.(amr|awb|3gp|3ga)$/i.test(c.fichier_path) && langOk(c) && !/umd?at/i.test(c.title || ""));
     this._tr = {}; this.preparer();
   },
   melanger(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
@@ -303,6 +304,9 @@ const RADIO = {
   }
 };
 
+/* Formats que le téléphone ne sait pas lire (enregistreur vocal AMR…) : écartés en attendant leur conversion */
+const MAUVAIS = new Set();
+function jouable(c) { return c && c.fichier_path && !c.embed_id && !/\.(amr|awb|3gp|3ga)$/i.test(c.fichier_path) && !MAUVAIS.has(c.id); }
 /* La base audio du jour est gardée sur le téléphone : elle n'est téléchargée qu'une fois par jour */
 const chargerBase = RADIO.charger;
 RADIO.charger = async function () {
@@ -334,7 +338,7 @@ RADIO.charger = async function () {
   } catch (e) {
     if (!this.base) { await chargerBase.call(this); return; }
   }
-  this.pool = this.base.filter(c => c.fichier_path && !c.embed_id && langOk(c) && !/umd?at/i.test(c.title || ""));
+  this.pool = this.base.filter(c => jouable(c) && langOk(c) && !/umd?at/i.test(c.title || ""));
   this._tr = {}; this.preparer();
 };
 
@@ -431,6 +435,8 @@ R.a.addEventListener("error", () => {
     R.a.addEventListener("loadedmetadata", function f() { R.a.removeEventListener("loadedmetadata", f); if (t > 3) try { R.a.currentTime = t; } catch (e) {} });
     R.a.play().catch(() => {}); return;
   }
+  /* L'audio lui-même est illisible : on l'écarte et on passe à l'émission suivante */
+  if (R.c && R.repli && R.a.error && R.a.error.code === 4) { MAUVAIS.add(R.c.id); RADIO.pool = RADIO.pool.filter(jouable); RADIO._tr = {}; RADIO.preparer(); R.msg = ""; R.essais = 0; R.direct(); return; }
   if (++R.essais > 5) { R.essais = 0; R.actif = false; R.a.removeAttribute("src"); R.msg = "Connexion faible. Touchez ▶ pour réessayer."; R.maj(); return; }
   R.msg = "Connexion faible… reprise"; R.maj(); setTimeout(() => { R.msg = ""; R.direct(); }, 3000 * R.essais);
 });
