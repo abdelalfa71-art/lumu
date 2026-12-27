@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wr_racine" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp"
+    android:background="@drawable/wr_fond">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@mipmap/ic_launcher" android:contentDescription="@null" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:text="LUMU RADIO" android:textColor="#F2C43D" android:textStyle="bold" android:textSize="13sp" android:letterSpacing="0.06" />
+            <TextView android:id="@+id/wr_live" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:background="@drawable/wr_live" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp"
+                android:text="● EN DIRECT" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="10sp" android:visibility="gone" />
+        </LinearLayout>
+        <TextView android:id="@+id/wr_prog" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+            android:textColor="#F2C43D" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:textAllCaps="true" />
+        <TextView android:id="@+id/wr_titre" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+            android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end"
+            android:text="Touchez ▶ pour écouter le direct" />
+        <TextView android:id="@+id/wr_suite" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp"
+            android:textColor="#CCDCE8E0" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+    </LinearLayout>
+    <ImageView android:id="@+id/wr_pp" android:layout_width="58dp" android:layout_height="58dp" android:layout_marginStart="12dp"
+        android:src="@drawable/wr_play" android:background="@drawable/wr_rond" android:padding="15dp" android:contentDescription="Lecture" />
+</LinearLayout>

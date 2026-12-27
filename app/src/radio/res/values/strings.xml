@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Lumu Radio</string>
+    <string name="widget_radio_desc">Lumu Radio en direct : émission en cours et bouton lecture</string>
 </resources>

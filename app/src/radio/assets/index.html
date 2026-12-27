@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v4 -->
+<!-- lumu-radio-v5 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -355,6 +355,16 @@ const R = {
     $("b-langue").innerHTML = "🌍 " + esc((LANGUES.find(l => l[0] === chargerLocal("langue", "")) || LANGUES[0])[1]);
     this.temps();
     this.natif(j);
+    this.widget(j);
+  },
+  /* Widget de l'écran d'accueil (application Android) */
+  widget(j) {
+    try {
+      if (!(window.LumuNative && LumuNative.widgetRadio)) return;
+      const d = this.actif ? this.d : null;
+      const e = JSON.stringify({ joue: !!j, titre: d ? d.c.title || "" : "", prog: d ? d.em || d.tranche[3] || "" : "", suite: d && d.suivant ? "À suivre · " + hh(d.suivantA) + " — " + d.suivant.title : "" });
+      if (e !== this._w) { this._w = e; LumuNative.widgetRadio(e); }
+    } catch (x) {}
   },
   temps() {
     const a = this.a, ok = this.actif && a.duration > 0 && isFinite(a.duration);

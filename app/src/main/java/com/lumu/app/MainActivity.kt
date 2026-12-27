@@ -71,6 +71,8 @@ class MainActivity : AppCompatActivity() {
         // Adhan : la page envoie les prochaines heures de prière ; l'application sonne même fermée
         @JavascriptInterface fun programmerAdhan(json: String?) { try { Adhan.programmer(applicationContext, json ?: "[]") } catch (e: Exception) {} }
         // Widget de l'écran d'accueil : heures des prières, ville, date hégirienne
+        /** Lumu Radio : état de la radio pour son widget (sans effet dans les autres applications) */
+        @JavascriptInterface fun widgetRadio(json: String?) { radioWidget("com.lumu.radio.WIDGET_ETAT", json ?: "{}") }
         @JavascriptInterface fun widget(json: String?) { try { LumuWidget.enregistrer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
         /** Plein écran sans changer l'orientation (lecture du Coran) : barres du téléphone cachées, un glissement les fait réapparaître */
         @JavascriptInterface fun immersif(actif: Boolean) {
@@ -373,6 +375,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Envoie du code JavaScript à la page (fil principal). */
+    /** Message au widget de Lumu Radio (la classe n'existe que dans Lumu Radio ; ailleurs, rien ne se passe) */
+    fun radioWidget(action: String, json: String?) {
+        if (BuildConfig.FLAVOR != "radio") return
+        try { sendBroadcast(Intent(action).setClassName(packageName, "com.lumu.app.RadioWidget").apply { if (json != null) putExtra("d", json) }) } catch (e: Exception) {}
+    }
     fun envoyerJs(js: String) { runOnUiThread { webView.evaluateJavascript(js, null) } }
     @Volatile private var envoiEnCours = false
     @Volatile private var recusJson = ""
@@ -583,6 +590,7 @@ class MainActivity : AppCompatActivity() {
         }
         instance = this
         LumuFcm.recupererJeton(applicationContext)
+        radioWidget("com.lumu.radio.WIDGET_MAJ", null)
         if (BuildConfig.FLAVOR != "radio") try { Nouveautes.planifier(applicationContext) } catch (e: Exception) {}
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -685,6 +693,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         fileCallback?.onReceiveValue(null)
         if (instance === this) instance = null
+        radioWidget("com.lumu.radio.WIDGET_MAJ", null)
         stopService(Intent(this, LectureService::class.java))
         webView.destroy(); super.onDestroy()
     }
