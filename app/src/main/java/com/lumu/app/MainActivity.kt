@@ -73,6 +73,8 @@ class MainActivity : AppCompatActivity() {
         // Widget de l'écran d'accueil : heures des prières, ville, date hégirienne
         /** Lumu Radio : état de la radio pour son widget (sans effet dans les autres applications) */
         @JavascriptInterface fun widgetRadio(json: String?) { radioWidget("com.lumu.radio.WIDGET_ETAT", json ?: "{}") }
+        /** Mosquées suivies : rappels de leurs annonces (cours, directs) */
+        @JavascriptInterface fun programmerMosquees(json: String?) { try { Mosquees.programmer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
         @JavascriptInterface fun widget(json: String?) { try { LumuWidget.enregistrer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
         /** Plein écran sans changer l'orientation (lecture du Coran) : barres du téléphone cachées, un glissement les fait réapparaître */
         @JavascriptInterface fun immersif(actif: Boolean) {
@@ -472,7 +474,7 @@ class MainActivity : AppCompatActivity() {
     }
     /** Notification « nouveautés » : ouvre directement la page des nouvelles publications */
     private fun ouvrirRoute(intent: Intent?) {
-        val r = intent?.getStringExtra("route")?.takeIf { it == "nouveautes" } ?: return
+        val r = intent?.getStringExtra("route")?.takeIf { (it == "nouveautes" || it == "agenda") } ?: return
         intent.removeExtra("route")
         try { webView.evaluateJavascript("window.router&&router('$r')", null) } catch (e: Exception) {}
     }
@@ -692,7 +694,7 @@ class MainActivity : AppCompatActivity() {
         else {
             // Ouvert depuis une notification des adhkâr : la page s'ouvre directement sur la bonne liste
             val az = intent?.getStringExtra("azkar")?.takeIf { it == "matin" || it == "soir" || it == "coucher" }
-            val rt = intent?.getStringExtra("route")?.takeIf { it == "nouveautes" }
+            val rt = intent?.getStringExtra("route")?.takeIf { (it == "nouveautes" || it == "agenda") }
             webView.loadUrl(if (az != null) "$DEPART#r=azkar&l=$az" else if (rt != null) "$DEPART#r=$rt" else DEPART)
         }
         // Mise à jour de l'interface sans réinstaller : la page est prévenue quand elle est prête

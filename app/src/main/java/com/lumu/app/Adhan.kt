@@ -71,7 +71,7 @@ class AdhanAlarme : BroadcastReceiver() {
 }
 
 class AdhanDemarrage : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) { Adhan.replanifier(ctx); Azkar.replanifier(ctx); try { Nouveautes.planifier(ctx) } catch (e: Exception) {}; try { LumuWidget.maj(ctx) } catch (e: Exception) {} }
+    override fun onReceive(ctx: Context, intent: Intent) { Adhan.replanifier(ctx); Azkar.replanifier(ctx); try { Nouveautes.planifier(ctx) } catch (e: Exception) {}; try { LumuWidget.maj(ctx) } catch (e: Exception) {}; Thread { try { Mosquees.rafraichir(ctx.applicationContext) } catch (e: Exception) {} }.start() }
 }
 
 class AdhanService : Service() {

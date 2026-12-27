@@ -104,6 +104,10 @@ object Nouveautes {
 class NouveautesAlarme : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val fin = goAsync()
-        Thread { try { Nouveautes.verifier(ctx.applicationContext) } catch (e: Exception) {} finally { fin.finish() } }.start()
+        Thread {
+            try { Nouveautes.verifier(ctx.applicationContext) } catch (e: Exception) {}
+            try { Mosquees.rafraichir(ctx.applicationContext) } catch (e: Exception) {}
+            fin.finish()
+        }.start()
     }
 }

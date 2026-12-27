@@ -4272,10 +4272,10 @@ const DIRECT_MORCEAU = 8;
 function directVivant(d) { return d && d.statut === "en_cours" && Date.now() - Date.parse(d.vu) < 90e3; }
 async function bandeauDirects(avant) {
   if (!avant || !avant.parentNode) return;
-  const r = await sb.from("lumu_directs").select("id,titre,imam,vu,statut").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("debut", { ascending: false }).limit(3);
+  const r = await sb.from("lumu_directs").select("id,titre,imam,vu,statut,mosquee").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("debut", { ascending: false }).limit(3);
   const l = ((r && r.data) || []).filter(directVivant); if (!l.length || !avant.isConnected) return;
   const z = document.createElement("div"); z.className = "dr-bandeau";
-  z.innerHTML = l.map(d => `<button type="button" data-d="${esc(d.id)}"><span class="dr-pt">● ${trad("EN DIRECT")}</span><b dir="auto" data-notrad>${esc(d.titre)}</b><small dir="auto" data-notrad>${esc(d.imam || "")}</small><i>▶</i></button>`).join("");
+  z.innerHTML = l.map(d => `<button type="button" data-d="${esc(d.id)}"><span class="dr-pt">● ${trad("EN DIRECT")}</span><b dir="auto" data-notrad>${esc(d.titre)}</b><small dir="auto" data-notrad>${esc([d.mosquee ? "🕌 " + d.mosquee : "", d.imam || ""].filter(Boolean).join(" · "))}</small><i>▶</i></button>`).join("");
   z.querySelectorAll("[data-d]").forEach(b => b.onclick = () => router("en-direct", { id: b.dataset.d }));
   avant.parentNode.insertBefore(z, avant);
 }
@@ -4326,7 +4326,7 @@ async function vueDirectImam() {
     const r = await sb.from("lumu_directs").select("*").eq("id", id).maybeSingle();
     if (r && r.data) {
       const premier = !d; d = r.data;
-      if (premier) { $("#dr-ti").textContent = d.titre; $("#dr-im").textContent = d.imam || ""; if (joue && n < 0) n = Math.max(0, d.morceaux - 2); }
+      if (premier) { $("#dr-ti").textContent = d.titre; $("#dr-im").textContent = [d.mosquee ? "🕌 " + d.mosquee : "", d.imam || ""].filter(Boolean).join(" · "); if (joue && n < 0) n = Math.max(0, d.morceaux - 2); }
       const vivant = directVivant(d);
       $("#dr-st").textContent = vivant ? "● " + trad("EN DIRECT") : trad("Direct terminé");
       $("#dr-st").classList.toggle("fini", !vivant);
@@ -4340,12 +4340,24 @@ async function vueDirectImam() {
   };
   maj();
 }
+/* Titre de la rediffusion : « Titre · Mosquée · 27/12/2026 » (150 caractères au plus) */
+function titreRedif(d) {
+  const date = new Date(d.debut || Date.now()).toLocaleDateString("fr", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const fin = (d.mosquee ? " · " + d.mosquee : "") + " · " + date;
+  return (d.titre || "Direct").slice(0, Math.max(20, 150 - fin.length)) + fin.slice(0, 150 - Math.min((d.titre || "Direct").length, Math.max(20, 150 - fin.length)));
+}
 async function vueDirectStudio() {
   if (!estCreateur() || !etat.chaine) { const w0 = ecran(trad("Direct"), ["je-publie"], `<p>${trad("Le direct est réservé aux comptes créateurs (imams).")}</p>`); return; }
   const imamDefaut = chargerLocal("dr_imam", "") || etat.chaine.name || "";
   const w = ecran("🎙️ " + trad("Faire un direct"), ["je-publie"], `<div id="ds-prep" class="dr-form" style="flex-direction:column;align-items:stretch">
       <label>${trad("Titre du direct")}<input id="ds-ti" maxlength="150" placeholder="Tafsir sourate Al-Kahf — séance 3"></label>
       <label>${trad("Imam")}<input id="ds-im" maxlength="80" value="${esc(imamDefaut)}"></label>
+      <label>🕌 ${trad("Mosquée")}<input id="ds-mq" maxlength="120" value="${esc(chargerLocal("dr_mosquee", ""))}" placeholder="Ex. Grande mosquée de Ngaoundéré"></label>
+      <label>🎚️ ${trad("D'où vient le son ?")}<select id="ds-src">
+        <option value="sono"${chargerLocal("dr_src", "micro") === "sono" ? " selected" : ""}>🔌 ${trad("Câble branché à la sono (meilleur son)")}</option>
+        <option value="hp"${chargerLocal("dr_src", "micro") === "hp" ? " selected" : ""}>🔊 ${trad("Téléphone posé près d'un haut-parleur")}</option>
+        <option value="micro"${chargerLocal("dr_src", "micro") === "micro" ? " selected" : ""}>🎙️ ${trad("Micro du téléphone (l'imam tient le téléphone)")}</option></select></label>
+      <div id="ds-an"></div>
       <label>${trad("Langue")}<select id="ds-lg">${LANGS5.map(([k, n]) => `<option value="${k}"${k === ((mesLangues() || ["ff"])[0]) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
       <p class="sous">${trad("Gardez l'écran allumé et Lumu ouvert pendant tout le direct. Les auditeurs vous entendent avec environ 15 secondes de retard. À la fin, l'enregistrement est publié automatiquement.")}</p>
       <button class="au-b1" id="ds-go" style="background:#C0392B;color:#fff">● ${trad("Commencer le direct")}</button></div>
@@ -4355,6 +4367,17 @@ async function vueDirectStudio() {
   const $ = s => w.querySelector(s);
   let flux = null, complet = null, morceauxComplet = [], d = null, n = 0, envoyes = new Set(), contigu = 0, vivant = false, derQ = 0, verrou = null, t0 = 0, rec = null;
   const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+  /* Annonces « Direct » ou « Cours » de cette personne pour aujourd'hui : un toucher remplit le titre et la mosquée */
+  let annonceId = null;
+  (async () => {
+    try {
+      const deb = new Date(Date.now() - 6 * 3600e3).toISOString(), fin = new Date(Date.now() + 12 * 3600e3).toISOString();
+      const r = await sb.from("lumu_annonces").select("id,titre,mosquee,quand,genre").eq("auteur", etat.parentId).gte("quand", deb).lte("quand", fin).order("quand").limit(5);
+      const l = (r && r.data) || []; if (!l.length || !w.isConnected) return;
+      $("#ds-an").innerHTML = `<p class="sous" style="margin:4px 0">${trad("Votre annonce du jour :")}</p>` + l.map(a => `<button type="button" class="chip" data-an="${a.id}" style="margin:0 6px 6px 0">🗓 ${esc(AGENDA.quand(a.quand))} · ${esc(a.titre)}</button>`).join("");
+      $("#ds-an").querySelectorAll("[data-an]").forEach(b => b.onclick = () => { const a = l.find(x => x.id === b.dataset.an); annonceId = a.id; $("#ds-ti").value = a.titre.slice(0, 150); $("#ds-mq").value = a.mosquee; $("#ds-an").querySelectorAll("[data-an]").forEach(x => x.style.outline = x === b ? "2px solid #C9A227" : ""); });
+    } catch (e) {}
+  })();
   const envoyer = async (k, blob, essai = 0) => {
     const { error } = await sb.storage.from("yt-media").upload(d.dossier + "/" + k + ".webm", blob, { contentType: "audio/webm", upsert: false });
     if (error && !/exist|duplicate|409/i.test(String(error.message || error.statusCode || ""))) { if (essai < 5) return setTimeout(() => envoyer(k, blob, essai + 1), 2000 * (essai + 1)); $("#ds-etat").textContent = "⚠️ " + trad("Réseau faible : une partie du direct n'a pas pu partir."); return; }
@@ -4386,14 +4409,16 @@ async function vueDirectStudio() {
     setTimeout(boucle, 1000);
   };
   $("#ds-go").onclick = async () => {
-    const titre = $("#ds-ti").value.trim(), imam = $("#ds-im").value.trim();
+    const titre = $("#ds-ti").value.trim(), imam = $("#ds-im").value.trim(), mosquee = $("#ds-mq").value.trim(), src = $("#ds-src").value;
     if (!titre) { toast(trad("Ajoutez un titre.")); return; }
     if (!window.MediaRecorder) { toast(trad("Ce téléphone ne permet pas le direct.")); return; }
-    try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+    /* Sono : son déjà propre, on ne le retouche pas. Haut-parleur : pas de « réduction de bruit » (elle couperait la voix de l'imam). */
+    const reglage = src === "sono" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : src === "hp" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    try { flux = await navigator.mediaDevices.getUserMedia({ audio: { ...reglage, channelCount: 1 } }); }
     catch (e) { toast(trad("Autorisez le micro pour faire un direct.")); return; }
-    $("#ds-go").disabled = true; sauverLocal("dr_imam", imam);
+    $("#ds-go").disabled = true; sauverLocal("dr_imam", imam); sauverLocal("dr_mosquee", mosquee); sauverLocal("dr_src", src);
     const uid = (await sb.auth.getUser()).data.user.id;
-    const ins = await sb.from("lumu_directs").insert({ titre, imam: imam || null, langue: $("#ds-lg").value, dossier: uid + "/direct-" + Date.now(), duree_morceau: DIRECT_MORCEAU }).select("*").single();
+    const ins = await sb.from("lumu_directs").insert({ titre, imam: imam || null, langue: $("#ds-lg").value, dossier: uid + "/direct-" + Date.now(), duree_morceau: DIRECT_MORCEAU, mosquee: mosquee || null, annonce_id: annonceId }).select("*").single();
     if (ins.error) { $("#ds-go").disabled = false; flux.getTracks().forEach(t => t.stop()); toast(trad("Impossible de démarrer : ") + (ins.error.message || "")); return; }
     d = ins.data; vivant = true; t0 = Date.now();
     /* Enregistrement complet en parallèle, publié à la fin comme rediffusion */
@@ -4415,7 +4440,7 @@ async function vueDirectStudio() {
     try {
       const uid = d.dossier.split("/")[0], chemin = uid + "/" + crypto.randomUUID() + ".webm";
       const up = await sb.storage.from("yt-media").upload(chemin, blob, { contentType: "audio/webm", upsert: false }); if (up.error) throw up.error;
-      const c = await sb.from("yt_contenus").insert({ channel_id: etat.chaine.id, title: d.titre.slice(0, 150), type: "audio", category: "Cours", auteur: d.imam, langue_contenu: d.langue, fichier_path: chemin, mime: "audio/webm", taille_octets: blob.size, duration_seconds: duree, description: trad("Enregistrement du direct"), status: "published", published_at: new Date().toISOString() }).select("id").single();
+      const c = await sb.from("yt_contenus").insert({ channel_id: etat.chaine.id, title: titreRedif(d), type: "audio", category: "Cours", auteur: d.imam, langue_contenu: d.langue, fichier_path: chemin, mime: "audio/webm", taille_octets: blob.size, duration_seconds: duree, description: trad("Enregistrement du direct") + (d.mosquee ? " · " + d.mosquee : "") + " · " + new Date(d.debut || Date.now()).toLocaleDateString("fr", { weekday: "long", day: "numeric", month: "long", year: "numeric" }), status: "published", published_at: new Date().toISOString() }).select("id").single();
       if (c.error) throw c.error;
       await sb.from("lumu_directs").update({ contenu_id: c.data.id }).eq("id", d.id);
       sb.storage.from("yt-media").remove(Array.from({ length: n }, (_, k) => d.dossier + "/" + k + ".webm")).then(() => {}, () => {});
@@ -8569,6 +8594,7 @@ const WIDGET = {
 };
 setTimeout(() => { try { ADHAN.planifier(); } catch (e) {} }, 9000);
 setTimeout(() => { try { WIDGET.maj(); } catch (e) {} }, 11000);
+setTimeout(() => { try { if (MOSQ.liste().length) MOSQ.programmer(); } catch (e) {} }, 14000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) try { ADHAN.planifier(); } catch (e) {} });
 async function reglagesAdhan(z) {
   if (!z) return;
@@ -9304,7 +9330,30 @@ const HALAQA = {
 };
 
 /* ---------- Agenda des mosquées ---------- */
-const GENRES_ANNONCE = { cours: ["📚", "Cours (dars)"], joumoua: ["🕌", "Prière du vendredi"], janaza: ["🤲", "Prière mortuaire (janaza)"], collecte: ["💝", "Collecte"], autre: ["📢", "Autre annonce"] };
+const GENRES_ANNONCE = { cours: ["📚", "Cours (dars)"], joumoua: ["🕌", "Prière du vendredi"], janaza: ["🤲", "Prière mortuaire (janaza)"], collecte: ["💝", "Collecte"], direct: ["🔴", "Direct sur Lumu"], autre: ["📢", "Autre annonce"] };
+/* Mosquées suivies (gardées sur le téléphone) : rappel à l'heure de leurs annonces, même Lumu fermée */
+const MOSQ = {
+  cle: m => String(m || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\b(la|le|mosquee|masjid|de|du|d)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim(),
+  liste() { return chargerLocal("mosquees_suivies", []); },
+  suit(m) { const k = this.cle(m); return !!k && this.liste().some(x => this.cle(x) === k); },
+  basculer(m) {
+    const k = this.cle(m), l = this.liste(), oui = !this.suit(m);
+    sauverLocal("mosquees_suivies", oui ? [...l, m] : l.filter(x => this.cle(x) !== k));
+    this.programmer(); return oui;
+  },
+  /* Le téléphone reçoit les prochaines annonces des mosquées suivies et sonne à l'heure (application Android) */
+  async programmer(liste) {
+    try {
+      if (!(window.LumuNative && LumuNative.programmerMosquees)) return;
+      const suivies = this.liste();
+      let l = liste; if (!l) { try { l = await AGENDA.charger(); } catch (e) { l = []; } }
+      const ks = new Set(suivies.map(x => this.cle(x)));
+      const a = (l || []).filter(x => ks.has(this.cle(x.mosquee)) && Date.parse(x.quand) > Date.now()).slice(0, 40)
+        .map(x => ({ id: x.id, t: Date.parse(x.quand), titre: x.titre, mosquee: x.mosquee, genre: x.genre }));
+      LumuNative.programmerMosquees(JSON.stringify({ suivies, annonces: a }));
+    } catch (e) {}
+  }
+};
 const AGENDA = {
   dist(a, b) { const R = 6371, t = x => x * Math.PI / 180, dl = t(b.lat - a.lat), dg = t(b.lng - a.lng); const h = Math.sin(dl / 2) ** 2 + Math.cos(t(a.lat)) * Math.cos(t(b.lat)) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); },
   pos() { try { const l = PRIERE.coord(); return l && l.lat != null ? { lat: l.lat, lng: l.lng } : null; } catch (e) { return null; } },
@@ -9334,12 +9383,13 @@ async function vueAgenda() {
     zf.innerHTML = [["", "Tout"], ...Object.entries(GENRES_ANNONCE).map(([k, v]) => [k, v[0] + " " + v[1].split(" (")[0]])].map(([k, t]) => `<button type="button" class="chip" data-g="${k}" style="flex:none;${k === filtre ? "background:#1b6b5c;color:#fff;border-color:#1b6b5c" : ""}">${esc(t)}</button>`).join("");
     zf.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { filtre = b.dataset.g; dessiner(); });
     const l = liste.filter(a => !filtre || a.genre === filtre).filter(a => a.km == null || a.km <= 60).sort((x, y) => (x.km != null && x.km <= 15 ? 0 : 1) - (y.km != null && y.km <= 15 ? 0 : 1) || Date.parse(x.quand) - Date.parse(y.quand));
-    zl.innerHTML = l.length ? l.map(a => { const g = GENRES_ANNONCE[a.genre] || GENRES_ANNONCE.autre; return `<div class="carte" style="display:flex;gap:12px;margin:0 0 8px;padding:14px;background:var(--surface,#fff);color:var(--texte,#14201b)"><span style="font-size:28px">${g[0]}</span><div style="flex:1;min-width:0"><small style="opacity:.7">${esc(g[1])}</small><b style="display:block" dir="auto">${esc(a.titre)}</b><div style="font-size:14px" dir="auto">🕌 ${esc(a.mosquee)}${a.ville ? " · " + esc(a.ville) : ""}${a.km != null ? ` · ${a.km < 1 ? Math.round(a.km * 1000) + " m" : a.km.toFixed(a.km < 10 ? 1 : 0) + " km"}` : ""}</div><div style="font-size:14px;font-weight:700;color:#1b6b5c">🗓 ${esc(AGENDA.quand(a.quand))}</div>${a.details ? `<p style="margin:6px 0 0;font-size:14px;white-space:pre-wrap" dir="auto">${esc(a.details)}</p>` : ""}<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn-text" data-p="${a.id}" style="padding:0">📤 Partager</button>${a.auteur === etat.parentId ? `<button type="button" class="btn-text" data-s="${a.id}" style="padding:0;color:#b42318">🗑 Retirer</button>` : ""}</div></div></div>`; }).join("")
+    zl.innerHTML = l.length ? l.map(a => { const g = GENRES_ANNONCE[a.genre] || GENRES_ANNONCE.autre; return `<div class="carte" style="display:flex;gap:12px;margin:0 0 8px;padding:14px;background:var(--surface,#fff);color:var(--texte,#14201b)"><span style="font-size:28px">${g[0]}</span><div style="flex:1;min-width:0"><small style="opacity:.7">${esc(g[1])}</small><b style="display:block" dir="auto">${esc(a.titre)}</b><div style="font-size:14px" dir="auto">🕌 ${esc(a.mosquee)}${a.ville ? " · " + esc(a.ville) : ""}${a.km != null ? ` · ${a.km < 1 ? Math.round(a.km * 1000) + " m" : a.km.toFixed(a.km < 10 ? 1 : 0) + " km"}` : ""}</div><div style="font-size:14px;font-weight:700;color:#1b6b5c">🗓 ${esc(AGENDA.quand(a.quand))}</div>${a.details ? `<p style="margin:6px 0 0;font-size:14px;white-space:pre-wrap" dir="auto">${esc(a.details)}</p>` : ""}<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn-text" data-p="${a.id}" style="padding:0">📤 Partager</button><button type="button" class="btn-text" data-suiv="${esc(a.mosquee)}" style="padding:0;${MOSQ.suit(a.mosquee) ? "color:#1b6b5c;font-weight:800" : ""}">${MOSQ.suit(a.mosquee) ? "✅ Mosquée suivie" : "🔔 Suivre la mosquée"}</button>${a.auteur === etat.parentId ? `<button type="button" class="btn-text" data-s="${a.id}" style="padding:0;color:#b42318">🗑 Retirer</button>` : ""}</div></div></div>`; }).join("")
       : `<p class="centre" style="opacity:.75">Aucune annonce pour l'instant${filtre ? " dans cette catégorie" : ""}. Soyez le premier à annoncer un cours ou une prière de votre mosquée.</p>`;
+    zl.querySelectorAll("[data-suiv]").forEach(b => b.onclick = () => { const oui = MOSQ.basculer(b.dataset.suiv); toast(oui ? "🔔 Vous serez prévenu des cours et directs de cette mosquée" : "Mosquée retirée de vos suivis"); dessiner(); });
     zl.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const a = liste.find(x => x.id === b.dataset.p); partagerLien(a.titre, `${a.titre}\n🕌 ${a.mosquee}${a.ville ? ", " + a.ville : ""}\n🗓 ${AGENDA.quand(a.quand)}${a.details ? "\n" + a.details : ""}\n\nAnnoncé sur Lumu`, SITE); });
     zl.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { if (!confirm("Retirer cette annonce ?")) return; const { error } = await sb.from("lumu_annonces").delete().eq("id", b.dataset.s); if (error) toast("Impossible de retirer."); else { liste = liste.filter(x => x.id !== b.dataset.s); dessiner(); } });
   };
-  const charger = async () => { try { await PRIERE.position(); } catch (e) {} liste = await AGENDA.charger(); if (w.isConnected) dessiner(); };
+  const charger = async () => { try { await PRIERE.position(); } catch (e) {} liste = await AGENDA.charger(); MOSQ.programmer(liste); if (w.isConnected) dessiner(); };
   w.querySelector("#ag-new").onclick = () => {
     if (!etat.parentId) { router("connexion", { message: "Connectez-vous pour publier une annonce." }); return; }
     const der = chargerLocal("agenda_mosquee", { m: "", v: "" }), dem = new Date(Date.now() + 864e5); dem.setHours(16, 0, 0, 0);
@@ -9849,11 +9899,18 @@ const RADIO = {
     z.querySelector("#r-sleep").textContent = this.fin ? "😴 Arrêt dans " + rest + " min" : "";
   }
 };
+/* Directs annoncés pour aujourd'hui (agenda des mosquées, type « Direct sur Lumu ») */
+async function directsPrevus() {
+  const j = RADIO.heureCm().j, deb = new Date(Date.parse(j + "T00:00:00+01:00")).toISOString(), fin = new Date(Date.parse(j + "T23:59:59+01:00")).toISOString();
+  const r = await sb.from("lumu_annonces").select("id,titre,mosquee,quand").eq("genre", "direct").gte("quand", deb).lte("quand", fin).order("quand").limit(20);
+  return (r && r.data) || [];
+}
 function radioSlide() {
   const sec = document.createElement("section"); sec.className = "diapo radio"; sec.id = "radio-ui";
   sec.innerHTML = `<div class="r-lum"></div><p class="r-nom"><span class="r-live">● ${esc(trad("EN DIRECT"))}</span></p><h2>Lumu Radio</h2>
     <div class="r-ctr"><button class="r-play" id="r-play" aria-label="Lecture"></button><button class="r-skip" id="r-skip" aria-label="Revenir au direct" hidden>⏩</button></div>
     <p class="r-now" id="r-now" dir="auto"></p><p class="r-suite" id="r-suite" dir="auto"></p>
+    <button type="button" class="r-grille-b" id="r-live" hidden style="border-color:#C62828;background:rgba(198,40,40,.25)"></button>
     <button type="button" class="r-grille-b" id="r-grille">📻 ${esc(trad("Programme du jour"))}</button>
     <div class="r-min"><span>${ico("moon", 18)} Dormir</span><button data-min="30">30 min</button><button data-min="60">1 h</button><button data-min="0" class="on">Sans</button></div><p class="r-sleep" id="r-sleep"></p>
     `;
@@ -9863,8 +9920,10 @@ function radioSlide() {
     try { await RADIO.charger(); } catch (e) {}
     const hh = s2 => String(Math.floor(s2 / 3600) % 24).padStart(2, "0") + ":" + String(Math.floor(s2 % 3600 / 60)).padStart(2, "0"), mt = RADIO.heureCm().s;
     const l = RADIO.pool && RADIO.pool.length ? RADIO.programme() : [];
-    let der = "";
-    ouvrirFeuille("Programme de Lumu Radio", `<p style="margin:0 0 10px;opacity:.8">${esc(trad("Programme préparé automatiquement chaque jour à partir des audios de Lumu. Tout le monde écoute la même émission au même moment. Heure du Cameroun."))}</p>`
+    let der = "", prevus = []; try { prevus = await directsPrevus(); } catch (e) {}
+    const hhP = iso => { const d = new Date(Date.parse(iso) + 3600e3); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
+    const zP = prevus.length ? `<div style="margin:6px 0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#C62828">🔴 ${esc(trad("Directs prévus depuis les mosquées"))}</div>` + prevus.map(a => `<div style="display:flex;gap:12px;padding:8px 6px"><b style="min-width:52px;color:#C62828">${hhP(a.quand)}</b><span dir="auto">${esc(a.titre)} · 🕌 ${esc(a.mosquee)}</span></div>`).join("") : "";
+    ouvrirFeuille("Programme de Lumu Radio", `<p style="margin:0 0 10px;opacity:.8">${esc(trad("Programme préparé automatiquement chaque jour à partir des audios de Lumu. Tout le monde écoute la même émission au même moment. Heure du Cameroun."))}</p>` + zP
       + (l.length ? l.map((e, k) => { const suiv = l[k + 1], enCours = e.debut <= mt && (!suiv || suiv.debut > mt); const tete = e.tranche !== der ? `<div style="margin:14px 0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#C9A227">${esc(trad(e.tranche))}</div>` : ""; der = e.tranche;
           return tete + `<div style="display:flex;gap:12px;padding:8px 6px;border-radius:10px;${enCours ? "background:rgba(27,107,92,.14);font-weight:800" : ""}"><b style="min-width:52px;color:#1b6b5c">${hh(e.debut)}</b><span dir="auto">${enCours ? "🔴 " : ""}${esc(e.em)}</span></div>`; }).join("")
         : RADIO.GRILLE.map(g => `<div style="display:flex;gap:12px;padding:10px 4px;border-top:1px solid var(--bordure)"><b style="min-width:110px;color:#1b6b5c">${String(g[0]).padStart(2, "0")}:00 – ${String(g[1] % 24).padStart(2, "0")}:00</b><span>${esc(trad(g[3]))}</span></div>`).join("")),
@@ -9881,6 +9940,17 @@ function radioSlide() {
   }), { threshold: [0, 0.6, 1] });
   setTimeout(() => io.observe(sec), 200);
   const veille = setInterval(() => { if (!sec.isConnected) { clearInterval(veille); io.disconnect(); RADIO.pause(); } }, 1500);
+  /* Un direct est en cours dans une mosquée : bouton pour l'écouter */
+  const vivants = async () => {
+    if (!sec.isConnected) return;
+    try {
+      const r = await sb.from("lumu_directs").select("id,titre,mosquee,imam,vu,statut").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("debut", { ascending: false }).limit(1);
+      const d = ((r && r.data) || []).filter(directVivant)[0], b = sec.querySelector("#r-live");
+      b.hidden = !d; if (d) { b.textContent = "🔴 " + trad("En direct") + (d.mosquee ? " · " + d.mosquee : "") + " — " + d.titre; b.onclick = () => { RADIO.pause(); router("en-direct", { id: d.id }); }; }
+    } catch (e) {}
+    setTimeout(vivants, 60000);
+  };
+  setTimeout(vivants, 1500);
   return sec;
 }
 
