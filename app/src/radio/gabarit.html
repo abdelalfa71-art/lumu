@@ -24,10 +24,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes pls { 50% { box-shadow: 0 0 0 8px rgba(198,40,40,.25); } }
 .centre { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; min-height: 0; }
 .disque { position: relative; width: min(62vw, 250px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, rgba(242,196,61,.16), rgba(15,61,46,0) 70%); }
-.disque::before { content: ""; position: absolute; inset: 6%; border-radius: 50%; border: 2px solid rgba(242,196,61,.35); }
+.disque::before { content: ""; position: absolute; inset: 6%; pointer-events: none; border-radius: 50%; border: 2px solid rgba(242,196,61,.35); }
 .joue .disque::before { animation: onde 2.2s ease-out infinite; }
 @keyframes onde { 0% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1.18); opacity: 0; } }
-.play { width: 58%; aspect-ratio: 1; border-radius: 50%; border: 0; background: var(--or); color: var(--vert); display: grid; place-items: center; box-shadow: 0 14px 40px rgba(0,0,0,.45); transition: transform .15s; }
+.play { position: relative; z-index: 1; width: 58%; aspect-ratio: 1; border-radius: 50%; border: 0; background: var(--or); color: var(--vert); display: grid; place-items: center; box-shadow: 0 14px 40px rgba(0,0,0,.45); transition: transform .15s; }
 .play:active { transform: scale(.94); }
 .play svg { width: 42%; height: 42%; fill: var(--vert); }
 .prog { color: var(--or); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
