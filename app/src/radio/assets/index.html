@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v17 -->
+<!-- lumu-radio-v16 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -176,9 +176,9 @@ const RADIO = {
     const P = this.pool, num = t => { const m = String(t || "").match(/(\d{1,4})(?!.*\d)/); return m ? +m[1] : null; };
     const cleSerie = c => (c.auteur || "") + "|" + String(c.title || "").toLowerCase().replace(/[\d#°.:()\-–_]+/g, " ").replace(/\b(dars|partie|part|vol|volume|episode|épisode|n|no|lecture|jour|day)\b/g, " ").replace(/\s+/g, " ").trim();
     const g = new Map();
-    for (const c of P) { if (/coran|invocation|dou?a|dhikr/i.test(c.category || "") || !c.auteur) continue; const k = cleSerie(c); if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
+    for (const c of P) { if (/coran/i.test(c.category || "") || !c.auteur) continue; const k = cleSerie(c); if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
     this.series = [...g.entries()].filter(([, l]) => l.length >= 4).map(([k, l]) => ({ nom: (l[0].title || "").replace(/\s*[-–:#]?\s*(dars|partie|vol\.?|épisode)?\s*\d+\s*$/i, "").trim() || k.split("|")[1], auteur: l[0].auteur, l: l.sort((x, y) => (num(x.title) ?? 1e9) - (num(y.title) ?? 1e9) || String(x.title).localeCompare(String(y.title))) })).sort((a, b) => a.nom < b.nom ? -1 : 1);
-    const im = new Map(); for (const c of P) { if (/coran|invocation|dou?a|dhikr/i.test(c.category || "") || !c.auteur) continue; if (!im.has(c.auteur)) im.set(c.auteur, []); im.get(c.auteur).push(c); }
+    const im = new Map(); for (const c of P) { if (/coran/i.test(c.category || "") || !c.auteur) continue; if (!im.has(c.auteur)) im.set(c.auteur, []); im.get(c.auteur).push(c); }
     this.imams = [...im.entries()].filter(([, l]) => l.length >= 5).map(([n, l]) => ({ n, l: l.sort((x, y) => x.id < y.id ? -1 : 1) })).sort((a, b) => a.n < b.n ? -1 : 1);
     const rc = new Map(); for (const c of P) { if (!/coran/i.test(c.category || "") || !c.auteur) continue; if (!rc.has(c.auteur)) rc.set(c.auteur, []); rc.get(c.auteur).push(c); }
     const noS = c => { const t = String(c.title || "").replace(/^sourate\s+/i, "").toLowerCase(); const i = (Array.isArray(CORAN.NOMS) ? CORAN.NOMS : String(CORAN.NOMS || "").split(",")).map(x => String(x).toLowerCase()).findIndex(x => x && t.startsWith(x)); return i >= 0 ? i + 1 : (num(c.title) || 999); };
@@ -192,9 +192,7 @@ const RADIO = {
     const [h0, h1, g1, nomT] = this.GRILLE[i], r = this.graine(cle), J = this.jourNo(j), liste = [];
     let t = h0 * 3600; const fin = h1 * 3600;
     /* Une émission dure ~45 min : on ajoute des audios jusqu'à ce temps, sans dépasser 1 h (jamais coupés au milieu) */
-    /* « cible » : 1 h à 2 h pour l'émission d'un imam ou d'une série (on vise 1 h 30) */
-    const ajouter = (em, items, cible = this.EMISSION, max = this.EMISSION + 900) => { const d0 = t; for (const c of items) { if (t >= fin || t - d0 >= cible) return; if (t > d0 && t - d0 + this.duree(c) > max) continue; liste.push({ c, debut: t, em }); t += this.duree(c); } };
-    const IMAM = [5400, 7200];
+    const ajouter = (em, items) => { const d0 = t; for (const c of items) { if (t >= fin || t - d0 >= this.EMISSION) return; if (t > d0 && t - d0 + this.duree(c) > this.EMISSION + 900) continue; liste.push({ c, debut: t, em }); t += this.duree(c); } };
     const choisir = l => l[Math.floor(r() * l.length)];
     const parCat = re => this.pool.filter(c => re.test(c.category || ""));
     let tour = 0;
@@ -216,17 +214,12 @@ const RADIO = {
       } else {
         /* Rappels et dourous : on alterne série, heure d'un imam et thème du jour */
         const type = (tour + J) % 3;
-        if (type !== 2 && this.imams.length) {
-          /* Émission d'un imam (1 h à 2 h) : une de ses séries si elle existe, sinon ses audios ; les imams tournent */
-          const x = this.imams[(J * 5 + i * 7 + tour) % this.imams.length], mes = this.series.filter(se => se.auteur === x.n);
-          const se = type === 0 && mes.length ? mes[(J + i + tour) % mes.length] : null;
-          if (se) {
-            const ep = (J * 2 + tour) % se.l.length, autres = x.l.filter(c => !se.l.includes(c));
-            ajouter("Série · " + se.nom + " — " + se.auteur, se.l.slice(ep).concat(se.l.slice(0, ep)).slice(0, 40).concat(autres.slice((J * 7 + tour) % Math.max(1, autres.length)).slice(0, 30)), ...IMAM);
-          } else {
-            const d = Math.floor(r() * x.l.length);
-            ajouter("Avec " + x.n, x.l.slice(d).concat(x.l.slice(0, d)).slice(0, 40), ...IMAM);
-          }
+        if (type === 0 && this.series.length) {
+          const se = this.series[(J * 3 + i + tour) % this.series.length], ep = (J * 2 + tour) % se.l.length;
+          ajouter("Série · " + se.nom + " — " + se.auteur, se.l.slice(ep, ep + 12));
+        } else if (type === 1 && this.imams.length) {
+          const x = this.imams[(J * 5 + i * 3 + tour) % this.imams.length], d = Math.floor(r() * x.l.length);
+          ajouter("Avec " + x.n, x.l.slice(d, d + 12).concat(x.l.slice(0, Math.max(0, d + 12 - x.l.length))));
         } else {
           const th = this.THEMES[(J + i + tour) % this.THEMES.length], l = this.pool.filter(c => !/coran/i.test(c.category || "") && th[1].test(c.title || ""));
           if (l.length) { const a = l.slice().sort((x, y) => x.id < y.id ? -1 : 1); const d = Math.floor(r() * a.length); ajouter("Thème du jour · " + th[0], a.slice(d, d + 12)); }
