@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v20 -->
+<!-- lumu-radio-v22 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -371,7 +371,7 @@ const mmss = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s 
 const R = {
   a: new Audio(), actif: false, charge: false, c: null, d: null, fin: 0, tm: null, msg: "", essais: 0,
   natif(jouant) { try { if (DIR.joue) return; } catch (e) {} try { if (window.LumuNative && LumuNative.media) LumuNative.media(this.c ? this.c.title || "Lumu Radio" : "", "Lumu Radio", !!jouant); } catch (e) {} },
-  joue() { return this.actif && !this.a.paused; },
+  joue() { return this.actif && (!this.a.paused || (typeof ADHAN !== "undefined" && ADHAN.joue)); },
   async demarrer() {
     if (this.charge) return; this.charge = true; this.msg = ""; this.maj();
     try { await RADIO.charger(); this.essais = 0; } catch (e) { RADIO.pool = null; }
@@ -381,7 +381,7 @@ const R = {
   },
   /* Rejoindre l'émission en cours, au bon moment (tout le monde entend la même chose) */
   direct() {
-    try { if (DIR.joue || STUDIO.vivant) return; } catch (e) {}
+    try { if (DIR.joue || STUDIO.vivant || ADHAN.joue) return; } catch (e) {}
     const d = RADIO.enDirect(); if (!d) { this.actif = false; this.maj(); return; }
     this.d = d; this.c = d.c; this.repli = false; const a = this.a, off = Math.floor(d.off || 0);
     const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
@@ -391,7 +391,7 @@ const R = {
     try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.c.title || "Lumu Radio", artist: (d.c.auteur || "") + " · Lumu Radio", album: "Lumu Radio", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] }); } catch (e) {}
     this.maj();
   },
-  bascule() { try { if (DIR.joue) DIR.arreter(); } catch (e) {} if (!this.actif) return this.demarrer(); if (this.joue()) { this.a.pause(); return; } this.direct(); },
+  bascule() { try { if (ADHAN.joue) { ADHAN.arreter(); return; } } catch (e) {} try { if (DIR.joue) DIR.arreter(); } catch (e) {} if (!this.actif) return this.demarrer(); if (this.joue()) { this.a.pause(); return; } this.direct(); },
   dormir(min) {
     clearInterval(this.tm); this.fin = min ? Date.now() + min * 60000 : 0; sauverLocal("dormir", min); this.maj();
     if (!min) return;
@@ -409,7 +409,8 @@ const R = {
     $("play").innerHTML = this.charge ? '<div class="spin"></div>' : (j ? IC.pause : IC.play);
     $("play").setAttribute("aria-label", j ? "Pause" : "Lecture");
     const d = this.d;
-    if (this.actif && d) {
+    if (typeof ADHAN !== "undefined" && ADHAN.joue && ADHAN.lbl) { $("prog").textContent = ADHAN.lbl[0]; $("titre").textContent = ADHAN.lbl[1]; $("auteur").textContent = ""; $("suite").textContent = "Le programme reprend juste après"; }
+    else if (this.actif && d) {
       $("prog").textContent = d.em || d.tranche[3] || "";
       $("titre").textContent = d.c.title || "";
       $("auteur").textContent = d.c.auteur || "";
@@ -513,6 +514,77 @@ $("b-part").onclick = async () => {
   try { if (navigator.share) { await navigator.share({ title: "Lumu Radio", text: t }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(t); R.msg = "Texte copié"; R.maj(); setTimeout(() => { R.msg = ""; R.maj(); }, 2500); } catch (e) {}
 };
+/* ---- Adhan : à chaque heure de prière, la radio s'arrête pour l'appel à la prière, puis l'invocation après l'adhan,
+   et reprend ensuite le direct. Audios pris dans la base (catégorie « Adhan »). Horaires : position du téléphone. ---- */
+const ADHAN = {
+  NOMS: { Fajr: "Fajr", Dhuhr: "Dhohr", Asr: "Asr", Maghrib: "Maghrib", Isha: "Icha" },
+  a: new Audio(), joue: false,
+  async position() {
+    const p = chargerLocal("pos", null);
+    if (p && Date.now() - p.t < 7 * 864e5) return p;
+    return new Promise(ok => {
+      if (!navigator.geolocation) return ok(p);
+      navigator.geolocation.getCurrentPosition(x => { const q = { lat: +x.coords.latitude.toFixed(3), lng: +x.coords.longitude.toFixed(3), t: Date.now() }; sauverLocal("pos", q); ok(q); }, () => ok(p), { timeout: 15000, maximumAge: 864e5 });
+    });
+  },
+  async horaires() {
+    const j = new Date().toDateString(), h = chargerLocal("horaires", null);
+    if (h && h.j === j) return h.t;
+    const p = await this.position(); if (!p) return null;
+    try {
+      const r = await (await fetch(`https://api.aladhan.com/v1/timings/${Math.floor(Date.now() / 1000)}?latitude=${p.lat}&longitude=${p.lng}&method=3`)).json();
+      const t = {}; for (const k in this.NOMS) { const m = /(\d+):(\d+)/.exec(r.data.timings[k]); const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); t[k] = d.getTime(); }
+      sauverLocal("horaires", { j, t }); return t;
+    } catch (e) { return h ? h.t : null; }
+  },
+  async audios() {
+    if (this._l && Date.now() - this._lt < 864e5) return this._l;
+    try {
+      const r = await sb.from("yt_contenus").select("id,title,fichier_path,category").eq("status", "published").eq("type", "audio").eq("category", "Adhan").limit(30);
+      this._l = (r.data || []).filter(c => c.fichier_path); this._lt = Date.now();
+    } catch (e) { this._l = this._l || []; }
+    return this._l;
+  },
+  async verifier() {
+    if (this.joue || !R.joue()) return;
+    try { if (DIR.joue || STUDIO.vivant) return; } catch (e) {}
+    const t = await this.horaires(); if (!t) return;
+    const now = Date.now(), fait = chargerLocal("adhan_fait", {});
+    for (const k in this.NOMS) {
+      if (now >= t[k] && now - t[k] < 3 * 60e3 && fait[k] !== new Date().toDateString()) {
+        fait[k] = new Date().toDateString(); sauverLocal("adhan_fait", fait);
+        await this.lancer(k); return;
+      }
+    }
+  },
+  async lancer(k) {
+    const l = await this.audios(); if (!l.length) return;
+    const doua = l.filter(c => /dou?a|du'?a|دعاء|apr[eè]s|ba'?da/i.test(c.title));
+    const appels = l.filter(c => !doua.includes(c));
+    const fajr = appels.filter(c => /fajr|fadjr|sobh|subh|الفجر/i.test(c.title)), autres = appels.filter(c => !fajr.includes(c));
+    const adhan = (k === "Fajr" && fajr.length ? fajr : autres.length ? autres : appels)[new Date().getDate() % Math.max(1, (k === "Fajr" && fajr.length ? fajr : autres.length ? autres : appels).length)];
+    const suite = [adhan, doua[0]].filter(Boolean); if (!suite.length) return;
+    this.joue = true; R.a.pause();
+    const montrer = (c, i) => { $("prog").textContent = "🕌 " + this.NOMS[k] + " · " + (i === 0 && adhan === c ? "Appel à la prière" : "Invocation après l'adhan"); $("titre").textContent = c.title || ""; $("auteur").textContent = ""; $("suite").textContent = "Le programme reprend juste après"; };
+    try { if (window.LumuNative && LumuNative.media) LumuNative.media("🕌 Adhan · " + this.NOMS[k], "Lumu Radio", true); } catch (e) {}
+    this.stop = false; this.lbl = null;
+    for (let i = 0; i < suite.length && !this.stop; i++) {
+      const c = suite[i]; montrer(c, i); this.lbl = [$("prog").textContent, $("titre").textContent];
+      await new Promise(ok => {
+        this._fin = ok; const a = this.a; a.onended = a.onerror = () => ok(); a.src = urlMedia(c.fichier_path);
+        a.play().catch(() => ok()); setTimeout(ok, 10 * 60e3);
+      });
+    }
+    this.joue = false; this.lbl = null;
+    if (this.stop) { R.maj(); return; }
+    R.direct();
+  },
+  /* Bouton pause pendant l'adhan : on l'arrête */
+  arreter() { this.stop = true; try { this.a.pause(); } catch (e) {} if (this._fin) this._fin(); }
+};
+setInterval(() => ADHAN.verifier(), 20000);
+setTimeout(() => ADHAN.horaires(), 5000);
+
 /* ---- Studio : faire un direct depuis Lumu Radio (compte imam requis, même base de données) ---- */
 const AUTH = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: "lumu-radio-auth", persistSession: true, autoRefreshToken: true } }) : null;
 const MORCEAU = 8;
