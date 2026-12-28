@@ -9786,7 +9786,10 @@ const RADIO = {
   duree(c) { return Math.max(60, Math.min(+c.duration_seconds || 900, 3 * 3600)); },
   /* Prépare les « émissions » à partir de la base : séries d'un imam (dans l'ordre des épisodes),
      l'heure d'un imam, émissions à thème, et récitations complètes du Coran par récitateur. */
+  /* Émissions courtes : 30 minutes environ ; audios de plus de 40 minutes (Coran : 45) écartés de la radio */
+  EMISSION: 1800,
   preparer() {
+    this.pool = (this.pool || []).filter(c => this.duree(c) <= (/coran/i.test(c.category || "") ? 2700 : 2400));
     const P = this.pool, num = t => { const m = String(t || "").match(/(\d{1,4})(?!.*\d)/); return m ? +m[1] : null; };
     const cleSerie = c => (c.auteur || "") + "|" + String(c.title || "").toLowerCase().replace(/[\d#°.:()\-–_]+/g, " ").replace(/\b(dars|partie|part|vol|volume|episode|épisode|n|no|lecture|jour|day)\b/g, " ").replace(/\s+/g, " ").trim();
     const g = new Map();
@@ -9805,30 +9808,35 @@ const RADIO = {
     if (!this.series) this.preparer();
     const [h0, h1, g1, nomT] = this.GRILLE[i], r = this.graine(cle), J = this.jourNo(j), liste = [];
     let t = h0 * 3600; const fin = h1 * 3600;
-    const ajouter = (em, items) => { for (const c of items) { if (t >= fin) return; liste.push({ c, debut: t, em }); t += this.duree(c); } };
+    /* Une émission s'arrête après ~30 min (au moins un audio, jamais coupé au milieu) */
+    const ajouter = (em, items) => { const d0 = t; for (const c of items) { if (t >= fin || (t > d0 && t - d0 + this.duree(c) > this.EMISSION + 300)) return; liste.push({ c, debut: t, em }); t += this.duree(c); } };
     const choisir = l => l[Math.floor(r() * l.length)];
     const parCat = re => this.pool.filter(c => re.test(c.category || ""));
     let tour = 0;
-    while (t < fin && tour < 60) {
+    while (t < fin && tour < 200) {
       tour++;
       if (g1 === "Coran" && this.recitateurs.length) {
         /* Récitation complète, reprise là où l'on s'était arrêté la veille */
-        const rec = this.recitateurs[(J + i) % this.recitateurs.length], dep = (J * 7 + i * 13) % rec.l.length;
+        const rec = this.recitateurs[(J + i + tour) % this.recitateurs.length], dep = (J * 7 + i * 13 + tour * 5) % rec.l.length;
         ajouter("Récitation · " + rec.n, rec.l.slice(dep).concat(rec.l.slice(0, dep)).slice(0, 40));
       } else if (g1 === "Invocation") {
         const inv = parCat(/invocation|dou?a|dua|dhikr/i), cor = parCat(/coran/i).filter(c => this.duree(c) <= 900);
         const a = inv.length ? choisir(inv) : null, b = cor.length ? choisir(cor) : null;
         if (!a && !b) { ajouter(nomT, [choisir(this.pool)]); continue; }
-        ajouter(nomT, [a, b].filter(Boolean));
+        /* Petits blocs (≈ 30 min) nommés d'après le récitant, pour une grille lisible */
+        const bloc = []; let dd = 0, k = 0;
+        while (dd < this.EMISSION && k < 12) { const x = k % 2 ? (cor.length ? choisir(cor) : null) : (inv.length ? choisir(inv) : null); k++; if (!x) continue; bloc.push(x); dd += this.duree(x); }
+        const voix = bloc.find(x => /coran/i.test(x.category || "")) || bloc[0];
+        ajouter(nomT + (voix && voix.auteur ? " · " + voix.auteur : ""), bloc.length ? bloc : [a, b].filter(Boolean));
       } else {
         /* Rappels et dourous : on alterne série, heure d'un imam et thème du jour */
         const type = (tour + J) % 3;
         if (type === 0 && this.series.length) {
           const se = this.series[(J * 3 + i + tour) % this.series.length], ep = (J * 2 + tour) % se.l.length;
-          ajouter("Série · " + se.nom + " — " + se.auteur, se.l.slice(ep, ep + 2));
+          ajouter("Série · " + se.nom + " — " + se.auteur, se.l.slice(ep, ep + 3));
         } else if (type === 1 && this.imams.length) {
           const x = this.imams[(J * 5 + i * 3 + tour) % this.imams.length], d = Math.floor(r() * x.l.length);
-          ajouter("L'heure de " + x.n, x.l.slice(d, d + 3).concat(x.l.slice(0, Math.max(0, d + 3 - x.l.length))));
+          ajouter("Avec " + x.n, x.l.slice(d, d + 4).concat(x.l.slice(0, Math.max(0, d + 4 - x.l.length))));
         } else {
           const th = this.THEMES[(J + i + tour) % this.THEMES.length], l = this.pool.filter(c => !/coran/i.test(c.category || "") && th[1].test(c.title || ""));
           if (l.length) { const a = l.slice().sort((x, y) => x.id < y.id ? -1 : 1); const d = Math.floor(r() * a.length); ajouter("Thème du jour · " + th[0], a.slice(d, d + 3)); }
@@ -9940,7 +9948,9 @@ function radioSlide() {
   sec.querySelector("#r-grille").onclick = async () => {
     try { await RADIO.charger(); } catch (e) {}
     const hh = s2 => String(Math.floor(s2 / 3600) % 24).padStart(2, "0") + ":" + String(Math.floor(s2 % 3600 / 60)).padStart(2, "0"), mt = RADIO.heureCm().s;
-    const l = RADIO.pool && RADIO.pool.length ? RADIO.programme() : [];
+    /* Seulement la suite de la journée : l'émission en cours et les suivantes */
+    const tout = RADIO.pool && RADIO.pool.length ? RADIO.programme() : [], mt0 = RADIO.heureCm().s;
+    const l = tout.slice(Math.max(0, tout.findIndex((e, k) => !tout[k + 1] || tout[k + 1].debut > mt0)));
     let der = "", prevus = []; try { prevus = await directsPrevus(); } catch (e) {}
     const hhP = iso => { const d = new Date(Date.parse(iso) + 3600e3); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
     const zP = prevus.length ? `<div style="margin:6px 0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#C62828">🔴 ${esc(trad("Directs prévus depuis les mosquées"))}</div>` + prevus.map(a => `<div style="display:flex;gap:12px;padding:8px 6px"><b style="min-width:52px;color:#C62828">${hhP(a.quand)}</b><span dir="auto">${esc(a.titre)} · 🕌 ${esc(a.mosquee)}</span></div>`).join("") : "";
