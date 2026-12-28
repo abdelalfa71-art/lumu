@@ -9786,10 +9786,10 @@ const RADIO = {
   duree(c) { return Math.max(60, Math.min(+c.duration_seconds || 900, 3 * 3600)); },
   /* Prépare les « émissions » à partir de la base : séries d'un imam (dans l'ordre des épisodes),
      l'heure d'un imam, émissions à thème, et récitations complètes du Coran par récitateur. */
-  /* Émissions d'environ 45 minutes (1 h au plus) ; audios de plus de 40 minutes (Coran : 45) écartés de la radio */
+  /* Émissions d'environ 45 minutes ; un long cours passe en entier (jamais coupé). Seul le Coran est limité à 45 min par audio. */
   EMISSION: 2700,
   preparer() {
-    this.pool = (this.pool || []).filter(c => this.duree(c) <= (/coran/i.test(c.category || "") ? 2700 : 2400));
+    this.pool = (this.pool || []).filter(c => !/coran/i.test(c.category || "") || this.duree(c) <= 2700);
     const P = this.pool, num = t => { const m = String(t || "").match(/(\d{1,4})(?!.*\d)/); return m ? +m[1] : null; };
     const cleSerie = c => (c.auteur || "") + "|" + String(c.title || "").toLowerCase().replace(/[\d#°.:()\-–_]+/g, " ").replace(/\b(dars|partie|part|vol|volume|episode|épisode|n|no|lecture|jour|day)\b/g, " ").replace(/\s+/g, " ").trim();
     const g = new Map();
