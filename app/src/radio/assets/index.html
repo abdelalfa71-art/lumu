@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v22 -->
+<!-- lumu-radio-v23 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -537,6 +537,12 @@ const ADHAN = {
       sauverLocal("horaires", { j, t }); return t;
     } catch (e) { return h ? h.t : null; }
   },
+  /* Enregistrements libres par défaut (diffusés depuis leur site, avec leur crédit) */
+  DEFAUT: [
+    { id: "w1", title: "Adhan · voix d'Aaqib Azeez (Wikimedia Commons, domaine public CC0)", fichier_path: "https://upload.wikimedia.org/wikipedia/commons/7/7d/The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3" },
+    { id: "w2", title: "Adhan · voix d'Adam-synagda (Wikimedia Commons, domaine public CC0)", fichier_path: "https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg" },
+    { id: "h25", title: "Douaa après l'adhan · Hisn al-Muslim (hisnmuslim.com)", fichier_path: "https://www.hisnmuslim.com/audio/ar/25.mp3" }
+  ],
   async audios() {
     if (this._l && Date.now() - this._lt < 864e5) return this._l;
     try {
@@ -558,11 +564,15 @@ const ADHAN = {
     }
   },
   async lancer(k) {
-    const l = await this.audios(); if (!l.length) return;
-    const doua = l.filter(c => /dou?a|du'?a|دعاء|apr[eè]s|ba'?da/i.test(c.title));
-    const appels = l.filter(c => !doua.includes(c));
+    const l = await this.audios();
+    const estDoua = c => /dou?a|du'?a|دعاء|apr[eè]s|ba'?da/i.test(c.title);
+    let doua = l.filter(estDoua), appels = l.filter(c => !estDoua(c));
+    if (!appels.length) appels = this.DEFAUT.filter(c => !estDoua(c));
+    if (!doua.length) doua = this.DEFAUT.filter(estDoua);
     const fajr = appels.filter(c => /fajr|fadjr|sobh|subh|الفجر/i.test(c.title)), autres = appels.filter(c => !fajr.includes(c));
-    const adhan = (k === "Fajr" && fajr.length ? fajr : autres.length ? autres : appels)[new Date().getDate() % Math.max(1, (k === "Fajr" && fajr.length ? fajr : autres.length ? autres : appels).length)];
+    /* Fajr : seulement un adhan du Fajr (avec « as-salâtu khayrun min an-nawm ») ; sans lui, on passe seulement l'invocation */
+    const choix = k === "Fajr" ? fajr : (autres.length ? autres : appels);
+    const adhan = choix.length ? choix[new Date().getDate() % choix.length] : null;
     const suite = [adhan, doua[0]].filter(Boolean); if (!suite.length) return;
     this.joue = true; R.a.pause();
     const montrer = (c, i) => { $("prog").textContent = "🕌 " + this.NOMS[k] + " · " + (i === 0 && adhan === c ? "Appel à la prière" : "Invocation après l'adhan"); $("titre").textContent = c.title || ""; $("auteur").textContent = ""; $("suite").textContent = "Le programme reprend juste après"; };
