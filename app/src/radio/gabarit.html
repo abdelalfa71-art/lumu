@@ -253,8 +253,15 @@ R.a.addEventListener("ended", () => { if (R.majPrete) { sauverLocal("reprise", 1
 window.__lumuMajWeb = () => { R.majPrete = true; if (!R.joue()) location.reload(); };
 R.a.addEventListener("timeupdate", () => R.temps());
 ["play", "pause", "playing", "waiting"].forEach(ev => R.a.addEventListener(ev, () => R.maj()));
+/* Signale l'audio en panne (pour le réparer), sans données personnelles */
+function signaler(msg, detail) {
+  try { fetch(SUPABASE_URL + "/rest/v1/rpc/lumu_erreur_signaler", { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_type: "radio", p_message: String(msg).slice(0, 200), p_detail: String(detail || "").slice(0, 500), p_route: "lumu-radio", p_version: "lumu-radio", p_plateforme: (window.LumuNative ? "android " : "web ") + ((navigator.connection && navigator.connection.effectiveType) || "") }) }).catch(() => {}); } catch (e) {}
+}
+/* Un audio qui ne se lit pas : on l'écarte pour la journée et on passe à l'émission suivante */
+function ecarter() { if (!R.c) return; MAUVAIS.add(R.c.id); RADIO.pool = RADIO.pool.filter(jouable); RADIO._tr = {}; RADIO.preparer(); R.msg = ""; R.essais = 0; R.direct(); }
 R.a.addEventListener("error", () => {
   if (!R.actif || !R.a.src) return;
+  const er = R.a.error; signaler("Audio illisible (code " + (er ? er.code : "?") + ")", (R.c ? R.c.id + " " : "") + R.a.src);
   /* Fichier tout juste converti : il est encore dans l'ancien stockage quelques minutes */
   if (R.c && !R.repli && R.c.fichier_path && !/^https?:/.test(R.c.fichier_path)) {
     R.repli = true; const t = R.a.currentTime || (R.d ? R.d.off : 0) || 0;
@@ -263,9 +270,9 @@ R.a.addEventListener("error", () => {
     R.a.play().catch(() => {}); return;
   }
   /* L'audio lui-même est illisible : on l'écarte et on passe à l'émission suivante */
-  if (R.c && R.repli && R.a.error && R.a.error.code === 4) { MAUVAIS.add(R.c.id); RADIO.pool = RADIO.pool.filter(jouable); RADIO._tr = {}; RADIO.preparer(); R.msg = ""; R.essais = 0; R.direct(); return; }
+  if (R.c && navigator.onLine !== false && (R.repli || /^https?:/.test(R.c.fichier_path)) && ((er && er.code === 4) || R.essais >= 1)) { ecarter(); return; }
   if (++R.essais > 5) { R.essais = 0; R.actif = false; R.a.removeAttribute("src"); R.msg = "Connexion faible. Touchez ▶ pour réessayer."; R.maj(); return; }
-  R.msg = "Connexion faible… reprise"; R.maj(); setTimeout(() => { R.msg = ""; R.direct(); }, 3000 * R.essais);
+  R.msg = navigator.onLine === false ? "Pas de connexion… reprise" : "Chargement…"; R.maj(); setTimeout(() => { R.msg = ""; R.direct(); }, 3000 * R.essais);
 });
 R.a.addEventListener("playing", () => { R.essais = 0; });
 /* Boutons de la notification (application Android) et du téléphone */
