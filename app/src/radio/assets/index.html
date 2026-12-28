@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v18 -->
+<!-- lumu-radio-v20 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F3D2E">
 <title>Lumu Radio</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <link rel="icon" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -60,6 +61,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ondes i { width: 5px; border-radius: 3px; background: var(--or); height: 10px; }
 .dir-joue .ondes i { animation: ond 1.1s ease-in-out infinite; }
 @keyframes ond { 50% { height: 42px; } }
+.form { display: flex; flex-direction: column; gap: 10px; }
+.form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 700; color: var(--or); }
+.form input, .form select { font: inherit; font-size: 15px; color: #fff; background: rgba(255,255,255,.1); border: 1.5px solid rgba(242,196,61,.5); border-radius: 12px; padding: 11px 12px; }
+.form select option { color: #000; }
+.form .case { flex-direction: row; align-items: center; gap: 10px; color: #fff; font-size: 14px; }
+.form .case input { width: 22px; height: 22px; }
+.gros { font-size: 16px; padding: 13px 20px; justify-content: center; }
+.err { color: #FF8A80; font-weight: 700; font-size: 14px; min-height: 18px; }
+.chrono { font-size: 44px; font-weight: 900; color: var(--or); font-variant-numeric: tabular-nums; text-align: center; }
+.q { background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 12px; margin-top: 8px; font-size: 14px; }
+.q b { color: var(--or); }
 .choix { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 4px; }
 .spin { width: 38%; aspect-ratio: 1; border-radius: 50%; border: 4px solid rgba(15,61,46,.25); border-top-color: var(--vert); animation: tour .9s linear infinite; }
 @keyframes tour { to { transform: rotate(360deg); } }
@@ -369,7 +381,7 @@ const R = {
   },
   /* Rejoindre l'émission en cours, au bon moment (tout le monde entend la même chose) */
   direct() {
-    try { if (DIR.joue) return; } catch (e) {}
+    try { if (DIR.joue || STUDIO.vivant) return; } catch (e) {}
     const d = RADIO.enDirect(); if (!d) { this.actif = false; this.maj(); return; }
     this.d = d; this.c = d.c; this.repli = false; const a = this.a, off = Math.floor(d.off || 0);
     const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
@@ -482,7 +494,7 @@ $("b-prog").onclick = async () => {
   let prevus = []; try { prevus = await DIR.prevus(); } catch (e) {}
   const hhP = iso => { const d = new Date(Date.parse(iso) + 3600e3); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
   const zP = prevus.length ? '<div class="grp" style="color:#FF6B6B">🔴 Directs prévus depuis les mosquées</div>' + prevus.map(a => '<div class="ligne"><b style="color:#FF6B6B">' + hhP(a.quand) + '</b><span dir="auto">' + esc(a.titre) + " · 🕌 " + esc(a.mosquee) + "</span></div>").join("") : "";
-  const html = '<p style="margin:0 0 6px;opacity:.8;font-size:13px">Préparé automatiquement chaque jour avec les audios de Lumu. Heure du Cameroun.</p>' + zP + (l.length ? l.map((e, k) => {
+  const html = '<p style="margin:0 0 6px;opacity:.8;font-size:13px">Préparé automatiquement chaque jour. Heure du Cameroun.</p>' + zP + (l.length ? l.map((e, k) => {
     const s = l[k + 1], ici = e.debut <= mt && (!s || s.debut > mt), t = e.tranche !== der ? '<div class="grp">' + esc(e.tranche) + "</div>" : ""; der = e.tranche;
     return t + '<div class="ligne' + (ici ? " maint" : "") + '"><b>' + hh(e.debut) + '</b><span dir="auto">' + (ici ? "🔴 " : "") + esc(e.em) + "</span></div>";
   }).join("") : '<p>Programme indisponible pour le moment.</p>');
@@ -501,6 +513,167 @@ $("b-part").onclick = async () => {
   try { if (navigator.share) { await navigator.share({ title: "Lumu Radio", text: t }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(t); R.msg = "Texte copié"; R.maj(); setTimeout(() => { R.msg = ""; R.maj(); }, 2500); } catch (e) {}
 };
+/* ---- Studio : faire un direct depuis Lumu Radio (compte imam requis, même base de données) ---- */
+const AUTH = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: "lumu-radio-auth", persistSession: true, autoRefreshToken: true } }) : null;
+const MORCEAU = 8;
+const STUDIO = {
+  vivant: false,
+  async compte() {
+    const { data } = await AUTH.auth.getSession(); const u = data && data.session && data.session.user; if (!u) return null;
+    const p = (await AUTH.from("yt_users").select("role,full_name").eq("id", u.id).maybeSingle()).data || {};
+    if (!/creator_verified|admin/.test(p.role || "")) return { u, imam: false };
+    try { await AUTH.rpc("yt_ma_chaine"); } catch (e) {}
+    const ch = (await AUTH.from("yt_channels").select("id,name").eq("creator_id", u.id).maybeSingle()).data;
+    return { u, imam: !!ch, ch };
+  },
+  async ouvrir() {
+    if (!AUTH) { feuille("🎙️ Faire un direct", "<p>Connexion internet nécessaire.</p>"); return; }
+    if (this.vivant) { this.vueDirect(); return; }
+    feuille("🎙️ Faire un direct", '<p style="opacity:.8">Vérification…</p>');
+    let c = null; try { c = await this.compte(); } catch (e) {}
+    if (!c) return this.vueConnexion();
+    if (!c.imam) { feuille("🎙️ Faire un direct", '<p style="line-height:1.5">Le direct est réservé aux comptes imams (créateurs).</p><button class="pil" id="st-out">Changer de compte</button>', z => z.querySelector("#st-out").onclick = async () => { await AUTH.auth.signOut(); this.vueConnexion(); }); return; }
+    this.c = c; this.vuePrep();
+  },
+  vueConnexion(err) {
+    feuille("🎙️ Connexion imam", `<div class="form">
+      <p style="margin:0;opacity:.85;line-height:1.5">Connectez-vous avec votre compte imam pour faire un direct sur la radio.</p>
+      <label>Votre nom<input id="st-nom" autocomplete="username" value="${esc(chargerLocal("st_nom", ""))}"></label>
+      <label>Votre code (6 chiffres)<input id="st-code" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label>
+      <div class="err" id="st-err">${esc(err || "")}</div>
+      <button class="pil on gros" id="st-go">Se connecter</button>
+      <button class="pil" id="st-mail" style="align-self:center;border:0;background:none;opacity:.8">Compte avec e-mail</button></div>`, z => {
+      z.querySelector("#st-mail").onclick = () => this.vueMail();
+      z.querySelector("#st-go").onclick = async () => {
+        const nom = z.querySelector("#st-nom").value.trim(), code = z.querySelector("#st-code").value.trim(), e = z.querySelector("#st-err");
+        if (nom.length < 3 || !/^\d{6}$/.test(code)) { e.textContent = "Entrez votre nom et votre code à 6 chiffres."; return; }
+        e.textContent = "Connexion…";
+        try {
+          const r = await fetch(SUPABASE_URL + "/functions/v1/tobi-auth", { method: "POST", headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY }, body: JSON.stringify({ action: "connexion", nom, code }) });
+          const d = await r.json().catch(() => ({})); if (!r.ok || !d.session) throw new Error(d.erreur || "Nom ou code incorrect.");
+          const s2 = await AUTH.auth.setSession({ access_token: d.session.access_token, refresh_token: d.session.refresh_token }); if (s2.error) throw s2.error;
+          sauverLocal("st_nom", nom); this.ouvrir();
+        } catch (x) { e.textContent = x.message || "Connexion impossible."; }
+      };
+    });
+  },
+  vueMail() {
+    feuille("🎙️ Connexion imam", `<div class="form"><label>E-mail<input id="st-em" type="email"></label><label>Mot de passe<input id="st-mdp" type="password"></label><div class="err" id="st-err"></div><button class="pil on gros" id="st-go">Se connecter</button></div>`, z => {
+      z.querySelector("#st-go").onclick = async () => {
+        const e = z.querySelector("#st-err"); e.textContent = "Connexion…";
+        const r = await AUTH.auth.signInWithPassword({ email: z.querySelector("#st-em").value.trim(), password: z.querySelector("#st-mdp").value });
+        if (r.error) { e.textContent = "E-mail ou mot de passe incorrect."; return; } this.ouvrir();
+      };
+    });
+  },
+  vuePrep() {
+    const L = [["ff", "Fulfulde"], ["ha", "Haoussa"], ["fr", "Français"], ["ar", "العربية"], ["en", "English"]], lg = chargerLocal("st_lg", "ff"), src = chargerLocal("st_src", "sono");
+    feuille("🎙️ Faire un direct", `<div class="form">
+      <label>Titre du direct<input id="st-ti" maxlength="150" placeholder="Tafsir sourate Al-Kahf — séance 3"></label>
+      <label>Imam<input id="st-im" maxlength="80" value="${esc(chargerLocal("st_imam", "") || this.c.ch.name || "")}"></label>
+      <label>🕌 Mosquée<input id="st-mq" maxlength="120" value="${esc(chargerLocal("st_mq", ""))}" placeholder="Ex. Grande mosquée de Ngaoundéré"></label>
+      <label>Langue<select id="st-lg">${L.map(([k, n]) => `<option value="${k}"${k === lg ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>🎚️ D'où vient le son ?<select id="st-src">
+        <option value="sono"${src === "sono" ? " selected" : ""}>🔌 Câble branché à la sono (meilleur son)</option>
+        <option value="hp"${src === "hp" ? " selected" : ""}>🔊 Téléphone posé près d'un haut-parleur</option>
+        <option value="micro"${src === "micro" ? " selected" : ""}>🎙️ Micro du téléphone</option></select></label>
+      <label class="case"><input type="checkbox" id="st-radio"${chargerLocal("st_radio", true) ? " checked" : ""}> 📻 Passer à l'antenne : tous les auditeurs de la radio vous entendent</label>
+      <div class="err" id="st-err"></div>
+      <button class="pil on gros" id="st-go">🔴 Démarrer le direct</button>
+      <p style="margin:0;font-size:12.5px;opacity:.75;line-height:1.4">Gardez l'écran allumé et la radio ouverte pendant tout le direct. Environ 5 Mo par heure.</p></div>`, z => z.querySelector("#st-go").onclick = () => this.demarrer(z));
+  },
+  async demarrer(z) {
+    const v = id => z.querySelector(id).value.trim(), e = z.querySelector("#st-err");
+    const titre = v("#st-ti"), imam = v("#st-im"), mosquee = v("#st-mq"), langue = z.querySelector("#st-lg").value, src = z.querySelector("#st-src").value, radio = z.querySelector("#st-radio").checked;
+    if (!titre) { e.textContent = "Ajoutez un titre."; return; }
+    if (!window.MediaRecorder || !navigator.mediaDevices) { e.textContent = "Ce téléphone ne permet pas le direct."; return; }
+    const reglage = src === "sono" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : src === "hp" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    try { this.flux = await navigator.mediaDevices.getUserMedia({ audio: { ...reglage, channelCount: 1 } }); } catch (x) { e.textContent = "Autorisez le micro pour faire un direct."; return; }
+    sauverLocal("st_imam", imam); sauverLocal("st_mq", mosquee); sauverLocal("st_lg", langue); sauverLocal("st_src", src); sauverLocal("st_radio", radio);
+    z.querySelector("#st-go").disabled = true; e.textContent = "Démarrage…";
+    const ins = await AUTH.from("lumu_directs").insert({ titre, imam: imam || null, langue, dossier: this.c.u.id + "/direct-" + Date.now(), duree_morceau: MORCEAU, mosquee: mosquee || null, radio }).select("*").single();
+    if (ins.error) { this.flux.getTracks().forEach(t => t.stop()); z.querySelector("#st-go").disabled = false; e.textContent = "Impossible de démarrer : " + (ins.error.message || ""); return; }
+    /* La radio se tait pendant que vous parlez */
+    try { if (DIR.joue) DIR.arreter(); } catch (x) {} R.a.pause();
+    this.d = ins.data; this.vivant = true; this.t0 = Date.now(); this.n = 0; this.contigu = 0; this.envoyes = new Set(); this.derQ = 0; this.parts = [];
+    this.mime = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+    this.complet = new MediaRecorder(this.flux, { mimeType: this.mime || undefined, audioBitsPerSecond: 20000 });
+    this.complet.ondataavailable = x => { if (x.data && x.data.size) this.parts.push(x.data); };
+    this.complet.start(10000);
+    try { this.verrou = await navigator.wakeLock.request("screen"); } catch (x) {}
+    try { if (window.LumuNative && LumuNative.media) LumuNative.media("🔴 Vous êtes en direct", titre, true); } catch (x) {}
+    this.segment(); this.boucle(); this.vueDirect();
+  },
+  envoyer(k, blob, essai = 0) {
+    const d = this.d;
+    AUTH.storage.from("yt-media").upload(d.dossier + "/" + k + ".webm", blob, { contentType: "audio/webm", upsert: false }).then(async ({ error }) => {
+      if (error && !/exist|duplicate|409/i.test(String(error.message || error.statusCode || ""))) { if (essai < 5) setTimeout(() => this.envoyer(k, blob, essai + 1), 2000 * (essai + 1)); else this.etat("⚠️ Réseau faible : une partie du direct n'a pas pu partir."); return; }
+      this.envoyes.add(k); while (this.envoyes.has(this.contigu)) this.contigu++;
+      await AUTH.from("lumu_directs").update({ morceaux: this.contigu, vu: new Date().toISOString() }).eq("id", d.id);
+      this.etat("📡 Envoyé · " + Math.round(this.contigu * MORCEAU / 60) + " min");
+    }, () => { if (essai < 5) setTimeout(() => this.envoyer(k, blob, essai + 1), 2000 * (essai + 1)); });
+  },
+  segment() {
+    if (!this.vivant) return;
+    const k = this.n++, parts = [], r = new MediaRecorder(this.flux, { mimeType: this.mime || undefined, audioBitsPerSecond: 12000 });
+    r.ondataavailable = x => { if (x.data && x.data.size) parts.push(x.data); };
+    r.onstop = () => { if (parts.length) this.envoyer(k, new Blob(parts, { type: "audio/webm" })); };
+    r.start();
+    setTimeout(() => { if (this.vivant) this.segment(); try { r.stop(); } catch (x) {} }, MORCEAU * 1000);
+  },
+  boucle() {
+    if (!this.vivant) return;
+    const s = Math.floor((Date.now() - this.t0) / 1000), c = document.getElementById("st-chrono");
+    if (c) c.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    if (s % 5 === 0) this.questions();
+    if (s % 30 === 0) AUTH.from("lumu_directs").update({ vu: new Date().toISOString() }).eq("id", this.d.id).then(() => {}, () => {});
+    setTimeout(() => this.boucle(), 1000);
+  },
+  async questions() {
+    try {
+      const r = await AUTH.from("lumu_direct_questions").select("id,nom,texte").eq("direct_id", this.d.id).gt("id", this.derQ).order("id").limit(50);
+      const l = (r && r.data) || []; if (!l.length) return; this.derQ = l[l.length - 1].id;
+      this.qs = l.reverse().concat(this.qs || []).slice(0, 50);
+      const z = document.getElementById("st-q"); if (z) z.innerHTML = this.qs.map(q => `<div class="q"><b dir="auto">${esc(q.nom || "Auditeur")}</b><div dir="auto">${esc(q.texte)}</div></div>`).join("");
+      try { navigator.vibrate && navigator.vibrate(60); } catch (x) {}
+    } catch (x) {}
+  },
+  etat(t) { this._etat = t; const z = document.getElementById("st-etat"); if (z) z.textContent = t; },
+  vueDirect() {
+    feuille("🔴 Vous êtes en direct", `<div style="text-align:center">
+      <div class="prog">${esc(this.d.mosquee || "")}</div><p class="titre" dir="auto" style="margin:6px auto">${esc(this.d.titre)}</p>
+      <div class="chrono" id="st-chrono">00:00</div><div class="suite" id="st-etat" style="margin:0 auto 12px">${esc(this._etat || "📡 Connexion…")}</div>
+      <button class="pil gros" id="st-stop" style="border-color:#E53935;background:#C62828;margin:0 auto">⏹ Terminer le direct</button>
+      <div class="grp" style="text-align:left">💬 Questions des auditeurs</div><div id="st-q" style="text-align:left"><p style="opacity:.7;font-size:13px">Aucune question pour l'instant.</p></div></div>`, z => {
+      z.querySelector("#st-stop").onclick = () => { if (confirm("Terminer le direct ?")) this.terminer(); };
+      if (this.qs) this.questions();
+    });
+  },
+  async terminer() {
+    if (!this.vivant) return; this.vivant = false;
+    const b = document.getElementById("st-stop"); if (b) b.disabled = true; this.etat("⏳ Publication de l'enregistrement…");
+    await new Promise(ok => { this.complet.onstop = ok; try { this.complet.stop(); } catch (x) { ok(); } });
+    this.flux.getTracks().forEach(t => t.stop()); try { this.verrou && this.verrou.release(); } catch (x) {}
+    try { if (window.LumuNative && LumuNative.media) LumuNative.media("", "", false); } catch (x) {}
+    await new Promise(ok => setTimeout(ok, 1500));
+    const d = this.d; await AUTH.from("lumu_directs").update({ statut: "fini", fin: new Date().toISOString(), morceaux: this.contigu }).eq("id", d.id);
+    const blob = new Blob(this.parts, { type: "audio/webm" }), duree = Math.round((Date.now() - this.t0) / 1000);
+    try {
+      const chemin = this.c.u.id + "/" + crypto.randomUUID() + ".webm";
+      const up = await AUTH.storage.from("yt-media").upload(chemin, blob, { contentType: "audio/webm", upsert: false }); if (up.error) throw up.error;
+      const date = new Date(this.t0).toLocaleDateString("fr", { day: "2-digit", month: "2-digit", year: "numeric" }), fin = (d.mosquee ? " · " + d.mosquee : "") + " · " + date;
+      const c = await AUTH.from("yt_contenus").insert({ channel_id: this.c.ch.id, title: (d.titre.slice(0, 150 - fin.length) + fin).slice(0, 150), type: "audio", category: "Cours", auteur: d.imam, langue_contenu: d.langue, fichier_path: chemin, mime: "audio/webm", taille_octets: blob.size, duration_seconds: duree, description: "Enregistrement du direct" + fin }).select("id").single();
+      if (c.error) throw c.error;
+      await AUTH.from("lumu_directs").update({ contenu_id: c.data.id }).eq("id", d.id);
+      AUTH.storage.from("yt-media").remove(Array.from({ length: this.n }, (_, k) => d.dossier + "/" + k + ".webm")).then(() => {}, () => {});
+      this.etat("✅ Direct terminé. L'enregistrement est publié en réécoute.");
+    } catch (x) { this.etat("⚠️ Direct terminé, mais l'enregistrement n'a pas pu être publié. " + (x.message || "")); }
+    setTimeout(() => { if (!this.vivant) { R.msg = ""; R.direct(); } }, 2500);
+  }
+};
+$("b-live").onclick = () => STUDIO.ouvrir();
+window.addEventListener("beforeunload", e => { if (STUDIO.vivant) { e.preventDefault(); e.returnValue = ""; } });
+
 /* ---- Directs depuis les mosquées : bandeau + écoute (morceaux de quelques secondes, ~15 s de retard) ---- */
 const DIR = {
   d: null, joue: false, n: -1, lect: [new Audio(), new Audio()], cur: 0, tm: null, ouvert: false,
@@ -515,7 +688,7 @@ const DIR = {
       const d = (r.data || []).filter(x => this.vivant(x)).pop(), b = $("b-direct");
       b.hidden = !d; if (d) { b.textContent = "🔴 En direct" + (d.mosquee ? " · " + d.mosquee : "") + " — " + d.titre; b.onclick = () => this.ouvrir(d); }
       /* Direct diffusé sur la radio : si la radio joue, elle passe d'elle-même au direct (une seule fois par direct) */
-      if (d && d.radio && R.joue() && !this.joue && this.auto !== d.id) { this.auto = d.id; this.ouvrir(d); }
+      if (d && d.radio && R.joue() && !this.joue && this.auto !== d.id && !STUDIO.vivant) { this.auto = d.id; this.ouvrir(d); }
     } catch (e) {}
   },
   url(k) { return MEDIA_SB + this.d.dossier.split("/").map(encodeURIComponent).join("/") + "/" + k + ".webm"; },
@@ -543,7 +716,7 @@ const DIR = {
     if (!this.joue) return;
     try { const r = await sb.from("lumu_directs").select("id,statut,vu,morceaux").eq("id", this.d.id).limit(1); const x = (r.data || [])[0]; if (x) Object.assign(this.d, x); } catch (e) {}
     const i = document.getElementById("dir-info"), fini = !this.vivant(this.d) && this.n >= this.d.morceaux;
-    if (i && fini) i.textContent = "Direct terminé. L'enregistrement sera bientôt dans Lumu.";
+    if (i && fini) i.textContent = "Direct terminé. Il sera bientôt disponible en réécoute.";
     /* Fin d'un direct arrivé tout seul sur la radio : retour au programme */
     if (fini && this.auto === this.d.id) { this.ouvert = false; this.arreter(); fermerBase(); R.direct(); return; }
     this.ts = setTimeout(() => this.suivre(), 4000);
@@ -562,14 +735,9 @@ const DIR = {
 DIR.lect.forEach(a => a.preload = "auto");
 /* Fermer la feuille du direct arrête son écoute */
 const fermerBase = fermer;
-$("fond").onclick = $("f-x").onclick = () => { if (DIR.ouvert) { DIR.ouvert = false; DIR.arreter(); } fermerBase(); };
+$("fond").onclick = $("f-x").onclick = () => { if (DIR.ouvert) { DIR.ouvert = false; DIR.arreter(); } fermerBase(); if (STUDIO.vivant) { R.msg = "🔴 Vous êtes en direct — touchez « Faire un direct »"; R.maj(); } };
 DIR.chercher(); setInterval(() => DIR.chercher(), 30000);
 /* La radio et le direct ne jouent jamais ensemble */
-/* Faire un direct : le studio est dans Lumu (compte imam requis) */
-$("b-live").onclick = () => {
-  let ok = false; try { ok = !!(window.LumuNative && LumuNative.ouvrirLumu && LumuNative.ouvrirLumu("direct-studio")); } catch (e) {}
-  if (!ok) feuille("🎙️ Faire un direct", '<p style="line-height:1.5">Le direct se lance depuis l\'application <b>Lumu</b>, avec un compte imam (créateur) : <b>Publier → Faire un direct</b>.</p><p style="line-height:1.5">Cochez « 📻 Diffuser aussi en direct sur Lumu Radio » : tous les auditeurs de la radio vous entendront aussitôt.</p>' + (window.LumuNative ? '<p style="opacity:.8">Lumu n\'est pas installée sur ce téléphone.</p>' : '<p><a class="pil on" style="text-decoration:none;display:inline-block" href="https://lumuapk.netlify.app/#r=direct-studio">Ouvrir Lumu</a></p>'));
-};
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/appassets/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(() => {});
 R.maj();
 /* La radio se lance seule à l'ouverture */

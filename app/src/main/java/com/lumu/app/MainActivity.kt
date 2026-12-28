@@ -75,12 +75,6 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun widgetRadio(json: String?) { radioWidget("com.lumu.radio.WIDGET_ETAT", json ?: "{}") }
         /** Mosquées suivies : rappels de leurs annonces (cours, directs) */
         @JavascriptInterface fun programmerMosquees(json: String?) { try { Mosquees.programmer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
-        /** Lumu Radio : ouvre l'application Lumu sur une page (ex. « Faire un direct ») ; false si Lumu n'est pas installée */
-        @JavascriptInterface fun ouvrirLumu(route: String?): Boolean {
-            val i = packageManager.getLaunchIntentForPackage("com.lumu.app") ?: return false
-            i.putExtra("route", route ?: "").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            return try { startActivity(i); true } catch (e: Exception) { false }
-        }
         @JavascriptInterface fun widget(json: String?) { try { LumuWidget.enregistrer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
         /** Plein écran sans changer l'orientation (lecture du Coran) : barres du téléphone cachées, un glissement les fait réapparaître */
         @JavascriptInterface fun immersif(actif: Boolean) {

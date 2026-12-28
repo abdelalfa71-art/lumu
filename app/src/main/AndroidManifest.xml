@@ -25,7 +25,6 @@
     <!-- Nécessaire (Android 11+) pour voir les applications "Fichiers" installées -->
     <queries>
         <package android:name="com.google.android.apps.nbu.files" />
-        <package android:name="com.lumu.app" />
         <package android:name="com.google.android.documentsui" />
         <package android:name="com.android.documentsui" />
         <package android:name="com.transsion.filemanager" />
