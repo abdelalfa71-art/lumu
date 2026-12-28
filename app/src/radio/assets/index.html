@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v23 -->
+<!-- lumu-radio-v25 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -499,7 +499,11 @@ $("b-prog").onclick = async () => {
     const s = l[k + 1], ici = e.debut <= mt && (!s || s.debut > mt), t = e.tranche !== der ? '<div class="grp">' + esc(e.tranche) + "</div>" : ""; der = e.tranche;
     return t + '<div class="ligne' + (ici ? " maint" : "") + '"><b>' + hh(e.debut) + '</b><span dir="auto">' + (ici ? "🔴 " : "") + esc(e.em) + "</span></div>";
   }).join("") : '<p>Programme indisponible pour le moment.</p>');
-  feuille("Programme du jour", html, z => { const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60); });
+  /* Heures de prière du jour + essai de l'adhan */
+  let hp = ""; try { const t = await ADHAN.horaires(); if (t) hp = '<div class="grp">🕌 Adhan à l\'antenne</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">' + Object.keys(ADHAN.NOMS).map(k => '<span class="pil" style="padding:6px 10px;font-size:13px">' + ADHAN.NOMS[k] + " " + new Date(t[k]).toTimeString().slice(0, 5) + "</span>").join("") + '</div>'; else hp = '<div class="grp">🕌 Adhan à l\'antenne</div><p style="opacity:.8;font-size:13px">Autorisez la localisation pour les heures de prière.</p>'; } catch (e) {}
+  hp += '<button class="pil on" id="ad-essai" style="margin-bottom:6px">▶ Essai : écouter l\'adhan et l\'invocation</button>';
+  feuille("Programme du jour", hp + html, z => {
+    z.querySelector("#ad-essai").onclick = () => { fermerBase(); ADHAN.lancer("Dhuhr"); }; const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60); });
 };
 $("b-dormir").onclick = () => feuille("Arrêt automatique", '<div class="choix">' + [[15, "15 min"], [30, "30 min"], [60, "1 h"], [90, "1 h 30"], [0, "Sans"]].map(([m, t]) => '<button class="pil' + ((m === 0 && !R.fin) ? " on" : "") + '" data-m="' + m + '">' + t + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { R.dormir(+b.dataset.m); fermer(); }));
 $("b-langue").onclick = () => feuille("Langue des émissions", '<p style="margin:0 0 6px;opacity:.8;font-size:13px">Le Coran est toujours diffusé.</p><div class="choix">' + LANGUES.map(([k, n]) => '<button class="pil' + (chargerLocal("langue", "") === k ? " on" : "") + '" data-l="' + k + '">' + esc(n) + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
@@ -587,7 +591,7 @@ const ADHAN = {
     }
     this.joue = false; this.lbl = null;
     if (this.stop) { R.maj(); return; }
-    R.direct();
+    if (RADIO.pool && RADIO.pool.length) { R.actif = true; R.direct(); } else R.demarrer();
   },
   /* Bouton pause pendant l'adhan : on l'arrête */
   arreter() { this.stop = true; try { this.a.pause(); } catch (e) {} if (this._fin) this._fin(); }
