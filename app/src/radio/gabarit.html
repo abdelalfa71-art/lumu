@@ -83,6 +83,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     <button class="pil" id="b-dormir">🌙 Dormir</button>
     <button class="pil" id="b-langue">🌍 Langue</button>
     <button class="pil" id="b-part">📤 Partager</button>
+    <button class="pil" id="b-live">🎙️ Faire un direct</button>
   </div>
 </div>
 <div class="fond" id="fond"></div>
@@ -329,9 +330,11 @@ const DIR = {
   vivant(d) { return d && d.statut === "en_cours" && Date.now() - Date.parse(d.vu) < 90e3; },
   async chercher() {
     try {
-      const r = await sb.from("lumu_directs").select("id,titre,mosquee,imam,vu,statut,dossier,morceaux").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("vu").limit(3);
+      const r = await sb.from("lumu_directs").select("id,titre,mosquee,imam,vu,statut,dossier,morceaux,radio").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("vu").limit(3);
       const d = (r.data || []).filter(x => this.vivant(x)).pop(), b = $("b-direct");
       b.hidden = !d; if (d) { b.textContent = "🔴 En direct" + (d.mosquee ? " · " + d.mosquee : "") + " — " + d.titre; b.onclick = () => this.ouvrir(d); }
+      /* Direct diffusé sur la radio : si la radio joue, elle passe d'elle-même au direct (une seule fois par direct) */
+      if (d && d.radio && R.joue() && !this.joue && this.auto !== d.id) { this.auto = d.id; this.ouvrir(d); }
     } catch (e) {}
   },
   url(k) { return MEDIA_SB + this.d.dossier.split("/").map(encodeURIComponent).join("/") + "/" + k + ".webm"; },
@@ -358,7 +361,10 @@ const DIR = {
   async suivre() {
     if (!this.joue) return;
     try { const r = await sb.from("lumu_directs").select("id,statut,vu,morceaux").eq("id", this.d.id).limit(1); const x = (r.data || [])[0]; if (x) Object.assign(this.d, x); } catch (e) {}
-    const i = document.getElementById("dir-info"); if (i && !this.vivant(this.d) && this.n >= this.d.morceaux) i.textContent = "Direct terminé. L'enregistrement sera bientôt dans Lumu.";
+    const i = document.getElementById("dir-info"), fini = !this.vivant(this.d) && this.n >= this.d.morceaux;
+    if (i && fini) i.textContent = "Direct terminé. L'enregistrement sera bientôt dans Lumu.";
+    /* Fin d'un direct arrivé tout seul sur la radio : retour au programme */
+    if (fini && this.auto === this.d.id) { this.ouvert = false; this.arreter(); fermerBase(); R.direct(); return; }
     this.ts = setTimeout(() => this.suivre(), 4000);
   },
   jouer() {
@@ -376,8 +382,13 @@ DIR.lect.forEach(a => a.preload = "auto");
 /* Fermer la feuille du direct arrête son écoute */
 const fermerBase = fermer;
 $("fond").onclick = $("f-x").onclick = () => { if (DIR.ouvert) { DIR.ouvert = false; DIR.arreter(); } fermerBase(); };
-DIR.chercher(); setInterval(() => DIR.chercher(), 60000);
+DIR.chercher(); setInterval(() => DIR.chercher(), 30000);
 /* La radio et le direct ne jouent jamais ensemble */
+/* Faire un direct : le studio est dans Lumu (compte imam requis) */
+$("b-live").onclick = () => {
+  let ok = false; try { ok = !!(window.LumuNative && LumuNative.ouvrirLumu && LumuNative.ouvrirLumu("direct-studio")); } catch (e) {}
+  if (!ok) feuille("🎙️ Faire un direct", '<p style="line-height:1.5">Le direct se lance depuis l\'application <b>Lumu</b>, avec un compte imam (créateur) : <b>Publier → Faire un direct</b>.</p><p style="line-height:1.5">Cochez « 📻 Diffuser aussi en direct sur Lumu Radio » : tous les auditeurs de la radio vous entendront aussitôt.</p>' + (window.LumuNative ? '<p style="opacity:.8">Lumu n\'est pas installée sur ce téléphone.</p>' : '<p><a class="pil on" style="text-decoration:none;display:inline-block" href="https://lumuapk.netlify.app/#r=direct-studio">Ouvrir Lumu</a></p>'));
+};
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/appassets/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(() => {});
 R.maj();
 /* La radio se lance seule à l'ouverture */

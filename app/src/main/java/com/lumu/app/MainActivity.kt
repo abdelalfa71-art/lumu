@@ -75,6 +75,12 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun widgetRadio(json: String?) { radioWidget("com.lumu.radio.WIDGET_ETAT", json ?: "{}") }
         /** Mosquées suivies : rappels de leurs annonces (cours, directs) */
         @JavascriptInterface fun programmerMosquees(json: String?) { try { Mosquees.programmer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
+        /** Lumu Radio : ouvre l'application Lumu sur une page (ex. « Faire un direct ») ; false si Lumu n'est pas installée */
+        @JavascriptInterface fun ouvrirLumu(route: String?): Boolean {
+            val i = packageManager.getLaunchIntentForPackage("com.lumu.app") ?: return false
+            i.putExtra("route", route ?: "").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return try { startActivity(i); true } catch (e: Exception) { false }
+        }
         @JavascriptInterface fun widget(json: String?) { try { LumuWidget.enregistrer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
         /** Plein écran sans changer l'orientation (lecture du Coran) : barres du téléphone cachées, un glissement les fait réapparaître */
         @JavascriptInterface fun immersif(actif: Boolean) {
@@ -474,7 +480,7 @@ class MainActivity : AppCompatActivity() {
     }
     /** Notification « nouveautés » : ouvre directement la page des nouvelles publications */
     private fun ouvrirRoute(intent: Intent?) {
-        val r = intent?.getStringExtra("route")?.takeIf { (it == "nouveautes" || it == "agenda") } ?: return
+        val r = intent?.getStringExtra("route")?.takeIf { (it == "nouveautes" || it == "agenda" || it == "direct-studio") } ?: return
         intent.removeExtra("route")
         try { webView.evaluateJavascript("window.router&&router('$r')", null) } catch (e: Exception) {}
     }
@@ -694,7 +700,7 @@ class MainActivity : AppCompatActivity() {
         else {
             // Ouvert depuis une notification des adhkâr : la page s'ouvre directement sur la bonne liste
             val az = intent?.getStringExtra("azkar")?.takeIf { it == "matin" || it == "soir" || it == "coucher" }
-            val rt = intent?.getStringExtra("route")?.takeIf { (it == "nouveautes" || it == "agenda") }
+            val rt = intent?.getStringExtra("route")?.takeIf { (it == "nouveautes" || it == "agenda" || it == "direct-studio") }
             webView.loadUrl(if (az != null) "$DEPART#r=azkar&l=$az" else if (rt != null) "$DEPART#r=$rt" else DEPART)
         }
         // Mise à jour de l'interface sans réinstaller : la page est prévenue quand elle est prête
