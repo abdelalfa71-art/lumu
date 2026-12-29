@@ -20,7 +20,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Tuner rétro : cadran du jour, boutons ronds, cartes adhan et dars */
 .app { gap: 14px; overflow-y: auto; }
 .haut h1 { font-family: "Space Grotesk", system-ui, sans-serif; font-size: 26px; }
-.live { background: none; color: #FF8A80; padding: 0; }
+.live { background: rgba(255,255,255,.08); color: #FF8A80; padding: 8px 12px; border: 1.5px solid rgba(255,138,128,.6); border-radius: 999px; font: 800 12px system-ui, sans-serif; letter-spacing: .08em; min-height: 36px; }
+.live .nb { display: inline-block; margin-left: 6px; min-width: 18px; padding: 1px 6px; border-radius: 999px; background: #C62828; color: #fff; font-size: 11px; }
+.live.dispo .nb { background: #fff; color: #C62828; }
+.live.dispo, .live.on.dispo { background: #C62828; color: #fff; border-color: #C62828; animation: pls 1.6s ease-in-out infinite; }
 .live.on { background: none; animation: none; color: #FF6B6B; }
 .cadran { border-radius: 22px; padding: 16px 16px 12px; background: linear-gradient(#123F2F, #0E3326); border: 2px solid var(--or2); box-shadow: inset 0 2px 0 rgba(255,255,255,.06), 0 18px 40px rgba(0,0,0,.4); }
 .c-tit { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--or2); text-transform: uppercase; }
@@ -111,7 +114,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 </head>
 <body>
 <div class="app" id="app">
-  <div class="haut"><h1>Lumu Radio</h1><span class="live" id="live">● EN DIRECT</span></div>
+  <div class="haut"><h1>Lumu Radio</h1><button class="live" id="live" aria-label="Liste des directs">● EN DIRECT</button></div>
   <div class="cadran">
     <div class="c-tit">Cadran du jour</div>
     <div class="c-ecran" id="c-ecran">
@@ -668,7 +671,9 @@ const DIR = {
     try {
       const r = await sb.from("lumu_directs").select("id,titre,mosquee,imam,vu,statut,dossier,morceaux,debut").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("vu").limit(20);
       const l = (r.data || []).filter(x => this.vivant(x)); this.vivants = l;
-      const b = $("b-direct"); b.hidden = !l.length;
+      const b = $("b-direct"); b.hidden = true;
+      /* Le bouton « EN DIRECT » en haut ouvre la liste ; il s'allume quand des directs sont en cours */
+      const lv = $("live"); lv.classList.toggle("dispo", l.length > 0); lv.innerHTML = l.length ? "● DIRECTS <span class=\"nb\">" + l.length + "</span>" : "● EN DIRECT";
       if (l.length === 1) b.textContent = "🔴 Direct en cours" + (l[0].mosquee ? " · " + l[0].mosquee : "") + " — " + l[0].titre;
       else if (l.length > 1) b.textContent = "🔴 " + l.length + " directs en cours — choisir";
       b.onclick = () => this.liste();
@@ -765,6 +770,7 @@ setInterval(() => {
 const VOLS = [1, .7, .4];
 function volume(i) { const v = VOLS[i]; R.a.volume = v; try { DIR.lect.forEach(a => a.volume = v); ADHAN.a.volume = v; } catch (x) {} $("vol-ind").style.transform = "rotate(" + [0, -60, -120][i] + "deg)"; sauverLocal("vol", i); }
 let volI = chargerLocal("vol", 0); volume(volI);
+$("live").onclick = () => { try { DIR.liste(); } catch (x) {} };
 $("b-vol").onclick = () => { volI = (volI + 1) % VOLS.length; volume(volI); };
 $("b-dir").onclick = () => { try { if (ADHAN.joue || DIR.joue) return; } catch (x) {} if (!R.actif) R.demarrer(); else R.direct(); };
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/appassets/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(() => {});
