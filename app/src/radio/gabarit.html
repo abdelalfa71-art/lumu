@@ -10,12 +10,44 @@
 <link rel="icon" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
 <style>
 :root { --vert: #0F3D2E; --vert2: #1B6B5C; --or: #F2C43D; --or2: #C9A227; --clair: #DCE8E0; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
 body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; background-color: var(--vert); __MOTIF__; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
+/* Tuner rétro : cadran du jour, boutons ronds, cartes adhan et dars */
+.app { gap: 14px; overflow-y: auto; }
+.haut h1 { font-family: "Space Grotesk", system-ui, sans-serif; font-size: 26px; }
+.live { background: none; color: #FF8A80; padding: 0; }
+.live.on { background: none; animation: none; color: #FF6B6B; }
+.cadran { border-radius: 22px; padding: 16px 16px 12px; background: linear-gradient(#123F2F, #0E3326); border: 2px solid var(--or2); box-shadow: inset 0 2px 0 rgba(255,255,255,.06), 0 18px 40px rgba(0,0,0,.4); }
+.c-tit { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--or2); text-transform: uppercase; }
+.c-ecran { position: relative; height: 84px; margin-top: 10px; border-radius: 12px; background: #F5E9C8; overflow: hidden; }
+.c-h { position: absolute; left: 0; right: 0; top: 10px; display: flex; justify-content: space-between; padding: 0 10px; font: 700 11px "Space Grotesk", system-ui, sans-serif; color: #5B4A1A; }
+.c-trait { position: absolute; left: 10px; right: 10px; top: 30px; height: 16px; background: repeating-linear-gradient(90deg, #5B4A1A 0 1.5px, transparent 1.5px calc(100% / 24)); opacity: .7; }
+.c-seg { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 10px; display: flex; gap: 3px; }
+.c-seg span { height: 10px; border-radius: 5px; }
+.c-aig { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #C62828; box-shadow: 0 0 10px rgba(198,40,40,.7); transition: left .6s; }
+.c-lab { position: relative; height: 16px; margin: 8px 10px 0; font-size: 10.5px; color: #B9CDBF; }
+.c-lab span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.now { display: flex; flex-direction: column; gap: 5px; }
+.now .prog { text-align: left; max-width: none; }
+.now .titre { font-size: 24px; max-width: none; text-align: left; }
+.now .auteur { text-align: left; font-size: 15px; }
+.now .suite { text-align: left; max-width: none; }
+.boutons { flex: 1; display: flex; align-items: center; justify-content: space-around; padding: 4px 0; min-height: 140px; }
+.b-lat { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #B9CDBF; }
+.bouton { position: relative; width: 70px; height: 70px; border-radius: 50%; border: 2px solid var(--or2); background: radial-gradient(circle at 35% 30%, #2A6B55, #0E3326); display: grid; place-items: center; }
+.bouton:active { transform: scale(.95); }
+.ind { position: absolute; left: 50%; top: 50%; width: 4px; height: 26px; margin: -26px 0 0 -2px; border-radius: 2px; background: var(--or); transform-origin: 50% 100%; transition: transform .3s; }
+.boutons .play { width: 116px; height: 116px; border: 6px solid var(--or2); box-shadow: 0 14px 34px rgba(0,0,0,.5); }
+.cartes { display: flex; gap: 10px; }
+.carte { flex: 1; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(201,162,39,.5); padding: 11px 13px; min-width: 0; }
+.carte .k { font-size: 10.5px; font-weight: 800; color: var(--or2); letter-spacing: .08em; text-transform: uppercase; }
+.carte .v { font-size: 16px; font-weight: 800; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bas .pil { padding: 8px 12px; font-size: 13px; }
 .app { height: 100%; display: flex; flex-direction: column; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
 .haut { display: flex; align-items: center; gap: 10px; }
 .haut img { width: 40px; height: 40px; border-radius: 10px; }
@@ -79,23 +111,41 @@ button { font: inherit; color: inherit; cursor: pointer; }
 </head>
 <body>
 <div class="app" id="app">
-  <div class="haut"><img src="icon-192.png" alt=""><h1>Lumu Radio</h1><span class="live" id="live">● EN DIRECT</span></div>
-  <div class="centre">
-    <div class="disque"><button class="play" id="play" aria-label="Lecture"></button></div>
+  <div class="haut"><h1>Lumu Radio</h1><span class="live" id="live">● EN DIRECT</span></div>
+  <div class="cadran">
+    <div class="c-tit">Cadran du jour</div>
+    <div class="c-ecran" id="c-ecran">
+      <div class="c-h"><span>00h</span><span>04h</span><span>08h</span><span>12h</span><span>16h</span><span>20h</span><span>24h</span></div>
+      <div class="c-trait"></div>
+      <div class="c-seg" id="c-seg"></div>
+      <div class="c-aig" id="c-aig"></div>
+    </div>
+    <div class="c-lab" id="c-lab"></div>
+  </div>
+  <div class="now">
     <div class="prog" id="prog"></div>
     <p class="titre" id="titre" dir="auto">Lumu Radio</p>
     <div class="auteur" id="auteur" dir="auto"></div>
-    <div class="barre" id="barre" hidden><div class="piste"><div class="rempli" id="rempli"></div></div><div class="temps"><span id="t1"></span><span id="t2"></span></div></div>
     <div class="suite" id="suite" dir="auto"></div>
-    <div class="msg" id="msg"></div>
-    <button class="pil live-b" id="b-direct" hidden></button>
+    <div class="barre" id="barre" hidden><div class="piste"><div class="rempli" id="rempli"></div></div><div class="temps"><span id="t1"></span><span id="t2"></span></div></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <button class="pil live-b" id="b-direct" hidden></button>
+  <div class="boutons">
+    <div class="b-lat"><button class="bouton" id="b-vol" aria-label="Volume"><span class="ind" id="vol-ind"></span></button><span>Volume</span></div>
+    <button class="play" id="play" aria-label="Lecture"></button>
+    <div class="b-lat"><button class="bouton" id="b-dir" aria-label="Revenir au direct"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F2C43D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"></path></svg></button><span>Direct</span></div>
+  </div>
+  <div class="cartes">
+    <div class="carte"><div class="k">Prochain adhan</div><div class="v" id="k-adhan">—</div></div>
+    <div class="carte"><div class="k">Dars du jour</div><div class="v" id="k-dars">—</div></div>
   </div>
   <div class="bas">
     <button class="pil" id="b-prog">📻 Programme</button>
     <button class="pil" id="b-dormir">🌙 Dormir</button>
     <button class="pil" id="b-langue">🌍 Langue</button>
     <button class="pil" id="b-part">📤 Partager</button>
-    <button class="pil" id="b-live">🎙️ Faire un direct</button>
+    <button class="pil" id="b-live">🎙️ Direct</button>
   </div>
 </div>
 <div class="fond" id="fond"></div>
@@ -208,7 +258,7 @@ const R = {
     this.d = d; this.c = d.c; this.repli = false; const a = this.a, off = Math.floor(d.off || 0);
     const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
     a.addEventListener("loadedmetadata", caler);
-    a.src = urlMedia(d.c.fichier_path); a.volume = 1;
+    a.src = urlMedia(d.c.fichier_path); a.volume = typeof VOLS !== "undefined" ? VOLS[volI] : 1;
     a.play().catch(() => this.maj());
     try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.c.title || "Lumu Radio", artist: (d.c.auteur || "") + " · Lumu Radio", album: "Lumu Radio", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] }); } catch (e) {}
     this.maj();
@@ -219,7 +269,7 @@ const R = {
     if (!min) return;
     this.tm = setInterval(() => {
       const reste = this.fin - Date.now();
-      if (reste <= 0) { clearInterval(this.tm); this.fin = 0; this.a.pause(); this.a.volume = 1; this.maj(); return; }
+      if (reste <= 0) { clearInterval(this.tm); this.fin = 0; this.a.pause(); this.a.volume = typeof VOLS !== "undefined" ? VOLS[volI] : 1; this.maj(); return; }
       if (reste < 8000) this.a.volume = Math.max(0, reste / 8000);
       this.maj();
     }, 1000);
@@ -233,7 +283,7 @@ const R = {
     const d = this.d;
     if (typeof ADHAN !== "undefined" && ADHAN.joue && ADHAN.lbl) { $("prog").textContent = ADHAN.lbl[0]; $("titre").textContent = ADHAN.lbl[1]; $("auteur").textContent = ""; $("suite").textContent = "Le programme reprend juste après"; }
     else if (this.actif && d) {
-      $("prog").textContent = d.em || d.tranche[3] || "";
+      $("prog").textContent = (() => { const s = RADIO.heureCm().s; return String(Math.floor(s / 3600)).padStart(2, "0") + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") + " · "; })() + (d.em || d.tranche[3] || "");
       $("titre").textContent = d.c.title || "";
       $("auteur").textContent = d.c.auteur || "";
       $("suite").textContent = d.suivant ? "À suivre · " + hh(d.suivantA) + " — " + d.suivant.title : "";
@@ -658,6 +708,37 @@ const fermerBase = fermer;
 $("fond").onclick = $("f-x").onclick = () => { if (DIR.ouvert) { DIR.ouvert = false; DIR.arreter(); } fermerBase(); if (STUDIO.vivant) { R.msg = "🔴 Vous êtes en direct — touchez « Faire un direct »"; R.maj(); } };
 DIR.chercher(); setInterval(() => DIR.chercher(), 30000);
 /* La radio et le direct ne jouent jamais ensemble */
+/* ---- Tuner : cadran, aiguille, volume, cartes ---- */
+const COUL = { Coran: "#1B6B5C", Invocation: "#C9A227", Rappel: "#7A5C14", "Prêche": "#7A5C14" };
+const LABEL = { Coran: "Coran", Invocation: "Azkar", Rappel: "Cours", "Prêche": "Cours" };
+$("c-seg").innerHTML = RADIO.GRILLE.map(g => '<span style="flex:' + (g[1] - g[0]) + ';background:' + (COUL[g[2]] || "#7A5C14") + '"></span>').join("");
+$("c-lab").innerHTML = RADIO.GRILLE.map(g => '<span style="left:' + ((g[0] + g[1]) / 2 / 24 * 100).toFixed(1) + '%">' + (LABEL[g[2]] || "") + "</span>").join("");
+function tuner() {
+  const s = RADIO.heureCm().s, e = $("c-ecran");
+  $("c-aig").style.left = "calc(10px + (100% - 20px) * " + (s / 86400).toFixed(4) + ")";
+  const hm = String(Math.floor(s / 3600)).padStart(2, "0") + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0");
+  if (R.actif && R.d && !(typeof ADHAN !== "undefined" && ADHAN.joue) && $("prog").textContent && !$("prog").textContent.startsWith(hm)) $("prog").textContent = hm + " · " + (R.d.em || R.d.tranche[3] || "");
+  /* Prochain adhan */
+  ADHAN.horaires().then(t => {
+    if (!t) { $("k-adhan").textContent = "Localisation ?"; return; }
+    const now = Date.now(), k = Object.keys(ADHAN.NOMS).find(x => t[x] > now) || "Fajr", h = new Date(t[k] > now ? t[k] : t[k] + 864e5);
+    $("k-adhan").textContent = ADHAN.NOMS[k] + " · " + h.toTimeString().slice(0, 5);
+  }).catch(() => {});
+  /* Prochain dars à heure fixe */
+  try {
+    if (RADIO.pool && RADIO.pool.length) {
+      const J = RADIO.jourNo(RADIO.heureCm().j), i = RADIO.DOUROUS.findIndex(h => h * 3600 > s - 60), k = i < 0 ? 0 : i, ds = RADIO.darsDuJour(i < 0 ? J + 1 : J, k);
+      const h = RADIO.DOUROUS[k]; if (ds) $("k-dars").textContent = String(Math.floor(h)).padStart(2, "0") + ":" + (h % 1 ? "30" : "00") + " · leçon " + ds.k + "/" + ds.n;
+    }
+  } catch (x) {}
+}
+setInterval(tuner, 30000); setTimeout(tuner, 1500);
+/* Volume : trois crans */
+const VOLS = [1, .7, .4];
+function volume(i) { const v = VOLS[i]; R.a.volume = v; try { DIR.lect.forEach(a => a.volume = v); ADHAN.a.volume = v; } catch (x) {} $("vol-ind").style.transform = "rotate(" + [0, -60, -120][i] + "deg)"; sauverLocal("vol", i); }
+let volI = chargerLocal("vol", 0); volume(volI);
+$("b-vol").onclick = () => { volI = (volI + 1) % VOLS.length; volume(volI); };
+$("b-dir").onclick = () => { try { if (ADHAN.joue || DIR.joue) return; } catch (x) {} if (!R.actif) R.demarrer(); else R.direct(); };
 if ("serviceWorker" in navigator && location.protocol === "https:" && !/appassets/.test(location.host)) navigator.serviceWorker.register("sw.js").catch(() => {});
 R.maj();
 /* La radio se lance seule à l'ouverture */
