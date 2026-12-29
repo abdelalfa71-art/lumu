@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v28 -->
+<!-- lumu-radio-v30 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -562,8 +562,9 @@ $("b-prog").onclick = async () => {
   /* Heures de prière du jour + essai de l'adhan */
   let hp = ""; try { const t = await ADHAN.horaires(); if (t) hp = '<div class="grp">🕌 Adhan à l\'antenne</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">' + Object.keys(ADHAN.NOMS).map(k => '<span class="pil" style="padding:6px 10px;font-size:13px">' + ADHAN.NOMS[k] + " " + new Date(t[k]).toTimeString().slice(0, 5) + "</span>").join("") + '</div>'; else hp = '<div class="grp">🕌 Adhan à l\'antenne</div><p style="opacity:.8;font-size:13px">Autorisez la localisation pour les heures de prière.</p>'; } catch (e) {}
   hp += '<button class="pil on" id="ad-essai" style="margin-bottom:6px">▶ Essai : écouter l\'adhan et l\'invocation</button>';
+  hp += '<button class="pil" id="az-essai" style="margin:0 0 6px 6px">▶ Essai : azkar du soir</button>';
   feuille("Programme du jour", hp + html, z => {
-    z.querySelector("#ad-essai").onclick = () => { fermerBase(); ADHAN.lancer("Dhuhr"); }; const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60); });
+    z.querySelector("#ad-essai").onclick = () => { fermerBase(); ADHAN.lancer("Dhuhr"); }; z.querySelector("#az-essai").onclick = () => { fermerBase(); ADHAN.lancer("Asr"); }; const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60); });
 };
 $("b-dormir").onclick = () => feuille("Arrêt automatique", '<div class="choix">' + [[15, "15 min"], [30, "30 min"], [60, "1 h"], [90, "1 h 30"], [0, "Sans"]].map(([m, t]) => '<button class="pil' + ((m === 0 && !R.fin) ? " on" : "") + '" data-m="' + m + '">' + t + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { R.dormir(+b.dataset.m); fermer(); }));
 $("b-langue").onclick = () => feuille("Langue des émissions", '<p style="margin:0 0 6px;opacity:.8;font-size:13px">Le Coran est toujours diffusé.</p><div class="choix">' + LANGUES.map(([k, n]) => '<button class="pil' + (chargerLocal("langue", "") === k ? " on" : "") + '" data-l="' + k + '">' + esc(n) + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
@@ -607,6 +608,13 @@ const ADHAN = {
     { id: "w2", title: "Adhan · voix d'Adam-synagda (Wikimedia Commons, domaine public CC0)", fichier_path: "https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg" },
     { id: "h25", title: "Douaa après l'adhan · Hisn al-Muslim (hisnmuslim.com)", fichier_path: "https://www.hisnmuslim.com/audio/ar/25.mp3" }
   ],
+  /* Azkar du matin (après l'adhan du Fajr) et du soir (après l'adhan de l'Asr) : Hisn al-Muslim, chapitre 27 (hisnmuslim.com),
+     lus depuis le site. Le soir, on retire les formules propres au matin (« asbahnâ… ») et on ajoute celle du soir. */
+  AZKAR: {
+    Fajr: [75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 98],
+    Asr: [75, 76, 79, 82, 83, 84, 85, 86, 87, 88, 91, 92, 93, 96, 97, 98]
+  },
+  azkar(k) { return (this.AZKAR[k] || []).map(n => ({ id: "hm" + n, title: (k === "Fajr" ? "Azkar du matin" : "Azkar du soir") + " · Hisn al-Muslim (hisnmuslim.com)", fichier_path: "https://www.hisnmuslim.com/audio/ar/" + n + ".mp3", azkar: true })); },
   async audios() {
     if (this._l && Date.now() - this._lt < 864e5) return this._l;
     try {
@@ -637,9 +645,9 @@ const ADHAN = {
     /* Fajr : seulement un adhan du Fajr (avec « as-salâtu khayrun min an-nawm ») ; sans lui, on passe seulement l'invocation */
     const choix = k === "Fajr" ? fajr : (autres.length ? autres : appels);
     const adhan = choix.length ? choix[new Date().getDate() % choix.length] : null;
-    const suite = [adhan, doua[0]].filter(Boolean); if (!suite.length) return;
+    const suite = [adhan, doua[0]].filter(Boolean).concat(this.azkar(k)); if (!suite.length) return;
     this.joue = true; R.a.pause();
-    const montrer = (c, i) => { $("prog").textContent = "🕌 " + this.NOMS[k] + " · " + (i === 0 && adhan === c ? "Appel à la prière" : "Invocation après l'adhan"); $("titre").textContent = c.title || ""; $("auteur").textContent = ""; $("suite").textContent = "Le programme reprend juste après"; };
+    const montrer = (c, i) => { $("prog").textContent = "🕌 " + this.NOMS[k] + " · " + (c.azkar ? (k === "Fajr" ? "Azkar du matin" : "Azkar du soir") : i === 0 && adhan === c ? "Appel à la prière" : "Invocation après l'adhan"); $("titre").textContent = c.azkar ? (k === "Fajr" ? "أذكار الصباح" : "أذكار المساء") + " · Hisn al-Muslim" : (c.title || ""); $("auteur").textContent = c.azkar ? "hisnmuslim.com" : ""; $("suite").textContent = "Le programme reprend juste après"; };
     try { if (window.LumuNative && LumuNative.media) LumuNative.media("🕌 Adhan · " + this.NOMS[k], "Lumu Radio", true); } catch (e) {}
     this.stop = false; this.lbl = null;
     for (let i = 0; i < suite.length && !this.stop; i++) {
