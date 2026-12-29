@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v25 -->
+<!-- lumu-radio-v27 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -216,13 +216,17 @@ const RADIO = {
         const rec = this.recitateurs[(J + i + tour) % this.recitateurs.length], dep = (J * 7 + i * 13 + tour * 5) % rec.l.length;
         ajouter("Récitation · " + rec.n, rec.l.slice(dep).concat(rec.l.slice(0, dep)).slice(0, 40));
       } else if (g1 === "Invocation") {
-        const inv = parCat(/invocation|dou?a|dua|dhikr/i), cor = parCat(/coran/i).filter(c => this.duree(c) <= 900);
+        /* Azkar = invocations courtes seulement (pas les cours sur les invocations) */
+        const inv = parCat(/invocation|dou?a|dua|dhikr/i).filter(c => this.duree(c) <= 420 && !/dars|cours|tafsir|sharh/i.test(c.title || "")), cor = parCat(/coran/i).filter(c => this.duree(c) <= 900);
         const a = inv.length ? choisir(inv) : null, b = cor.length ? choisir(cor) : null;
         if (!a && !b) { ajouter(nomT, [choisir(this.pool)]); continue; }
-        /* Petits blocs (≈ 30 min) nommés d'après le récitant, pour une grille lisible */
-        const bloc = []; let dd = 0, k = 0;
-        while (dd < this.EMISSION && k < 12) { const x = k % 2 ? (cor.length ? choisir(cor) : null) : (inv.length ? choisir(inv) : null); k++; if (!x) continue; bloc.push(x); dd += this.duree(x); }
-        const voix = bloc.find(x => /coran/i.test(x.category || "")) || bloc[0];
+        /* Un bloc = un seul récitant (le nom affiché est bien celui qu'on entend), sourates courtes à la suite, entrecoupées d'azkar */
+        const recs = this.recitateurs.map(r => ({ n: r.n, l: r.l.filter(c => this.duree(c) <= 900) })).filter(r => r.l.length >= 5);
+        const rc = recs.length ? recs[(J + i + tour) % recs.length] : null, dep = rc ? (J * 11 + tour * 7) % rc.l.length : 0;
+        const sour = rc ? rc.l.slice(dep).concat(rc.l.slice(0, dep)) : [];
+        const bloc = []; let dd = 0, k = 0, si = 0;
+        while (dd < this.EMISSION && k < 24) { const x = k % 3 !== 2 ? (sour.length ? sour[si++ % sour.length] : (cor.length ? choisir(cor) : null)) : (inv.length ? choisir(inv) : null); k++; if (!x) continue; bloc.push(x); dd += this.duree(x); }
+        const voix = rc ? { auteur: rc.n } : (bloc.find(x => /coran/i.test(x.category || "")) || bloc[0]);
         ajouter(nomT + (voix && voix.auteur ? " · " + voix.auteur : ""), bloc.length ? bloc : [a, b].filter(Boolean));
       } else {
         /* Rappels et dourous : on alterne série, heure d'un imam et thème du jour */
@@ -255,7 +259,19 @@ const RADIO = {
     const off = Math.max(0, s - e.debut), suiv = l[k + 1] || (this.tranche(j, (i + 1) % this.GRILLE.length)[0]);
     return { c: e.c, em: e.em, off: off < this.duree(e.c) - 5 ? off : 0, tranche: this.GRILLE[i], suivant: suiv ? suiv.c : null, suivantA: suiv ? suiv.debut : null };
   },
-  prochain() { const d = this.enDirect(); if (!d) return null; this._direct = d; this.genre = d.em || d.tranche[3]; return d.c; },
+  /* La durée réelle d'un audio diffère parfois de celle de la base : quand un audio finit en avance,
+     on passe au suivant du programme (au début) au lieu de rejouer le même. */
+  joues: [],
+  noter(id) { this.joues = [id].concat(this.joues.filter(x => x !== id)).slice(0, 12); },
+  aJouer() {
+    let d = this.enDirect(), n = 0;
+    while (d && this.joues.includes(d.c.id) && d.suivantA != null && n++ < 20) {
+      let dt = d.suivantA - this.heureCm().s; if (dt < 0) dt += 86400;
+      d = this.enDirect(Date.now() + dt * 1000 + 500); if (d) d = Object.assign({}, d, { off: 0 });
+    }
+    return d;
+  },
+  prochain(fin) { if (!fin) this.joues = []; const d = fin ? this.aJouer() : this.enDirect(); if (!d) return null; this._direct = d; this.genre = d.em || d.tranche[3]; this.noter(d.c.id); return d.c; },
   async demarrer() {
     if (this.charge) return; this.charge = true; this.maj();
     try { await this.charger(); } catch (e) { this.pool = null; }
@@ -267,7 +283,7 @@ const RADIO = {
   get a() {
     if (this._a) return this._a;
     const a = this._a = new Audio(); a.preload = "auto";
-    a.addEventListener("ended", () => this.suivant());
+    a.addEventListener("ended", () => this.suivant(true));
     a.addEventListener("error", () => {
       if (!this.actif || !a.src) return;
       /* Audio tout juste converti : on essaie d'abord l'ancien stockage, puis on passe au suivant */
@@ -281,9 +297,9 @@ const RADIO = {
   },
   joue() { return !!(this.actif && this._a && !this._a.paused); },
   pause() { try { this._a && this._a.pause(); } catch (e) {} this.maj(); },
-  suivant() {
+  suivant(fin) {
     if (!this.actif) return;
-    const c = this.prochain(); if (!c) { this.actif = false; this.maj(); return; }
+    const c = this.prochain(fin); if (!c) { this.actif = false; this.maj(); return; }
     const off = this._direct ? Math.floor(this._direct.off) : 0, a = this.a;
     this.cur = c.id; this.titre = c.title; this.auteur = c.auteur || "";
     try { if (AUD.a && !AUD.a.paused) AUD.a.pause(); } catch (e) {}
@@ -380,9 +396,12 @@ const R = {
     this.actif = true; this.direct();
   },
   /* Rejoindre l'émission en cours, au bon moment (tout le monde entend la même chose) */
-  direct() {
+  /* fin = l'audio précédent vient de finir : on enchaîne le suivant du programme sans rejouer le même */
+  direct(fin) {
     try { if (DIR.joue || STUDIO.vivant || ADHAN.joue) return; } catch (e) {}
-    const d = RADIO.enDirect(); if (!d) { this.actif = false; this.maj(); return; }
+    if (!fin) RADIO.joues = [];
+    const d = fin ? RADIO.aJouer() : RADIO.enDirect();
+    if (d) RADIO.noter(d.c.id); if (!d) { this.actif = false; this.maj(); return; }
     this.d = d; this.c = d.c; this.repli = false; const a = this.a, off = Math.floor(d.off || 0);
     const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
     a.addEventListener("loadedmetadata", caler);
@@ -442,7 +461,9 @@ const R = {
   }
 };
 R.a.preload = "auto";
-R.a.addEventListener("ended", () => { if (R.majPrete) { sauverLocal("reprise", 1); location.reload(); return; } R.direct(); });
+R.a.addEventListener("ended", () => { if (R.majPrete) { sauverLocal("reprise", 1); location.reload(); return; } R.direct(true); });
+/* Durée réelle très différente de la base : signalée pour corriger la base (et garder la grille juste) */
+R.a.addEventListener("loadedmetadata", () => { try { const c = R.c, a = R.a; if (c && a.duration && isFinite(a.duration) && c.duration_seconds && Math.abs(a.duration - c.duration_seconds) > Math.max(15, c.duration_seconds * 0.1)) signaler("Durée différente", c.id + " base=" + c.duration_seconds + " réelle=" + Math.round(a.duration)); } catch (e) {} });
 /* Mise à jour automatique (application Android) : appliquée tout de suite si la radio ne joue pas,
    sinon à la fin de l'audio en cours ; la radio reprend seule après le rechargement */
 window.__lumuMajWeb = () => { R.majPrete = true; if (!R.joue()) location.reload(); };

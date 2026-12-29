@@ -199,9 +199,12 @@ const R = {
     this.actif = true; this.direct();
   },
   /* Rejoindre l'émission en cours, au bon moment (tout le monde entend la même chose) */
-  direct() {
+  /* fin = l'audio précédent vient de finir : on enchaîne le suivant du programme sans rejouer le même */
+  direct(fin) {
     try { if (DIR.joue || STUDIO.vivant || ADHAN.joue) return; } catch (e) {}
-    const d = RADIO.enDirect(); if (!d) { this.actif = false; this.maj(); return; }
+    if (!fin) RADIO.joues = [];
+    const d = fin ? RADIO.aJouer() : RADIO.enDirect();
+    if (d) RADIO.noter(d.c.id); if (!d) { this.actif = false; this.maj(); return; }
     this.d = d; this.c = d.c; this.repli = false; const a = this.a, off = Math.floor(d.off || 0);
     const caler = () => { a.removeEventListener("loadedmetadata", caler); if (off > 3 && a.duration && off < a.duration - 5) { try { a.currentTime = off; } catch (e) {} } };
     a.addEventListener("loadedmetadata", caler);
@@ -261,7 +264,9 @@ const R = {
   }
 };
 R.a.preload = "auto";
-R.a.addEventListener("ended", () => { if (R.majPrete) { sauverLocal("reprise", 1); location.reload(); return; } R.direct(); });
+R.a.addEventListener("ended", () => { if (R.majPrete) { sauverLocal("reprise", 1); location.reload(); return; } R.direct(true); });
+/* Durée réelle très différente de la base : signalée pour corriger la base (et garder la grille juste) */
+R.a.addEventListener("loadedmetadata", () => { try { const c = R.c, a = R.a; if (c && a.duration && isFinite(a.duration) && c.duration_seconds && Math.abs(a.duration - c.duration_seconds) > Math.max(15, c.duration_seconds * 0.1)) signaler("Durée différente", c.id + " base=" + c.duration_seconds + " réelle=" + Math.round(a.duration)); } catch (e) {} });
 /* Mise à jour automatique (application Android) : appliquée tout de suite si la radio ne joue pas,
    sinon à la fin de l'audio en cours ; la radio reprend seule après le rechargement */
 window.__lumuMajWeb = () => { R.majPrete = true; if (!R.joue()) location.reload(); };

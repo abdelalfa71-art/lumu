@@ -9821,13 +9821,17 @@ const RADIO = {
         const rec = this.recitateurs[(J + i + tour) % this.recitateurs.length], dep = (J * 7 + i * 13 + tour * 5) % rec.l.length;
         ajouter("Récitation · " + rec.n, rec.l.slice(dep).concat(rec.l.slice(0, dep)).slice(0, 40));
       } else if (g1 === "Invocation") {
-        const inv = parCat(/invocation|dou?a|dua|dhikr/i), cor = parCat(/coran/i).filter(c => this.duree(c) <= 900);
+        /* Azkar = invocations courtes seulement (pas les cours sur les invocations) */
+        const inv = parCat(/invocation|dou?a|dua|dhikr/i).filter(c => this.duree(c) <= 420 && !/dars|cours|tafsir|sharh/i.test(c.title || "")), cor = parCat(/coran/i).filter(c => this.duree(c) <= 900);
         const a = inv.length ? choisir(inv) : null, b = cor.length ? choisir(cor) : null;
         if (!a && !b) { ajouter(nomT, [choisir(this.pool)]); continue; }
-        /* Petits blocs (≈ 30 min) nommés d'après le récitant, pour une grille lisible */
-        const bloc = []; let dd = 0, k = 0;
-        while (dd < this.EMISSION && k < 12) { const x = k % 2 ? (cor.length ? choisir(cor) : null) : (inv.length ? choisir(inv) : null); k++; if (!x) continue; bloc.push(x); dd += this.duree(x); }
-        const voix = bloc.find(x => /coran/i.test(x.category || "")) || bloc[0];
+        /* Un bloc = un seul récitant (le nom affiché est bien celui qu'on entend), sourates courtes à la suite, entrecoupées d'azkar */
+        const recs = this.recitateurs.map(r => ({ n: r.n, l: r.l.filter(c => this.duree(c) <= 900) })).filter(r => r.l.length >= 5);
+        const rc = recs.length ? recs[(J + i + tour) % recs.length] : null, dep = rc ? (J * 11 + tour * 7) % rc.l.length : 0;
+        const sour = rc ? rc.l.slice(dep).concat(rc.l.slice(0, dep)) : [];
+        const bloc = []; let dd = 0, k = 0, si = 0;
+        while (dd < this.EMISSION && k < 24) { const x = k % 3 !== 2 ? (sour.length ? sour[si++ % sour.length] : (cor.length ? choisir(cor) : null)) : (inv.length ? choisir(inv) : null); k++; if (!x) continue; bloc.push(x); dd += this.duree(x); }
+        const voix = rc ? { auteur: rc.n } : (bloc.find(x => /coran/i.test(x.category || "")) || bloc[0]);
         ajouter(nomT + (voix && voix.auteur ? " · " + voix.auteur : ""), bloc.length ? bloc : [a, b].filter(Boolean));
       } else {
         /* Rappels et dourous : on alterne série, heure d'un imam et thème du jour */
@@ -9860,7 +9864,19 @@ const RADIO = {
     const off = Math.max(0, s - e.debut), suiv = l[k + 1] || (this.tranche(j, (i + 1) % this.GRILLE.length)[0]);
     return { c: e.c, em: e.em, off: off < this.duree(e.c) - 5 ? off : 0, tranche: this.GRILLE[i], suivant: suiv ? suiv.c : null, suivantA: suiv ? suiv.debut : null };
   },
-  prochain() { const d = this.enDirect(); if (!d) return null; this._direct = d; this.genre = d.em || d.tranche[3]; return d.c; },
+  /* La durée réelle d'un audio diffère parfois de celle de la base : quand un audio finit en avance,
+     on passe au suivant du programme (au début) au lieu de rejouer le même. */
+  joues: [],
+  noter(id) { this.joues = [id].concat(this.joues.filter(x => x !== id)).slice(0, 12); },
+  aJouer() {
+    let d = this.enDirect(), n = 0;
+    while (d && this.joues.includes(d.c.id) && d.suivantA != null && n++ < 20) {
+      let dt = d.suivantA - this.heureCm().s; if (dt < 0) dt += 86400;
+      d = this.enDirect(Date.now() + dt * 1000 + 500); if (d) d = Object.assign({}, d, { off: 0 });
+    }
+    return d;
+  },
+  prochain(fin) { if (!fin) this.joues = []; const d = fin ? this.aJouer() : this.enDirect(); if (!d) return null; this._direct = d; this.genre = d.em || d.tranche[3]; this.noter(d.c.id); return d.c; },
   async demarrer() {
     if (this.charge) return; this.charge = true; this.maj();
     try { await this.charger(); } catch (e) { this.pool = null; }
@@ -9872,7 +9888,7 @@ const RADIO = {
   get a() {
     if (this._a) return this._a;
     const a = this._a = new Audio(); a.preload = "auto";
-    a.addEventListener("ended", () => this.suivant());
+    a.addEventListener("ended", () => this.suivant(true));
     a.addEventListener("error", () => {
       if (!this.actif || !a.src) return;
       /* Audio tout juste converti : on essaie d'abord l'ancien stockage, puis on passe au suivant */
@@ -9886,9 +9902,9 @@ const RADIO = {
   },
   joue() { return !!(this.actif && this._a && !this._a.paused); },
   pause() { try { this._a && this._a.pause(); } catch (e) {} this.maj(); },
-  suivant() {
+  suivant(fin) {
     if (!this.actif) return;
-    const c = this.prochain(); if (!c) { this.actif = false; this.maj(); return; }
+    const c = this.prochain(fin); if (!c) { this.actif = false; this.maj(); return; }
     const off = this._direct ? Math.floor(this._direct.off) : 0, a = this.a;
     this.cur = c.id; this.titre = c.title; this.auteur = c.auteur || "";
     try { if (AUD.a && !AUD.a.paused) AUD.a.pause(); } catch (e) {}
