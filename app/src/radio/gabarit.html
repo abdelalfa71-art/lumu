@@ -327,7 +327,8 @@ R.a.addEventListener("ended", () => { if (R.majPrete) { sauverLocal("reprise", 1
 R.a.addEventListener("loadedmetadata", () => { try { const c = R.c, a = R.a; if (c && a.duration && isFinite(a.duration) && c.duration_seconds && Math.abs(a.duration - c.duration_seconds) > Math.max(15, c.duration_seconds * 0.1)) signaler("Durée différente", c.id + " base=" + c.duration_seconds + " réelle=" + Math.round(a.duration)); } catch (e) {} });
 /* Mise à jour automatique (application Android) : appliquée tout de suite si la radio ne joue pas,
    sinon à la fin de l'audio en cours ; la radio reprend seule après le rechargement */
-window.__lumuMajWeb = () => { R.majPrete = true; if (!R.joue()) location.reload(); };
+/* Une radio est en direct : on applique la mise à jour tout de suite (2 secondes de coupure), la radio reprend seule */
+window.__lumuMajWeb = () => { R.majPrete = true; try { if (STUDIO.vivant) return; } catch (e) {} sauverLocal("reprise", 1); location.reload(); };
 R.a.addEventListener("timeupdate", () => R.temps());
 ["play", "pause", "playing", "waiting"].forEach(ev => R.a.addEventListener(ev, () => R.maj()));
 /* Signale l'audio en panne (pour le réparer), sans données personnelles */
