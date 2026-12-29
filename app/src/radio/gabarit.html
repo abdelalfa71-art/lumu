@@ -256,7 +256,9 @@ const R = {
       if (e !== this._w) { this._w = e; LumuNative.widgetRadio(e); }
     } catch (x) {}
   },
+  /* Comme une vraie radio : pas de barre de progression ni de minutage */
   temps() {
+    $("barre").hidden = true; return;
     const a = this.a, ok = this.actif && a.duration > 0 && isFinite(a.duration);
     $("barre").hidden = !ok; if (!ok) return;
     $("rempli").style.width = Math.min(100, a.currentTime / a.duration * 100) + "%";

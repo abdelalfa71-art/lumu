@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v27 -->
+<!-- lumu-radio-v28 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -195,26 +195,57 @@ const RADIO = {
     this.imams = [...im.entries()].filter(([, l]) => l.length >= 5).map(([n, l]) => ({ n, l: l.sort((x, y) => x.id < y.id ? -1 : 1) })).sort((a, b) => a.n < b.n ? -1 : 1);
     const rc = new Map(); for (const c of P) { if (!/coran/i.test(c.category || "") || !c.auteur) continue; if (!rc.has(c.auteur)) rc.set(c.auteur, []); rc.get(c.auteur).push(c); }
     const noS = c => { const t = String(c.title || "").replace(/^sourate\s+/i, "").toLowerCase(); const i = (Array.isArray(CORAN.NOMS) ? CORAN.NOMS : String(CORAN.NOMS || "").split(",")).map(x => String(x).toLowerCase()).findIndex(x => x && t.startsWith(x)); return i >= 0 ? i + 1 : (num(c.title) || 999); };
-    this.recitateurs = [...rc.entries()].filter(([, l]) => l.length >= 30).map(([n, l]) => ({ n, l: l.sort((x, y) => noS(x) - noS(y)) })).sort((a, b) => a.n < b.n ? -1 : 1);
+    this.recitateurs = [...rc.entries()].filter(([, l]) => l.length >= 30).map(([n, l]) => { l.forEach(c => c._s = noS(c)); return { n, l: l.sort((x, y) => x._s - y._s) }; }).sort((a, b) => a.n < b.n ? -1 : 1);
+    /* Dourous de livres complets : séries numérotées sans trous (1, 2, 3…), leçons d'au moins 15 min */
+    this.livres = this.series.filter(se => {
+      if (se.l.length < 10 || /wazou|question|r[ée]ponse|sermon|ramadan|hadis\b|hadith|rabbana|umd?at|عمدة/i.test(se.nom + " " + se.l[0].title)) return false;
+      if (/invocation/i.test(se.l[0].category || "")) return false;
+      const ns = se.l.map(c => num(c.title)).filter(x => x != null); if (ns.length < se.l.length * 0.9) return false;
+      const mn = Math.min(...ns), mx = Math.max(...ns), u = new Set(ns).size;
+      return mn <= 2 && u / (mx - mn + 1) >= 0.85 && se.l.reduce((a, c) => a + this.duree(c), 0) / se.l.length >= 900;
+    }).sort((a, b) => (a.auteur + a.nom) < (b.auteur + b.nom) ? -1 : 1);
     this.THEMES = [["La prière", /pri[eè]re|salat|sallaari|juulde|salla/i], ["La patience", /patien|sabr|munyal/i], ["Le jeûne", /je[uû]ne|siyam|sawm|ramadan|koorka/i], ["Les parents", /parent|walidain|birr|daada|baaba/i], ["Le repentir", /repent|tawba|tuubu|istighfar/i], ["La mort et l'au-delà", /mort|tombe|qabr|akhira|janna|paradis|enfer|jahannam/i], ["Le Prophète ﷺ", /proph[eè]te|sira|seera|annabi|nulaaɗo|rasul/i], ["L'unicité d'Allah", /tawh?id|aqida|aqeeda|shirk/i], ["Le mariage et la famille", /mariage|nikah|dewgal|famille|epoux|épouse/i], ["Le Coran expliqué", /tafsir|tafsiir|jalalayn|تفسير/i]];
   },
   jourNo(j) { return Math.floor(Date.parse(j + "T12:00:00Z") / 864e5); },
+  /* Trois rendez-vous fixes par jour : une leçon par jour, dans l'ordre, jusqu'à la fin du livre, puis livre suivant */
+  DOUROUS: [8, 14.5, 20.5],
+  DEBUT_DOUROUS: "2026-12-29",
+  darsDuJour(J, s) {
+    const L = (this.livres || []).filter((x, k) => k % this.DOUROUS.length === s); if (!L.length) return null;
+    const tot = L.reduce((a, x) => a + x.l.length, 0); let p = ((J - this.jourNo(this.DEBUT_DOUROUS)) % tot + tot) % tot;
+    const propre = n => String(n || "").replace(/^\s*(s?\d+)\s*[-–.]?\s*/i, "").replace(/\(\d+\)/g, "").replace(/\s*[\/·]\s*$/, "").replace(/\s+\d+\s*$/, "").trim() || n;
+    for (const lv of L) { if (p < lv.l.length) return { c: lv.l[p], livre: propre(lv.nom), auteur: lv.auteur, k: p + 1, n: lv.l.length }; p -= lv.l.length; }
+    return null;
+  },
   tranche(j, i) {
     const cle = j + "|" + i; this._tr = this._tr || {}; if (this._tr[cle]) return this._tr[cle];
     if (!this.series) this.preparer();
     const [h0, h1, g1, nomT] = this.GRILLE[i], r = this.graine(cle), J = this.jourNo(j), liste = [];
     let t = h0 * 3600; const fin = h1 * 3600;
+    /* Rendez-vous fixes de dourous dans cette tranche : les émissions s'arrêtent avant, la leçon commence à l'heure */
+    const fixes = this.DOUROUS.map((h, k) => ({ F: Math.round(h * 3600), k })).filter(x => x.F >= t && x.F < fin && g1 !== "Coran" && g1 !== "Invocation");
+    let fx = 0; const borne = () => fixes[fx] ? fixes[fx].F : fin;
     /* Une émission dure ~45 min : on ajoute des audios jusqu'à ce temps, sans dépasser 1 h (jamais coupés au milieu) */
-    const ajouter = (em, items) => { const d0 = t; for (const c of items) { if (t >= fin || t - d0 >= this.EMISSION) return; if (t > d0 && t - d0 + this.duree(c) > this.EMISSION + 900) continue; liste.push({ c, debut: t, em }); t += this.duree(c); } };
+    const ajouter = (em, items) => { const d0 = t; for (const c of items) { if (t >= borne() || t - d0 >= this.EMISSION) return; if (t + this.duree(c) > borne() + (fixes[fx] ? 0 : 900)) continue; if (t > d0 && t - d0 + this.duree(c) > this.EMISSION + 900) continue; liste.push({ c, debut: t, em }); t += this.duree(c); } };
+    /* Coran : on suit l'ordre des sourates d'un bloc à l'autre (un récitant par bloc) */
+    let sourate = (J * 17 + i * 41) % 114 + 1;
+    const suiteSourates = (rec, max) => { const l = rec.l, k0 = Math.max(0, l.findIndex(c => c._s >= sourate)); const out = l.slice(k0).concat(l.slice(0, k0)).filter(c => this.duree(c) <= max); return out; };
     const choisir = l => l[Math.floor(r() * l.length)];
     const parCat = re => this.pool.filter(c => re.test(c.category || ""));
     let tour = 0;
     while (t < fin && tour < 200) {
       tour++;
+      /* Heure d'un rendez-vous de dourous : la leçon du jour */
+      if (fixes[fx] && borne() - t < 120) {
+        const ds = this.darsDuJour(J, fixes[fx].k); fx++;
+        if (ds) { liste.push({ c: ds.c, debut: t, em: "📖 Dars du jour · " + ds.livre + " — " + ds.auteur + " · leçon " + ds.k + "/" + ds.n }); t += this.duree(ds.c); }
+        continue;
+      }
+      const t0 = t;
       if (g1 === "Coran" && this.recitateurs.length) {
-        /* Récitation complète, reprise là où l'on s'était arrêté la veille */
-        const rec = this.recitateurs[(J + i + tour) % this.recitateurs.length], dep = (J * 7 + i * 13 + tour * 5) % rec.l.length;
-        ajouter("Récitation · " + rec.n, rec.l.slice(dep).concat(rec.l.slice(0, dep)).slice(0, 40));
+        const rec = this.recitateurs[(J + i + tour) % this.recitateurs.length], av = liste.length;
+        ajouter("Récitation · " + rec.n, suiteSourates(rec, 2700).slice(0, 40));
+        if (liste.length > av) sourate = liste[liste.length - 1].c._s % 114 + 1;
       } else if (g1 === "Invocation") {
         /* Azkar = invocations courtes seulement (pas les cours sur les invocations) */
         const inv = parCat(/invocation|dou?a|dua|dhikr/i).filter(c => this.duree(c) <= 420 && !/dars|cours|tafsir|sharh/i.test(c.title || "")), cor = parCat(/coran/i).filter(c => this.duree(c) <= 900);
@@ -222,12 +253,13 @@ const RADIO = {
         if (!a && !b) { ajouter(nomT, [choisir(this.pool)]); continue; }
         /* Un bloc = un seul récitant (le nom affiché est bien celui qu'on entend), sourates courtes à la suite, entrecoupées d'azkar */
         const recs = this.recitateurs.map(r => ({ n: r.n, l: r.l.filter(c => this.duree(c) <= 900) })).filter(r => r.l.length >= 5);
-        const rc = recs.length ? recs[(J + i + tour) % recs.length] : null, dep = rc ? (J * 11 + tour * 7) % rc.l.length : 0;
-        const sour = rc ? rc.l.slice(dep).concat(rc.l.slice(0, dep)) : [];
+        const rc = recs.length ? recs[(J + i + tour) % recs.length] : null;
+        const sour = rc ? suiteSourates(rc, 900) : [];
         const bloc = []; let dd = 0, k = 0, si = 0;
         while (dd < this.EMISSION && k < 24) { const x = k % 3 !== 2 ? (sour.length ? sour[si++ % sour.length] : (cor.length ? choisir(cor) : null)) : (inv.length ? choisir(inv) : null); k++; if (!x) continue; bloc.push(x); dd += this.duree(x); }
         const voix = rc ? { auteur: rc.n } : (bloc.find(x => /coran/i.test(x.category || "")) || bloc[0]);
         ajouter(nomT + (voix && voix.auteur ? " · " + voix.auteur : ""), bloc.length ? bloc : [a, b].filter(Boolean));
+        const der = liste.slice().reverse().find(e => e.c._s); if (der) sourate = der.c._s % 114 + 1;
       } else {
         /* Rappels et dourous : on alterne série, heure d'un imam et thème du jour */
         const type = (tour + J) % 3;
@@ -242,6 +274,11 @@ const RADIO = {
           if (l.length) { const a = l.slice().sort((x, y) => x.id < y.id ? -1 : 1); const d = Math.floor(r() * a.length); ajouter("Thème du jour · " + th[0], a.slice(d, d + 12)); }
           else { const re = g1 === "Prêche" ? /pr[eê]che|cours|conf/i : /rappel/i, l2 = parCat(re), src = l2.length ? l2 : this.pool; ajouter(nomT, Array.from({ length: 8 }, () => choisir(src))); }
         }
+      }
+      if (t === t0 && fixes[fx]) {
+        const reste = borne() - t, court = this.pool.filter(c => this.duree(c) <= reste && !/coran/i.test(c.category || "")).sort((x, y) => this.duree(y) - this.duree(x));
+        if (court.length && reste >= 120) { const c = court[Math.floor(r() * Math.min(8, court.length))]; liste.push({ c, debut: t, em: nomT }); t += this.duree(c); }
+        else t = Math.max(t, borne() - 60);
       }
     }
     return (this._tr[cle] = liste);
@@ -453,7 +490,9 @@ const R = {
       if (e !== this._w) { this._w = e; LumuNative.widgetRadio(e); }
     } catch (x) {}
   },
+  /* Comme une vraie radio : pas de barre de progression ni de minutage */
   temps() {
+    $("barre").hidden = true; return;
     const a = this.a, ok = this.actif && a.duration > 0 && isFinite(a.duration);
     $("barre").hidden = !ok; if (!ok) return;
     $("rempli").style.width = Math.min(100, a.currentTime / a.duration * 100) + "%";
