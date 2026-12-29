@@ -1,13 +1,13 @@
 {
- "v": 25,
- "commit": "88f38e225e9d24ea72a99554d16fb128ee83bc5a",
+ "v": 27,
+ "commit": "26f29a630961b431fec3af69e5d876d494798c13",
  "natif_min": 2,
  "fichiers": {
   "apple-touch-icon.png": "8e684f0b02a0535efd8b95c19e7c68f335b3ec68dc4c0a21b1af50510301fcd4",
   "favicon-32.png": "e6ff626c20a51ce0f5081f83336b668cdf5a79dd646872fc23f09f3f56708741",
   "icon-192.png": "0228d9423b260b2ddbbca84265a68b28a4450aa1e8696302843ea514e50c3602",
   "icon-512.png": "538b11b8d7caf453e58c8106a8324f6e632669a5e9c6705d3d3567d95a5bf0bb",
-  "index.html": "490717e48905da976a1517bb8ae98a61dc00c54e5893618b2d1261f81b1fc2ef",
+  "index.html": "4fe1bccea075008685115ff5c3fade3dbf8047759ddf9134c1dcaca54b6d8268",
   "manifest.webmanifest": "e678122c71046223c74851adc91aba3d47b9def85c0c33214f2d6cdcc4f40d2c",
   "sw.js": "79354ee12eeaf5207cbf84f5d1c7aa835dbd663d61899a010b93780bba1edc35"
  }
