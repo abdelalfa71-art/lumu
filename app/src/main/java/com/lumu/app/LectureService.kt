@@ -69,11 +69,16 @@ class LectureService : Service() {
         return Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, icone), texte, pi).build()
     }
 
+    /** Lumu Radio : affichée comme une radio (direct, sans barre de progression ni précédent/suivant) */
+    private val radio = BuildConfig.FLAVOR == "radio"
+    private val pochette by lazy { try { android.graphics.BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher) } catch (e: Exception) { null } }
+
     private fun afficher(titre: String, artiste: String, jouant: Boolean) {
         session?.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(
-                    PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
+                    if (radio) PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP
+                    else PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                             PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_STOP
                 )
                 .setState(if (jouant) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
@@ -82,7 +87,8 @@ class LectureService : Service() {
         session?.setMetadata(
             android.media.MediaMetadata.Builder()
                 .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, titre)
-                .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, artiste)
+                .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, if (radio) "🔴 Lumu Radio · En direct" else artiste)
+                .apply { if (radio) { putLong(android.media.MediaMetadata.METADATA_KEY_DURATION, -1L); pochette?.let { putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART, it) } } }
                 .build()
         )
         val ouvrir = PendingIntent.getActivity(
@@ -91,19 +97,23 @@ class LectureService : Service() {
         )
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CANAL) else Notification.Builder(this)
         b.setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle(titre)
-            .setContentText(artiste)
+            .setContentTitle(if (radio) "🔴 Lumu Radio · En direct" else titre)
+            .setContentText(if (radio) titre else artiste)
+            .apply { if (radio) pochette?.let { setLargeIcon(it) } }
             .setContentIntent(ouvrir)
             .setOngoing(jouant)
             .setShowWhen(false)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(action(A_PREV, android.R.drawable.ic_media_previous, "Précédent", 1))
-            .addAction(
-                if (jouant) action(A_PP, android.R.drawable.ic_media_pause, "Pause", 2)
-                else action(A_PP, android.R.drawable.ic_media_play, "Lecture", 2)
-            )
-            .addAction(action(A_NEXT, android.R.drawable.ic_media_next, "Suivant", 3))
-            .setStyle(Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2).setMediaSession(session?.sessionToken))
+        val pp = if (jouant) action(A_PP, android.R.drawable.ic_media_pause, "Pause", 2) else action(A_PP, android.R.drawable.ic_media_play, "Écouter", 2)
+        if (radio) {
+            b.addAction(pp).addAction(action(A_STOP, android.R.drawable.ic_menu_close_clear_cancel, "Arrêter", 4))
+                .setStyle(Notification.MediaStyle().setShowActionsInCompactView(0, 1).setMediaSession(session?.sessionToken))
+        } else {
+            b.addAction(action(A_PREV, android.R.drawable.ic_media_previous, "Précédent", 1))
+                .addAction(pp)
+                .addAction(action(A_NEXT, android.R.drawable.ic_media_next, "Suivant", 3))
+                .setStyle(Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2).setMediaSession(session?.sessionToken))
+        }
         val n = b.build()
         if (Build.VERSION.SDK_INT >= 29) {
             ServiceCompat.startForeground(this, ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)

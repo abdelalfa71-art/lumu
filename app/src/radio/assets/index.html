@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v35 -->
+<!-- lumu-radio-v36 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -473,7 +473,7 @@ const hh = s => { const m = Math.floor(s / 60) % 1440; return String(Math.floor(
 const mmss = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const R = {
   a: new Audio(), actif: false, charge: false, c: null, d: null, fin: 0, tm: null, msg: "", essais: 0,
-  natif(jouant) { try { if (DIR.joue) return; } catch (e) {} try { if (window.LumuNative && LumuNative.media) LumuNative.media(this.c ? this.c.title || "Lumu Radio" : (this.voulu ? "Lumu Radio" : ""), "Lumu Radio", !!jouant || !!this.voulu); } catch (e) {} },
+  natif(jouant) { try { if (DIR.joue) return; } catch (e) {} try { if (window.LumuNative && LumuNative.media) LumuNative.media(this.c ? ((this.d && (this.d.em || this.d.tranche[3])) ? (this.d.em || this.d.tranche[3]) + " — " : "") + (this.c.title || "") : (this.voulu ? "Lumu Radio" : ""), "Lumu Radio", !!jouant || !!this.voulu); } catch (e) {} },
   /* voulu = l'auditeur veut écouter (même pendant le chargement de l'audio suivant, écran éteint) */
   voulu: false,
   joue() { return this.actif && (!this.a.paused || (typeof ADHAN !== "undefined" && ADHAN.joue)); },
@@ -497,7 +497,7 @@ const R = {
     a.addEventListener("loadedmetadata", caler);
     a.src = urlMedia(d.c.fichier_path); a.volume = typeof VOLS !== "undefined" ? VOLS[volI] : 1;
     a.play().catch(() => this.maj());
-    try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.c.title || "Lumu Radio", artist: (d.c.auteur || "") + " · Lumu Radio", album: "Lumu Radio", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] }); } catch (e) {}
+    try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: (d.em || d.tranche[3] || "") + " — " + (d.c.title || ""), artist: "🔴 Lumu Radio · En direct", album: "Lumu Radio", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }]}); } catch (e) {}
     this.maj();
   },
   bascule() { try { if (ADHAN.joue) { ADHAN.arreter(); return; } } catch (e) {} try { if (DIR.joue) DIR.arreter(); } catch (e) {} if (!this.actif) return this.demarrer(); if (this.joue()) { this.voulu = false; this.a.pause(); return; } this.direct(); },
