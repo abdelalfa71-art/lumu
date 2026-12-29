@@ -4357,7 +4357,7 @@ async function vueDirectStudio() {
         <option value="sono"${chargerLocal("dr_src", "micro") === "sono" ? " selected" : ""}>🔌 ${trad("Câble branché à la sono (meilleur son)")}</option>
         <option value="hp"${chargerLocal("dr_src", "micro") === "hp" ? " selected" : ""}>🔊 ${trad("Téléphone posé près d'un haut-parleur")}</option>
         <option value="micro"${chargerLocal("dr_src", "micro") === "micro" ? " selected" : ""}>🎙️ ${trad("Micro du téléphone (l'imam tient le téléphone)")}</option></select></label>
-      <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="ds-radio"${chargerLocal("dr_radio", true) ? " checked" : ""} style="width:22px;height:22px"> 📻 ${trad("Diffuser aussi en direct sur Lumu Radio")}</label>
+      <p class="sous" style="margin:0">📻 ${trad("Le direct apparaîtra aussi dans la liste « Directs en cours » de Lumu Radio.")}</p>
       <div id="ds-an"></div>
       <label>${trad("Langue")}<select id="ds-lg">${LANGS5.map(([k, n]) => `<option value="${k}"${k === ((mesLangues() || ["ff"])[0]) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
       <p class="sous">${trad("Gardez l'écran allumé et Lumu ouvert pendant tout le direct. Les auditeurs vous entendent avec environ 15 secondes de retard. À la fin, l'enregistrement est publié automatiquement.")}</p>
@@ -4417,7 +4417,7 @@ async function vueDirectStudio() {
     const reglage = src === "sono" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : src === "hp" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     try { flux = await navigator.mediaDevices.getUserMedia({ audio: { ...reglage, channelCount: 1 } }); }
     catch (e) { toast(trad("Autorisez le micro pour faire un direct.")); return; }
-    $("#ds-go").disabled = true; sauverLocal("dr_imam", imam); sauverLocal("dr_mosquee", mosquee); sauverLocal("dr_src", src); const surRadio = $("#ds-radio").checked; sauverLocal("dr_radio", surRadio);
+    $("#ds-go").disabled = true; sauverLocal("dr_imam", imam); sauverLocal("dr_mosquee", mosquee); sauverLocal("dr_src", src); const surRadio = false;
     const uid = (await sb.auth.getUser()).data.user.id;
     const ins = await sb.from("lumu_directs").insert({ titre, imam: imam || null, langue: $("#ds-lg").value, dossier: uid + "/direct-" + Date.now(), duree_morceau: DIRECT_MORCEAU, mosquee: mosquee || null, annonce_id: annonceId, radio: surRadio }).select("*").single();
     if (ins.error) { $("#ds-go").disabled = false; flux.getTracks().forEach(t => t.stop()); toast(trad("Impossible de démarrer : ") + (ins.error.message || "")); return; }
@@ -10032,8 +10032,6 @@ function radioSlide() {
       const r = await sb.from("lumu_directs").select("id,titre,mosquee,imam,vu,statut,radio").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("debut", { ascending: false }).limit(1);
       const d = ((r && r.data) || []).filter(directVivant)[0], b = sec.querySelector("#r-live");
       b.hidden = !d; if (d) { b.textContent = "🔴 " + trad("En direct") + (d.mosquee ? " · " + d.mosquee : "") + " — " + d.titre; b.onclick = () => { RADIO.pause(); router("en-direct", { id: d.id }); }; }
-      /* Direct diffusé sur la radio : si la radio joue, on passe au direct (une seule fois) */
-      if (d && d.radio && RADIO.joue() && RADIO._auto !== d.id) { RADIO._auto = d.id; RADIO.pause(); router("en-direct", { id: d.id }); return; }
     } catch (e) {}
     setTimeout(vivants, 30000);
   };

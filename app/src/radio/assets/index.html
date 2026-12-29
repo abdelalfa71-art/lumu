@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v36 -->
+<!-- lumu-radio-v37 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -792,19 +792,19 @@ const STUDIO = {
         <option value="sono"${src === "sono" ? " selected" : ""}>🔌 Câble branché à la sono (meilleur son)</option>
         <option value="hp"${src === "hp" ? " selected" : ""}>🔊 Téléphone posé près d'un haut-parleur</option>
         <option value="micro"${src === "micro" ? " selected" : ""}>🎙️ Micro du téléphone</option></select></label>
-      <label class="case"><input type="checkbox" id="st-radio"${chargerLocal("st_radio", true) ? " checked" : ""}> 📻 Passer à l'antenne : tous les auditeurs de la radio vous entendent</label>
+      <p style="margin:0;font-size:13px;opacity:.85;line-height:1.4">📻 Votre direct apparaîtra dans la liste « Directs en cours » de la radio ; les auditeurs pourront le choisir.</p>
       <div class="err" id="st-err"></div>
       <button class="pil on gros" id="st-go">🔴 Démarrer le direct</button>
       <p style="margin:0;font-size:12.5px;opacity:.75;line-height:1.4">Gardez l'écran allumé et la radio ouverte pendant tout le direct. Environ 5 Mo par heure.</p></div>`, z => z.querySelector("#st-go").onclick = () => this.demarrer(z));
   },
   async demarrer(z) {
     const v = id => z.querySelector(id).value.trim(), e = z.querySelector("#st-err");
-    const titre = v("#st-ti"), imam = v("#st-im"), mosquee = v("#st-mq"), langue = z.querySelector("#st-lg").value, src = z.querySelector("#st-src").value, radio = z.querySelector("#st-radio").checked;
+    const titre = v("#st-ti"), imam = v("#st-im"), mosquee = v("#st-mq"), langue = z.querySelector("#st-lg").value, src = z.querySelector("#st-src").value, radio = false;
     if (!titre) { e.textContent = "Ajoutez un titre."; return; }
     if (!window.MediaRecorder || !navigator.mediaDevices) { e.textContent = "Ce téléphone ne permet pas le direct."; return; }
     const reglage = src === "sono" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : src === "hp" ? { echoCancellation: false, noiseSuppression: false, autoGainControl: true } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     try { this.flux = await navigator.mediaDevices.getUserMedia({ audio: { ...reglage, channelCount: 1 } }); } catch (x) { e.textContent = "Autorisez le micro pour faire un direct."; return; }
-    sauverLocal("st_imam", imam); sauverLocal("st_mq", mosquee); sauverLocal("st_lg", langue); sauverLocal("st_src", src); sauverLocal("st_radio", radio);
+    sauverLocal("st_imam", imam); sauverLocal("st_mq", mosquee); sauverLocal("st_lg", langue); sauverLocal("st_src", src); 
     z.querySelector("#st-go").disabled = true; e.textContent = "Démarrage…";
     const ins = await AUTH.from("lumu_directs").insert({ titre, imam: imam || null, langue, dossier: this.c.u.id + "/direct-" + Date.now(), duree_morceau: MORCEAU, mosquee: mosquee || null, radio }).select("*").single();
     if (ins.error) { this.flux.getTracks().forEach(t => t.stop()); z.querySelector("#st-go").disabled = false; e.textContent = "Impossible de démarrer : " + (ins.error.message || ""); return; }
@@ -897,14 +897,22 @@ const DIR = {
     return sb.from("lumu_annonces").select("id,titre,mosquee,quand").eq("genre", "direct").gte("quand", new Date(Date.parse(j + "T00:00:00+01:00")).toISOString()).lte("quand", new Date(Date.parse(j + "T23:59:59+01:00")).toISOString()).order("quand").limit(20).then(r => r.data || []);
   },
   vivant(d) { return d && d.statut === "en_cours" && Date.now() - Date.parse(d.vu) < 90e3; },
+  /* Les directs en cours ne coupent jamais la radio : on les propose dans une liste, l'auditeur choisit */
   async chercher() {
     try {
-      const r = await sb.from("lumu_directs").select("id,titre,mosquee,imam,vu,statut,dossier,morceaux,radio").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("vu").limit(3);
-      const d = (r.data || []).filter(x => this.vivant(x)).pop(), b = $("b-direct");
-      b.hidden = !d; if (d) { b.textContent = "🔴 En direct" + (d.mosquee ? " · " + d.mosquee : "") + " — " + d.titre; b.onclick = () => this.ouvrir(d); }
-      /* Direct diffusé sur la radio : si la radio joue, elle passe d'elle-même au direct (une seule fois par direct) */
-      if (d && d.radio && R.joue() && !this.joue && this.auto !== d.id && !STUDIO.vivant) { this.auto = d.id; this.ouvrir(d); }
+      const r = await sb.from("lumu_directs").select("id,titre,mosquee,imam,vu,statut,dossier,morceaux,debut").eq("statut", "en_cours").gte("vu", new Date(Date.now() - 90e3).toISOString()).order("vu").limit(20);
+      const l = (r.data || []).filter(x => this.vivant(x)); this.vivants = l;
+      const b = $("b-direct"); b.hidden = !l.length;
+      if (l.length === 1) b.textContent = "🔴 Direct en cours" + (l[0].mosquee ? " · " + l[0].mosquee : "") + " — " + l[0].titre;
+      else if (l.length > 1) b.textContent = "🔴 " + l.length + " directs en cours — choisir";
+      b.onclick = () => this.liste();
     } catch (e) {}
+  },
+  liste() {
+    const l = this.vivants || [];
+    if (!l.length) { feuille("🔴 Directs", '<p style="opacity:.8">Aucun direct en ce moment.</p>'); return; }
+    const depuis = d => { const m = Math.max(1, Math.round((Date.now() - Date.parse(d.debut || d.vu)) / 60000)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+    feuille("🔴 Directs en cours", '<p style="margin:0 0 8px;opacity:.8;font-size:13px">La radio continue son programme. Choisissez un direct pour l\'écouter.</p>' + l.map((d, k) => '<button class="pil" data-d="' + k + '" style="display:block;width:100%;text-align:left;margin-bottom:8px;border-radius:16px;padding:12px 14px"><div style="font-size:11px;font-weight:800;color:#FF8A80;letter-spacing:.06em">● EN DIRECT · depuis ' + depuis(d) + '</div><div dir="auto" style="font-size:15px;font-weight:800;margin-top:3px">' + esc(d.titre) + '</div><div dir="auto" style="font-size:13px;opacity:.85;margin-top:2px">' + esc([d.mosquee ? "🕌 " + d.mosquee : "", d.imam || ""].filter(Boolean).join(" · ")) + "</div></button>").join(""), z => z.querySelectorAll("[data-d]").forEach(b => b.onclick = () => this.ouvrir(l[+b.dataset.d])));
   },
   url(k) { return MEDIA_SB + this.d.dossier.split("/").map(encodeURIComponent).join("/") + "/" + k + ".webm"; },
   ouvrir(d) {
@@ -933,7 +941,7 @@ const DIR = {
     const i = document.getElementById("dir-info"), fini = !this.vivant(this.d) && this.n >= this.d.morceaux;
     if (i && fini) i.textContent = "Direct terminé. Il sera bientôt disponible en réécoute.";
     /* Fin d'un direct arrivé tout seul sur la radio : retour au programme */
-    if (fini && this.auto === this.d.id) { this.ouvert = false; this.arreter(); fermerBase(); R.direct(); return; }
+    if (fini) { this.ouvert = false; this.arreter(); fermerBase(); if (R.actif) R.direct(); return; }
     this.ts = setTimeout(() => this.suivre(), 4000);
   },
   jouer() {
