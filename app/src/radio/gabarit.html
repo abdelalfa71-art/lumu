@@ -379,10 +379,17 @@ $("b-prog").onclick = async () => {
     return t + '<div class="ligne' + (ici ? " maint" : "") + '"><b>' + hh(e.debut) + '</b><span dir="auto">' + (ici ? "🔴 " : "") + esc(e.em) + "</span></div>";
   }).join("") : '<p>Programme indisponible pour le moment.</p>');
   /* Heures de prière du jour + essai de l'adhan */
-  let hp = ""; try { const t = await ADHAN.horaires(); if (t) hp = '<div class="grp">🕌 Adhan à l\'antenne</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">' + Object.keys(ADHAN.NOMS).map(k => '<span class="pil" style="padding:6px 10px;font-size:13px">' + ADHAN.NOMS[k] + " " + new Date(t[k]).toTimeString().slice(0, 5) + "</span>").join("") + '</div>'; else hp = '<div class="grp">🕌 Adhan à l\'antenne</div><p style="opacity:.8;font-size:13px">Autorisez la localisation pour les heures de prière.</p>'; } catch (e) {}
+  let hp = ""; try { const t = await ADHAN.horaires(); if (t) hp = '<div class="grp">🕌 Adhan à l\'antenne</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">' + Object.keys(ADHAN.NOMS).map(k => '<span class="pil" style="padding:6px 10px;font-size:13px">' + ADHAN.NOMS[k] + " " + new Date(t[k]).toTimeString().slice(0, 5) + "</span>").join("") + '</div>'; else hp = '<div class="grp">🕌 Adhan à l\'antenne</div><p style="opacity:.8;font-size:13px">Position introuvable : choisissez votre ville.</p>'; } catch (e) {}
+  const VILLES = [["Ngaoundéré", 7.32, 13.58], ["Garoua", 9.30, 13.40], ["Maroua", 10.59, 14.32], ["Kousseri", 12.08, 15.03], ["Meiganga", 6.52, 14.29], ["Tibati", 6.47, 12.63], ["Bertoua", 4.58, 13.68], ["Yaoundé", 3.87, 11.52], ["Douala", 4.05, 9.70], ["Bafoussam", 5.48, 10.42], ["Foumban", 5.73, 10.90], ["Kano", 12.00, 8.52], ["Maiduguri", 11.85, 13.16], ["N'Djamena", 12.13, 15.06]];
+  const vc = (chargerLocal("ville", null) || {}).nom;
+  hp += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">' + VILLES.map(v => '<button class="pil' + (v[0] === vc ? " on" : "") + '" data-v="' + v[0] + '" style="padding:6px 10px;font-size:13px">📍 ' + v[0] + "</button>").join("") + "</div>";
   hp += '<button class="pil on" id="ad-essai" style="margin-bottom:6px">▶ Essai : écouter l\'adhan et l\'invocation</button>';
   hp += '<button class="pil" id="az-essai" style="margin:0 0 6px 6px">▶ Essai : azkar du soir</button>';
   feuille("Programme du jour", hp + html, z => {
+    z.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
+      const v = VILLES.find(x => x[0] === b.dataset.v); const q = { nom: v[0], lat: v[1], lng: v[2], t: Date.now() };
+      sauverLocal("ville", q); sauverLocal("pos", q); sauverLocal("horaires", null); fermerBase(); tuner(); setTimeout(() => $("b-prog").click(), 600);
+    });
     z.querySelector("#ad-essai").onclick = () => { fermerBase(); ADHAN.lancer("Dhuhr"); }; z.querySelector("#az-essai").onclick = () => { fermerBase(); ADHAN.lancer("Asr"); }; const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60); });
 };
 $("b-dormir").onclick = () => feuille("Arrêt automatique", '<div class="choix">' + [[15, "15 min"], [30, "30 min"], [60, "1 h"], [90, "1 h 30"], [0, "Sans"]].map(([m, t]) => '<button class="pil' + ((m === 0 && !R.fin) ? " on" : "") + '" data-m="' + m + '">' + t + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { R.dormir(+b.dataset.m); fermer(); }));
@@ -406,9 +413,10 @@ const ADHAN = {
   async position() {
     const p = chargerLocal("pos", null);
     if (p && Date.now() - p.t < 7 * 864e5) return p;
+    const v = chargerLocal("ville", null); if (v && !navigator.geolocation) return v;
     return new Promise(ok => {
       if (!navigator.geolocation) return ok(p);
-      navigator.geolocation.getCurrentPosition(x => { const q = { lat: +x.coords.latitude.toFixed(3), lng: +x.coords.longitude.toFixed(3), t: Date.now() }; sauverLocal("pos", q); ok(q); }, () => ok(p), { timeout: 15000, maximumAge: 864e5 });
+      navigator.geolocation.getCurrentPosition(x => { const q = { lat: +x.coords.latitude.toFixed(3), lng: +x.coords.longitude.toFixed(3), t: Date.now() }; sauverLocal("pos", q); ok(q); }, () => ok(p || chargerLocal("ville", null)), { timeout: 20000, maximumAge: 7 * 864e5, enableHighAccuracy: false });
     });
   },
   async horaires() {
@@ -736,6 +744,15 @@ function tuner() {
   } catch (x) {}
 }
 setInterval(tuner, 30000); setTimeout(tuner, 1500);
+/* Si l'audio en cours dépasse sa place dans le programme (durée réelle plus longue que prévu),
+   la radio rejoint l'émission prévue au bout de 2 minutes de retard */
+setInterval(() => {
+  try {
+    if (!R.joue() || !R.c || ADHAN.joue || DIR.joue || STUDIO.vivant) return;
+    const d = RADIO.enDirect(); if (!d || d.c.id === R.c.id || RADIO.joues.includes(d.c.id)) return;
+    if (d.off > 120) { RADIO.joues = []; R.direct(); }
+  } catch (e) {}
+}, 30000);
 /* Volume : trois crans */
 const VOLS = [1, .7, .4];
 function volume(i) { const v = VOLS[i]; R.a.volume = v; try { DIR.lect.forEach(a => a.volume = v); ADHAN.a.volume = v; } catch (x) {} $("vol-ind").style.transform = "rotate(" + [0, -60, -120][i] + "deg)"; sauverLocal("vol", i); }
