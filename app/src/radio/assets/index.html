@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- lumu-radio-v40 -->
+<!-- lumu-radio-v44 -->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -569,7 +569,12 @@ function signaler(msg, detail) {
   try { fetch(SUPABASE_URL + "/rest/v1/rpc/lumu_erreur_signaler", { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_type: "radio", p_message: String(msg).slice(0, 200), p_detail: String(detail || "").slice(0, 500), p_route: "lumu-radio", p_version: "lumu-radio", p_plateforme: (window.LumuNative ? "android " : "web ") + ((navigator.connection && navigator.connection.effectiveType) || "") }) }).catch(() => {}); } catch (e) {}
 }
 /* Un audio qui ne se lit pas : on l'écarte pour la journée et on passe à l'émission suivante */
-function ecarter() { if (!R.c) return; MAUVAIS.add(R.c.id); RADIO.pool = RADIO.pool.filter(jouable); RADIO._tr = {}; RADIO.preparer(); R.msg = ""; R.essais = 0; R.direct(); }
+/* Format illisible : l'audio est écarté pour la journée (30 au plus). Problème de réseau : on passe simplement au suivant. */
+function ecarter(illisible) {
+  if (!R.c) return; R.msg = ""; R.essais = 0;
+  if (illisible && MAUVAIS.size < 30) { MAUVAIS.add(R.c.id); RADIO.pool = RADIO.pool.filter(jouable); RADIO._tr = {}; RADIO.preparer(); R.direct(); return; }
+  RADIO.noter(R.c.id); R.direct(true);
+}
 R.a.addEventListener("error", () => {
   if (!R.actif || !R.a.src) return;
   const er = R.a.error; signaler("Audio illisible (code " + (er ? er.code : "?") + ")", (R.c ? R.c.id + " " : "") + R.a.src);
@@ -581,7 +586,7 @@ R.a.addEventListener("error", () => {
     R.a.play().catch(() => {}); return;
   }
   /* L'audio lui-même est illisible : on l'écarte et on passe à l'émission suivante */
-  if (R.c && navigator.onLine !== false && (R.repli || /^https?:/.test(R.c.fichier_path)) && ((er && er.code === 4) || R.essais >= 1)) { ecarter(); return; }
+  if (R.c && navigator.onLine !== false && (R.repli || /^https?:/.test(R.c.fichier_path)) && ((er && er.code === 4) || R.essais >= 1)) { ecarter(!!(er && er.code === 4)); return; }
   if (++R.essais > 5) { R.essais = 0; R.actif = false; R.voulu = false; R.a.removeAttribute("src"); R.msg = "Connexion faible. Touchez ▶ pour réessayer."; R.maj(); return; }
   R.msg = navigator.onLine === false ? "Pas de connexion… reprise" : "Chargement…"; R.maj(); setTimeout(() => { R.msg = ""; R.direct(); }, 3000 * R.essais);
 });
@@ -615,19 +620,11 @@ $("b-prog").onclick = async () => {
     const s = l[k + 1], ici = e.debut <= mt && (!s || s.debut > mt), t = e.tranche !== der ? '<div class="grp">' + esc(e.tranche) + "</div>" : ""; der = e.tranche;
     return t + '<div class="ligne' + (ici ? " maint" : "") + '"><b>' + hh(e.debut) + '</b><span dir="auto">' + (ici ? "🔴 " : "") + esc(e.em) + "</span></div>";
   }).join("") : '<p>Programme indisponible pour le moment.</p>');
-  /* Heures de prière du jour + essai de l'adhan */
-  let hp = ""; try { const t = await ADHAN.horaires(); if (t) hp = '<div class="grp">🕌 Adhan à l\'antenne</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">' + Object.keys(ADHAN.NOMS).map(k => '<span class="pil" style="padding:6px 10px;font-size:13px">' + ADHAN.NOMS[k] + " " + new Date(t[k]).toTimeString().slice(0, 5) + "</span>").join("") + '</div>'; else hp = '<div class="grp">🕌 Adhan à l\'antenne</div><p style="opacity:.8;font-size:13px">Position introuvable : choisissez votre ville.</p>'; } catch (e) {}
-  const VILLES = [["Ngaoundéré", 7.32, 13.58], ["Garoua", 9.30, 13.40], ["Maroua", 10.59, 14.32], ["Kousseri", 12.08, 15.03], ["Meiganga", 6.52, 14.29], ["Tibati", 6.47, 12.63], ["Bertoua", 4.58, 13.68], ["Yaoundé", 3.87, 11.52], ["Douala", 4.05, 9.70], ["Bafoussam", 5.48, 10.42], ["Foumban", 5.73, 10.90], ["Kano", 12.00, 8.52], ["Maiduguri", 11.85, 13.16], ["N'Djamena", 12.13, 15.06]];
-  const vc = (chargerLocal("ville", null) || {}).nom;
-  hp += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">' + VILLES.map(v => '<button class="pil' + (v[0] === vc ? " on" : "") + '" data-v="' + v[0] + '" style="padding:6px 10px;font-size:13px">📍 ' + v[0] + "</button>").join("") + "</div>";
-  hp += '<button class="pil on" id="ad-essai" style="margin-bottom:6px">▶ Essai : écouter l\'adhan et l\'invocation</button>';
-  hp += '<button class="pil" id="az-essai" style="margin:0 0 6px 6px">▶ Essai : azkar du soir</button>';
+  /* Heures de prière du jour */
+  let hp = ""; try { const t = await ADHAN.horaires(); if (t) hp = '<div class="grp">🕌 Adhan à l\'antenne</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">' + Object.keys(ADHAN.NOMS).map(k => '<span class="pil" style="padding:6px 10px;font-size:13px">' + ADHAN.NOMS[k] + " " + new Date(t[k]).toTimeString().slice(0, 5) + "</span>").join("") + '</div>'; else hp = '<div class="grp">🕌 Adhan à l\'antenne</div><p style="opacity:.8;font-size:13px">Position introuvable : activez la localisation du téléphone.</p>'; } catch (e) {}
   feuille("Programme du jour", hp + html, z => {
-    z.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
-      const v = VILLES.find(x => x[0] === b.dataset.v); const q = { nom: v[0], lat: v[1], lng: v[2], t: Date.now() };
-      sauverLocal("ville", q); sauverLocal("pos", q); sauverLocal("horaires", null); fermerBase(); tuner(); setTimeout(() => $("b-prog").click(), 600);
-    });
-    z.querySelector("#ad-essai").onclick = () => { fermerBase(); ADHAN.lancer("Dhuhr"); }; z.querySelector("#az-essai").onclick = () => { fermerBase(); ADHAN.lancer("Asr"); }; const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60); });
+    const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60);
+  });
 };
 $("b-dormir").onclick = () => feuille("Arrêt automatique", '<div class="choix">' + [[15, "15 min"], [30, "30 min"], [60, "1 h"], [90, "1 h 30"], [0, "Sans"]].map(([m, t]) => '<button class="pil' + ((m === 0 && !R.fin) ? " on" : "") + '" data-m="' + m + '">' + t + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { R.dormir(+b.dataset.m); fermer(); }));
 $("b-langue").onclick = () => feuille("Langue des émissions", '<p style="margin:0 0 6px;opacity:.8;font-size:13px">Le Coran est toujours diffusé.</p><div class="choix">' + LANGUES.map(([k, n]) => '<button class="pil' + (chargerLocal("langue", "") === k ? " on" : "") + '" data-l="' + k + '">' + esc(n) + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
