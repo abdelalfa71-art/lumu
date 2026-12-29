@@ -239,10 +239,12 @@ const hh = s => { const m = Math.floor(s / 60) % 1440; return String(Math.floor(
 const mmss = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const R = {
   a: new Audio(), actif: false, charge: false, c: null, d: null, fin: 0, tm: null, msg: "", essais: 0,
-  natif(jouant) { try { if (DIR.joue) return; } catch (e) {} try { if (window.LumuNative && LumuNative.media) LumuNative.media(this.c ? this.c.title || "Lumu Radio" : "", "Lumu Radio", !!jouant); } catch (e) {} },
+  natif(jouant) { try { if (DIR.joue) return; } catch (e) {} try { if (window.LumuNative && LumuNative.media) LumuNative.media(this.c ? this.c.title || "Lumu Radio" : (this.voulu ? "Lumu Radio" : ""), "Lumu Radio", !!jouant || !!this.voulu); } catch (e) {} },
+  /* voulu = l'auditeur veut écouter (même pendant le chargement de l'audio suivant, écran éteint) */
+  voulu: false,
   joue() { return this.actif && (!this.a.paused || (typeof ADHAN !== "undefined" && ADHAN.joue)); },
   async demarrer() {
-    if (this.charge) return; this.charge = true; this.msg = ""; this.maj();
+    if (this.charge) return; this.voulu = true; this.charge = true; this.msg = ""; this.maj();
     try { await RADIO.charger(); this.essais = 0; } catch (e) { RADIO.pool = null; }
     this.charge = false;
     if (!RADIO.pool || !RADIO.pool.length) { this.msg = navigator.onLine === false ? "Pas de connexion internet." : "Impossible de joindre Lumu. Touchez ▶ pour réessayer."; this.maj(); return; }
@@ -253,6 +255,7 @@ const R = {
   direct(fin) {
     try { if (DIR.joue || STUDIO.vivant || ADHAN.joue) return; } catch (e) {}
     if (!fin) RADIO.joues = [];
+    this.voulu = true;
     const d = fin ? RADIO.aJouer() : RADIO.enDirect();
     if (d) RADIO.noter(d.c.id); if (!d) { this.actif = false; this.maj(); return; }
     this.d = d; this.c = d.c; this.repli = false; const a = this.a, off = Math.floor(d.off || 0);
@@ -263,13 +266,13 @@ const R = {
     try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: d.c.title || "Lumu Radio", artist: (d.c.auteur || "") + " · Lumu Radio", album: "Lumu Radio", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] }); } catch (e) {}
     this.maj();
   },
-  bascule() { try { if (ADHAN.joue) { ADHAN.arreter(); return; } } catch (e) {} try { if (DIR.joue) DIR.arreter(); } catch (e) {} if (!this.actif) return this.demarrer(); if (this.joue()) { this.a.pause(); return; } this.direct(); },
+  bascule() { try { if (ADHAN.joue) { ADHAN.arreter(); return; } } catch (e) {} try { if (DIR.joue) DIR.arreter(); } catch (e) {} if (!this.actif) return this.demarrer(); if (this.joue()) { this.voulu = false; this.a.pause(); return; } this.direct(); },
   dormir(min) {
     clearInterval(this.tm); this.fin = min ? Date.now() + min * 60000 : 0; sauverLocal("dormir", min); this.maj();
     if (!min) return;
     this.tm = setInterval(() => {
       const reste = this.fin - Date.now();
-      if (reste <= 0) { clearInterval(this.tm); this.fin = 0; this.a.pause(); this.a.volume = typeof VOLS !== "undefined" ? VOLS[volI] : 1; this.maj(); return; }
+      if (reste <= 0) { clearInterval(this.tm); this.fin = 0; this.voulu = false; this.a.pause(); this.a.volume = typeof VOLS !== "undefined" ? VOLS[volI] : 1; this.maj(); return; }
       if (reste < 8000) this.a.volume = Math.max(0, reste / 8000);
       this.maj();
     }, 1000);
@@ -342,13 +345,13 @@ R.a.addEventListener("error", () => {
   }
   /* L'audio lui-même est illisible : on l'écarte et on passe à l'émission suivante */
   if (R.c && navigator.onLine !== false && (R.repli || /^https?:/.test(R.c.fichier_path)) && ((er && er.code === 4) || R.essais >= 1)) { ecarter(); return; }
-  if (++R.essais > 5) { R.essais = 0; R.actif = false; R.a.removeAttribute("src"); R.msg = "Connexion faible. Touchez ▶ pour réessayer."; R.maj(); return; }
+  if (++R.essais > 5) { R.essais = 0; R.actif = false; R.voulu = false; R.a.removeAttribute("src"); R.msg = "Connexion faible. Touchez ▶ pour réessayer."; R.maj(); return; }
   R.msg = navigator.onLine === false ? "Pas de connexion… reprise" : "Chargement…"; R.maj(); setTimeout(() => { R.msg = ""; R.direct(); }, 3000 * R.essais);
 });
 R.a.addEventListener("playing", () => { R.essais = 0; });
 /* Boutons de la notification (application Android) et du téléphone */
-window.__lumuMedia = a => { try { if (DIR.joue) { DIR.arreter(); return; } } catch (e) {} if (a === "stop") { R.a.pause(); return; } if (a === "next" || a === "prev") { R.direct(); return; } R.bascule(); };
-try { if ("mediaSession" in navigator) { navigator.mediaSession.setActionHandler("play", () => R.bascule()); navigator.mediaSession.setActionHandler("pause", () => R.a.pause()); navigator.mediaSession.setActionHandler("nexttrack", () => R.direct()); } } catch (e) {}
+window.__lumuMedia = a => { try { if (DIR.joue) { DIR.arreter(); return; } } catch (e) {} if (a === "stop") { R.voulu = false; R.a.pause(); R.maj(); return; } if (a === "next" || a === "prev") { R.direct(); return; } R.bascule(); };
+try { if ("mediaSession" in navigator) { navigator.mediaSession.setActionHandler("play", () => R.bascule()); navigator.mediaSession.setActionHandler("pause", () => { R.voulu = false; R.a.pause(); }); navigator.mediaSession.setActionHandler("nexttrack", () => R.direct()); } } catch (e) {}
 /* Retour dans l'application après une coupure : on revient au direct */
 document.addEventListener("visibilitychange", () => { if (!document.hidden && R.actif && R.a.paused && R.d && !R.fin) R.maj(); });
 setInterval(() => { if (R.actif && R.d && R.d.suivantA && RADIO.heureCm().s > R.d.suivantA + 30 && R.a.paused) R.d = RADIO.enDirect() || R.d; R.maj(); }, 30000);
