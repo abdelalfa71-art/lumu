@@ -32,6 +32,22 @@ if (mode.startsWith("purger")) {
 }
 
 const SHARD = +(process.env.SHARD || 0), SHARDS = +(process.env.SHARDS || 1);
+/* Mode « durees » : mesure la vraie durée des audios qui n'en ont pas (lecture de l'en-tête à distance, sans tout télécharger) */
+if (mode.startsWith("durees")) {
+  const { liste: l0 } = await appel({ a: "durees_liste" });
+  const l = l0.filter(c => parseInt(c.id.replace(/-/g, "").slice(0, 8), 16) % SHARDS === SHARD);
+  console.log(`${l.length} audios sans durée`);
+  let n = 0, e = 0;
+  for (const c of l) {
+    const url = /^https?:/.test(c.fichier_path) ? c.fichier_path : "https://pub-219eba1ceb6541faa51ca288ea147baa.r2.dev/" + c.fichier_path.split("/").map(encodeURIComponent).join("/");
+    try {
+      const d = parseFloat(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", url], { timeout: 120000 }).toString());
+      if (d > 0 && d <= 43200) { await appel({ a: "duree", id: c.id, duree: Math.round(d) }); n++; } else e++;
+    } catch (x) { e++; }
+  }
+  console.log(`Terminé : ${n} durées, ${e} échecs`);
+  process.exit(0);
+}
 /* Mode « opus » : tous les audios stockés passent en Opus mono (parole 24 kbit/s, Coran et invocations 32 kbit/s) */
 const OPUS = mode.startsWith("opus");
 const { liste: tous } = await appel(OPUS ? { a: "liste", mode: "opus" } : { a: "liste", seuil: 56 });
