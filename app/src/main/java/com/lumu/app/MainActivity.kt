@@ -75,6 +75,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun widgetRadio(json: String?) { radioWidget("com.lumu.radio.WIDGET_ETAT", json ?: "{}") }
         /** Mosquées suivies : rappels de leurs annonces (cours, directs) */
         @JavascriptInterface fun programmerMosquees(json: String?) { try { Mosquees.programmer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
+        /** Lumu Radio : la radio peut-elle tourner écran éteint sans être coupée par l'économiseur de batterie ? */
+        @JavascriptInterface fun batterieLibre(): Boolean = try {
+            (getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isIgnoringBatteryOptimizations(packageName)
+        } catch (e: Exception) { true }
+        @JavascriptInterface fun demanderBatterie() {
+            runOnUiThread {
+                try { startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:$packageName"))) }
+                catch (e: Exception) { try { startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (x: Exception) {} }
+            }
+        }
         @JavascriptInterface fun widget(json: String?) { try { LumuWidget.enregistrer(applicationContext, json ?: "{}") } catch (e: Exception) {} }
         /** Plein écran sans changer l'orientation (lecture du Coran) : barres du téléphone cachées, un glissement les fait réapparaître */
         @JavascriptInterface fun immersif(actif: Boolean) {

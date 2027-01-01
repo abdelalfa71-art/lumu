@@ -116,7 +116,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <div class="app" id="app">
   <div class="haut"><h1>Lumu Radio</h1><button class="live" id="live" aria-label="Liste des directs">● EN DIRECT</button></div>
   <div class="cadran">
-    <div class="c-tit">Cadran du jour</div>
+    <div class="c-tit" style="display:flex;justify-content:space-between"><span>Cadran du jour</span><span id="nb-aud" style="color:#DCE8E0;letter-spacing:.02em;text-transform:none"></span></div>
     <div class="c-ecran" id="c-ecran">
       <div class="c-h"><span>00h</span><span>04h</span><span>08h</span><span>12h</span><span>16h</span><span>20h</span><span>24h</span></div>
       <div class="c-trait"></div>
@@ -242,7 +242,7 @@ const hh = s => { const m = Math.floor(s / 60) % 1440; return String(Math.floor(
 const mmss = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const R = {
   a: new Audio(), actif: false, charge: false, c: null, d: null, fin: 0, tm: null, msg: "", essais: 0,
-  natif(jouant) { try { if (DIR.joue) return; } catch (e) {} try { if (window.LumuNative && LumuNative.media) LumuNative.media(this.c ? ((this.d && (this.d.em || this.d.tranche[3])) ? (this.d.em || this.d.tranche[3]) + " — " : "") + (this.c.title || "") : (this.voulu ? "Lumu Radio" : ""), "Lumu Radio", !!jouant || !!this.voulu); } catch (e) {} },
+  natif(jouant) { try { if (DIR.joue || REC.joue) return; } catch (e) {} try { if (window.LumuNative && LumuNative.media) LumuNative.media(this.c ? ((this.d && (this.d.em || this.d.tranche[3])) ? (this.d.em || this.d.tranche[3]) + " — " : "") + (this.c.title || "") : (this.voulu ? "Lumu Radio" : ""), "Lumu Radio", !!jouant || !!this.voulu); } catch (e) {} },
   /* voulu = l'auditeur veut écouter (même pendant le chargement de l'audio suivant, écran éteint) */
   voulu: false,
   joue() { return this.actif && (!this.a.paused || (typeof ADHAN !== "undefined" && ADHAN.joue)); },
@@ -256,7 +256,7 @@ const R = {
   /* Rejoindre l'émission en cours, au bon moment (tout le monde entend la même chose) */
   /* fin = l'audio précédent vient de finir : on enchaîne le suivant du programme sans rejouer le même */
   direct(fin) {
-    try { if (DIR.joue || STUDIO.vivant || ADHAN.joue) return; } catch (e) {}
+    try { if (DIR.joue || STUDIO.vivant || ADHAN.joue || REC.joue) return; } catch (e) {}
     if (!fin) RADIO.joues = [];
     this.voulu = true;
     const d = fin ? RADIO.aJouer() : RADIO.enDirect();
@@ -313,6 +313,7 @@ const R = {
     } catch (x) {}
   },
   /* Comme une vraie radio : pas de barre de progression ni de minutage */
+  /* (réécoute d'un dars : même lecteur que le direct, voir REC) */
   temps() {
     $("barre").hidden = true; return;
     const a = this.a, ok = this.actif && a.duration > 0 && isFinite(a.duration);
@@ -383,7 +384,10 @@ $("b-prog").onclick = async () => {
   let prevus = []; try { prevus = await DIR.prevus(); } catch (e) {}
   const hhP = iso => { const d = new Date(Date.parse(iso) + 3600e3); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
   const zP = prevus.length ? '<div class="grp" style="color:#FF6B6B">🔴 Directs prévus depuis les mosquées</div>' + prevus.map(a => '<div class="ligne"><b style="color:#FF6B6B">' + hhP(a.quand) + '</b><span dir="auto">' + esc(a.titre) + " · 🕌 " + esc(a.mosquee) + "</span></div>").join("") : "";
-  const html = '<p style="margin:0 0 6px;opacity:.8;font-size:13px">Préparé automatiquement chaque jour. Heure du Cameroun.</p>' + zP + (l.length ? l.map((e, k) => {
+  let zD = ""; const dsJ = [];
+  try { const J = RADIO.jourNo(RADIO.heureCm().j); RADIO.DOUROUS.forEach((h, k) => { const ds = RADIO.darsDuJour(J, k); if (ds) dsJ.push(Object.assign({ h }, ds)); }); } catch (e) {}
+  if (dsJ.length) zD = '<div class="grp">📖 Dourous du jour · réécoute</div>' + dsJ.map((d, k) => '<div class="ligne" style="align-items:center"><b>' + String(Math.floor(d.h)).padStart(2, "0") + ":" + (d.h % 1 ? "30" : "00") + '</b><span dir="auto" style="flex:1">' + esc(d.livre) + " — leçon " + d.k + "/" + d.n + '<br><small style="opacity:.75">' + esc(d.auteur) + '</small></span><button class="pil" data-rec="' + k + '" style="padding:6px 10px;font-size:13px">▶</button></div>').join("");
+  const html = zD + '<p style="margin:8px 0 6px;opacity:.8;font-size:13px">Préparé automatiquement chaque jour. Heure du Cameroun.</p>' + zP + (l.length ? l.map((e, k) => {
     const s = l[k + 1], ici = e.debut <= mt && (!s || s.debut > mt), t = e.tranche !== der ? '<div class="grp">' + esc(e.tranche) + "</div>" : ""; der = e.tranche;
     return t + '<div class="ligne' + (ici ? " maint" : "") + '"><b>' + hh(e.debut) + '</b><span dir="auto">' + (ici ? "🔴 " : "") + esc(e.em) + "</span></div>";
   }).join("") : '<p>Programme indisponible pour le moment.</p>');
@@ -391,6 +395,7 @@ $("b-prog").onclick = async () => {
   let hp = ""; try { const t = await ADHAN.horaires(); if (t) hp = '<div class="grp">🕌 Adhan à l\'antenne</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">' + Object.keys(ADHAN.NOMS).map(k => '<span class="pil" style="padding:6px 10px;font-size:13px">' + ADHAN.NOMS[k] + " " + new Date(t[k]).toTimeString().slice(0, 5) + "</span>").join("") + '</div>'; else hp = '<div class="grp">🕌 Adhan à l\'antenne</div><p style="opacity:.8;font-size:13px">Position introuvable : activez la localisation du téléphone.</p>'; } catch (e) {}
   feuille("Programme du jour", hp + html, z => {
     const x = z.querySelector(".maint"); if (x) setTimeout(() => x.scrollIntoView({ block: "center" }), 60);
+    z.querySelectorAll("[data-rec]").forEach(b => b.onclick = () => REC.lancer(dsJ[+b.dataset.rec]));
   });
 };
 $("b-dormir").onclick = () => feuille("Arrêt automatique", '<div class="choix">' + [[15, "15 min"], [30, "30 min"], [60, "1 h"], [90, "1 h 30"], [0, "Sans"]].map(([m, t]) => '<button class="pil' + ((m === 0 && !R.fin) ? " on" : "") + '" data-m="' + m + '">' + t + "</button>").join("") + "</div>", z => z.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { R.dormir(+b.dataset.m); fermer(); }));
@@ -624,7 +629,7 @@ const STUDIO = {
   vueDirect() {
     feuille("🔴 Vous êtes en direct", `<div style="text-align:center">
       <div class="prog">${esc(this.d.mosquee || "")}</div><p class="titre" dir="auto" style="margin:6px auto">${esc(this.d.titre)}</p>
-      <div class="chrono" id="st-chrono">00:00</div><div class="suite" id="st-etat" style="margin:0 auto 12px">${esc(this._etat || "📡 Connexion…")}</div>
+      <div class="chrono" id="st-chrono">00:00</div><div class="suite" id="st-aud" style="margin:0 auto 4px;color:#F2C43D">👥 0 auditeur(s)</div><div class="suite" id="st-etat" style="margin:0 auto 12px">${esc(this._etat || "📡 Connexion…")}</div>
       <button class="pil gros" id="st-stop" style="border-color:#E53935;background:#C62828;margin:0 auto">⏹ Terminer le direct</button>
       <div class="grp" style="text-align:left">💬 Questions des auditeurs</div><div id="st-q" style="text-align:left"><p style="opacity:.7;font-size:13px">Aucune question pour l'instant.</p></div></div>`, z => {
       z.querySelector("#st-stop").onclick = () => { if (confirm("Terminer le direct ?")) this.terminer(); };
@@ -681,7 +686,7 @@ const DIR = {
     const l = this.vivants || [];
     if (!l.length) { feuille("🔴 Directs", '<p style="opacity:.8">Aucun direct en ce moment.</p>'); return; }
     const depuis = d => { const m = Math.max(1, Math.round((Date.now() - Date.parse(d.debut || d.vu)) / 60000)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
-    feuille("🔴 Directs en cours", '<p style="margin:0 0 8px;opacity:.8;font-size:13px">La radio continue son programme. Choisissez un direct pour l\'écouter.</p>' + l.map((d, k) => '<button class="pil" data-d="' + k + '" style="display:block;width:100%;text-align:left;margin-bottom:8px;border-radius:16px;padding:12px 14px"><div style="font-size:11px;font-weight:800;color:#FF8A80;letter-spacing:.06em">● EN DIRECT · depuis ' + depuis(d) + '</div><div dir="auto" style="font-size:15px;font-weight:800;margin-top:3px">' + esc(d.titre) + '</div><div dir="auto" style="font-size:13px;opacity:.85;margin-top:2px">' + esc([d.mosquee ? "🕌 " + d.mosquee : "", d.imam || ""].filter(Boolean).join(" · ")) + "</div></button>").join(""), z => z.querySelectorAll("[data-d]").forEach(b => b.onclick = () => this.ouvrir(l[+b.dataset.d])));
+    feuille("🔴 Directs en cours", '<p style="margin:0 0 8px;opacity:.8;font-size:13px">La radio continue son programme. Choisissez un direct pour l\'écouter.</p>' + l.map((d, k) => '<button class="pil" data-d="' + k + '" style="display:block;width:100%;text-align:left;margin-bottom:8px;border-radius:16px;padding:12px 14px"><div style="font-size:11px;font-weight:800;color:#FF8A80;letter-spacing:.06em">● EN DIRECT · depuis ' + depuis(d) + (AUD_N["direct:" + d.id] ? " · 👥 " + AUD_N["direct:" + d.id] : "") + '</div><div dir="auto" style="font-size:15px;font-weight:800;margin-top:3px">' + esc(d.titre) + '</div><div dir="auto" style="font-size:13px;opacity:.85;margin-top:2px">' + esc([d.mosquee ? "🕌 " + d.mosquee : "", d.imam || ""].filter(Boolean).join(" · ")) + "</div></button>").join(""), z => z.querySelectorAll("[data-d]").forEach(b => b.onclick = () => this.ouvrir(l[+b.dataset.d])));
   },
   url(k) { return MEDIA_SB + this.d.dossier.split("/").map(encodeURIComponent).join("/") + "/" + k + ".webm"; },
   ouvrir(d) {
@@ -727,9 +732,70 @@ const DIR = {
 DIR.lect.forEach(a => a.preload = "auto");
 /* Fermer la feuille du direct arrête son écoute */
 const fermerBase = fermer;
-$("fond").onclick = $("f-x").onclick = () => { if (DIR.ouvert) { DIR.ouvert = false; DIR.arreter(); } fermerBase(); if (STUDIO.vivant) { R.msg = "🔴 Vous êtes en direct — touchez « Faire un direct »"; R.maj(); } };
+$("fond").onclick = $("f-x").onclick = () => { if (REC.joue) { REC.arreter(true); return; } if (DIR.ouvert) { DIR.ouvert = false; DIR.arreter(); } fermerBase(); if (STUDIO.vivant) { R.msg = "🔴 Vous êtes en direct — touchez « Faire un direct »"; R.maj(); } };
 DIR.chercher(); setInterval(() => DIR.chercher(), 30000);
 /* La radio et le direct ne jouent jamais ensemble */
+/* ---- Auditeurs : chaque téléphone qui écoute se signale toutes les minutes (identifiant anonyme) ---- */
+const APPAREIL = chargerLocal("appareil", null) || (() => { const id = (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16))); sauverLocal("appareil", id); return id; })();
+const AUD_N = {};
+function rpc(f, corps) { return fetch(SUPABASE_URL + "/rest/v1/rpc/" + f, { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json" }, body: JSON.stringify(corps) }).then(r => r.ok ? r.json().catch(() => null) : null).catch(() => null); }
+async function auditeurs() {
+  try {
+    const quoi = DIR.joue && DIR.d ? "direct:" + DIR.d.id : (STUDIO.vivant ? null : (R.joue() ? "radio" : null));
+    if (quoi) rpc("lumu_ecoute_signaler", { p_appareil: APPAREIL, p_quoi: quoi });
+    const qs = ["radio"].concat((DIR.vivants || []).map(d => "direct:" + d.id)).concat(STUDIO.vivant && STUDIO.d ? ["direct:" + STUDIO.d.id] : []);
+    const l = await rpc("lumu_ecoute_compte", { p_quois: qs }) || [];
+    qs.forEach(q => AUD_N[q] = 0); l.forEach(x => AUD_N[x.quoi] = +x.n);
+    const n = AUD_N.radio || 0; $("nb-aud").textContent = n ? "👥 " + n + " à l'écoute" : "";
+    if (STUDIO.vivant && STUDIO.d) { const z = document.getElementById("st-aud"); if (z) z.textContent = "👥 " + (AUD_N["direct:" + STUDIO.d.id] || 0) + " auditeur(s)"; }
+  } catch (e) {}
+}
+setInterval(auditeurs, 60000); setTimeout(auditeurs, 4000);
+
+/* ---- Réécoute des dourous du jour ---- */
+const REC = {
+  a: new Audio(), joue: false, c: null,
+  lancer(ds) {
+    this.c = ds; R.a.pause(); try { if (DIR.joue) DIR.arreter(); } catch (e) {}
+    this.joue = true; this.a.src = urlMedia(ds.c.fichier_path); this.a.play().catch(() => {});
+    try { if (window.LumuNative && LumuNative.media) LumuNative.media("📖 Réécoute · " + ds.livre + " — leçon " + ds.k, "Lumu Radio", true); } catch (e) {}
+    feuille("📖 Réécoute du dars", '<div style="text-align:center"><div class="prog">' + esc(ds.livre) + '</div><p class="titre" dir="auto" style="margin:6px auto">Leçon ' + ds.k + "/" + ds.n + '</p><div class="auteur">' + esc(ds.auteur) + '</div><div class="ondes">' + "<i></i>".repeat(16) + '</div><div style="display:flex;gap:8px;justify-content:center"><button class="pil on" id="rec-pp">⏸ Pause</button><button class="pil" id="rec-fin">📻 Revenir au direct</button></div></div>', z => {
+      document.body.classList.add("dir-joue");
+      z.querySelectorAll(".ondes i").forEach((x, i) => x.style.animationDelay = (i * 0.11 % 1.1).toFixed(2) + "s");
+      z.querySelector("#rec-pp").onclick = () => { if (this.a.paused) { this.a.play(); z.querySelector("#rec-pp").textContent = "⏸ Pause"; } else { this.a.pause(); z.querySelector("#rec-pp").textContent = "▶ Reprendre"; } };
+      z.querySelector("#rec-fin").onclick = () => this.arreter(true);
+    });
+  },
+  arreter(direct) { this.joue = false; this.a.pause(); this.a.removeAttribute("src"); document.body.classList.remove("dir-joue"); fermerBase(); if (direct) { R.actif ? R.direct() : R.demarrer(); } else R.maj(); }
+};
+REC.a.addEventListener("ended", () => REC.arreter(true));
+
+/* ---- Rappel 10 min avant chaque dars (notification, application Android) ---- */
+function rappelsDourous() {
+  try {
+    if (!(window.LumuNative && LumuNative.programmerMosquees) || !RADIO.pool || !RADIO.pool.length) return;
+    const a = [], J = RADIO.jourNo(RADIO.heureCm().j), minuit = Date.now() - RADIO.heureCm().s * 1000;
+    for (let d = 0; d < 3; d++) RADIO.DOUROUS.forEach((h, k) => {
+      const ds = RADIO.darsDuJour(J + d, k); if (!ds) return;
+      a.push({ id: "dars-" + (J + d) + "-" + k, t: Math.round(minuit + d * 864e5 + h * 3600e3), titre: ds.livre + " — leçon " + ds.k + "/" + ds.n + " · " + ds.auteur, mosquee: "Dars du jour", genre: "dars" });
+    });
+    LumuNative.programmerMosquees(JSON.stringify({ suivies: [], annonces: a }));
+  } catch (e) {}
+}
+setTimeout(rappelsDourous, 8000); setInterval(rappelsDourous, 6 * 3600e3);
+
+/* ---- Batterie : demander une fois de ne pas couper la radio en veille ---- */
+setTimeout(() => {
+  try {
+    if (!(window.LumuNative && LumuNative.batterieLibre) || LumuNative.batterieLibre() || chargerLocal("batterie_demandee", false)) return;
+    sauverLocal("batterie_demandee", true);
+    feuille("🔋 Écoute écran éteint", '<p style="line-height:1.5">Pour que la radio continue quand le téléphone est en veille, autorisez Lumu Radio à fonctionner sans restriction de batterie.</p><button class="pil on gros" id="bat-ok" style="width:100%">Autoriser</button><button class="pil" id="bat-non" style="width:100%;margin-top:8px;border:0;background:none">Plus tard</button>', z => {
+      z.querySelector("#bat-ok").onclick = () => { fermerBase(); try { LumuNative.demanderBatterie(); } catch (e) {} };
+      z.querySelector("#bat-non").onclick = () => fermerBase();
+    });
+  } catch (e) {}
+}, 20000);
+
 /* ---- Tuner : cadran, aiguille, volume, cartes ---- */
 const COUL = { Coran: "#1B6B5C", Invocation: "#C9A227", Rappel: "#7A5C14", "Prêche": "#7A5C14" };
 const LABEL = { Coran: "Coran", Invocation: "Azkar", Rappel: "Cours", "Prêche": "Cours" };
@@ -766,7 +832,7 @@ setInterval(() => {
 }, 30000);
 /* Volume : trois crans */
 const VOLS = [1, .7, .4];
-function volume(i) { const v = VOLS[i]; R.a.volume = v; try { DIR.lect.forEach(a => a.volume = v); ADHAN.a.volume = v; } catch (x) {} $("vol-ind").style.transform = "rotate(" + [0, -60, -120][i] + "deg)"; sauverLocal("vol", i); }
+function volume(i) { const v = VOLS[i]; R.a.volume = v; try { DIR.lect.forEach(a => a.volume = v); ADHAN.a.volume = v; REC.a.volume = v; } catch (x) {} $("vol-ind").style.transform = "rotate(" + [0, -60, -120][i] + "deg)"; sauverLocal("vol", i); }
 let volI = chargerLocal("vol", 0); volume(volI);
 $("live").onclick = () => { try { DIR.liste(); } catch (x) {} };
 $("b-vol").onclick = () => { volI = (volI + 1) % VOLS.length; volume(volI); };

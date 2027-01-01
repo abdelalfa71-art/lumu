@@ -9813,13 +9813,16 @@ const RADIO = {
   },
   jourNo(j) { return Math.floor(Date.parse(j + "T12:00:00Z") / 864e5); },
   /* Trois rendez-vous fixes par jour : une leçon par jour, dans l'ordre, jusqu'à la fin du livre, puis livre suivant */
+  /* Noms propres des livres (les titres des audios sont souvent abrégés) */
+  NOMS_LIVRES: { "S06  Abbàs Suleymàn": "Cours d'Abbàs Suleymàn", "003 تاريخ الفقه": "تاريخ الفقه · Histoire du fiqh", "Tafsir M Ali jalalayn 001 Sourat Fatiha (07)": "Tafsir al-Jalalayn · Al-Fâtiha", "Tafsir M Ali jalalayn 012 Souat youssouf (02)": "Tafsir al-Jalalayn · Yûsuf", "Tafsir M Ali jalalayn 018 Souat Kahf (13)": "Tafsir al-Jalalayn · Al-Kahf", "bouhari  (1) (2)/ Mouhammed Ali Déwa": "Sahîh al-Bukhârî", "Cheikh Moussa Midjiyawa": "Cours de Cheikh Moussa Midjiyawa", "06 SIRA/ Dr Hamid Meiganga": "La Sîra du Prophète ﷺ", "4- الشمائل المحمدية": "الشمائل المحمدية · Ach-Chamâ'il", "4-جهود الشيخ ربيع في محاربة الغلو": "جهود الشيخ ربيع في محاربة الغلو", "5- صفة الصلاة": "صفة الصلاة · Sifat as-Salât", "6- تفسير الجلالين المائدة": "تفسير الجلالين · المائدة", "6- حلية طالب العلم": "حلية طالب العلم · Hilyat Tâlib al-'Ilm", "8-الغلو-مظاهره-أسبابه- علاجه": "الغلو : مظاهره وأسبابه وعلاجه", "9- تبصير الناسك بأحكام المناسك": "تبصير الناسك بأحكام المناسك", "تفسير الجلالين البقرة": "تفسير الجلالين · البقرة", "01 Al Iziya (11)": "Al-'Izziya", "العزية(15)": "العزية · Al-'Izziya", "05  Al ashmawiyou": "Al-Achmâwiyya", "9 kitaabou ahbari": "Kitâb al-Akhdarî", "Modibbo BAbba Déwa kitaabou ahbari (11)": "Kitâb al-Akhdarî", "Modibo hayatou Mal Dalil": "Cours de Modibo Hayatou", "M goni 047 Muhammad": "Tafsir · sourate Muhammad", "الحديث 10 (1)": "الحديث · Hadith", "صفةالصلاة": "صفة الصلاة · Sifat as-Salât", "Birrul Walidain ·": "Birr al-Wâlidayn", "Silatul Arham (صلة الأرحام) ·": "Silat al-Arhâm · صلة الأرحام", "عمر حمان سعيد": "Cours de عمر حمان سعيد" },
   DOUROUS: [8, 14.5, 20.5],
   DEBUT_DOUROUS: "2026-12-29",
   darsDuJour(J, s) {
     const L = (this.livres || []).filter((x, k) => k % this.DOUROUS.length === s); if (!L.length) return null;
     const tot = L.reduce((a, x) => a + x.l.length, 0); let p = ((J - this.jourNo(this.DEBUT_DOUROUS)) % tot + tot) % tot;
+    const NOMS = this.NOMS_LIVRES;
     const propre = n => String(n || "").replace(/^\s*(s?\d+)\s*[-–.]?\s*/i, "").replace(/\(\d+\)/g, "").replace(/\s*[\/·]\s*$/, "").replace(/\s+\d+\s*$/, "").trim() || n;
-    for (const lv of L) { if (p < lv.l.length) return { c: lv.l[p], livre: propre(lv.nom), auteur: lv.auteur, k: p + 1, n: lv.l.length }; p -= lv.l.length; }
+    for (const lv of L) { if (p < lv.l.length) return { c: lv.l[p], livre: NOMS[lv.nom] || propre(lv.nom), auteur: lv.auteur, k: p + 1, n: lv.l.length }; p -= lv.l.length; }
     return null;
   },
   tranche(j, i) {
@@ -9870,7 +9873,7 @@ const RADIO = {
         const type = (tour + J) % 3;
         if (type === 0 && this.series.length) {
           const se = this.series[(J * 3 + i + tour) % this.series.length], ep = (J * 2 + tour) % se.l.length;
-          ajouter("Série · " + se.nom + " — " + se.auteur, se.l.slice(ep, ep + 12));
+          ajouter("Série · " + (this.NOMS_LIVRES[se.nom] || se.nom) + " — " + se.auteur, se.l.slice(ep, ep + 12));
         } else if (type === 1 && this.imams.length) {
           const x = this.imams[(J * 5 + i * 3 + tour) % this.imams.length], d = Math.floor(r() * x.l.length);
           ajouter("Avec " + x.n, x.l.slice(d, d + 12).concat(x.l.slice(0, Math.max(0, d + 12 - x.l.length))));

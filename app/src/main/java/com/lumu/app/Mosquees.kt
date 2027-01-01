@@ -57,7 +57,7 @@ object Mosquees {
             if (t <= now || t > now + 8 * 86_400_000L) continue
             val code = 7000 + (a.optString("id").hashCode() and 0xFFFF)
             val pi = PendingIntent.getBroadcast(ctx, code, Intent(ctx, MosqueeAlarme::class.java)
-                .putExtra("titre", a.optString("titre")).putExtra("mosquee", a.optString("mosquee")).putExtra("direct", direct), fl)
+                .putExtra("titre", a.optString("titre")).putExtra("mosquee", a.optString("mosquee")).putExtra("direct", direct).putExtra("genre", a.optString("genre")), fl)
             try {
                 if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi)
                 else am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi)
@@ -90,14 +90,14 @@ object Mosquees {
         planifier(ctx, out)
     }
 
-    fun montrer(ctx: Context, titre: String, mosquee: String, direct: Boolean) {
+    fun montrer(ctx: Context, titre: String, mosquee: String, direct: Boolean, genre: String = "") {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CANAL) == null)
             nm.createNotificationChannel(NotificationChannel(CANAL, "Mosquées suivies", NotificationManager.IMPORTANCE_HIGH).apply { description = "Cours et directs des mosquées que vous suivez" })
         val ouvrir = PendingIntent.getActivity(ctx, 7001,
             Intent(ctx, MainActivity::class.java).putExtra("route", "agenda").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val t = if (direct) "🔴 Le direct commence · $mosquee" else "🕌 Dans 10 min · $mosquee"
+        val t = if (genre == "dars") "📖 Dars du jour dans 10 min" else if (direct) "🔴 Le direct commence · $mosquee" else "🕌 Dans 10 min · $mosquee"
         val txt = (if (direct) "$titre — touchez pour écouter" else titre).ifBlank { "Touchez pour voir" }
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CANAL) else @Suppress("DEPRECATION") Notification.Builder(ctx)
         b.setSmallIcon(R.drawable.ic_notif).setColor(0xFF0F7B6C.toInt()).setContentTitle(t).setContentText(txt)
@@ -108,6 +108,6 @@ object Mosquees {
 
 class MosqueeAlarme : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        Mosquees.montrer(ctx, intent.getStringExtra("titre") ?: "", intent.getStringExtra("mosquee") ?: "", intent.getBooleanExtra("direct", false))
+        Mosquees.montrer(ctx, intent.getStringExtra("titre") ?: "", intent.getStringExtra("mosquee") ?: "", intent.getBooleanExtra("direct", false), intent.getStringExtra("genre") ?: "")
     }
 }

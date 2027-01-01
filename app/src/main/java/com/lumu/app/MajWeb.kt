@@ -118,7 +118,7 @@ object MajWeb {
     /** Vérifie en arrière-plan ; quand une mise à jour est prête, appelle quandPrete (thread de fond). */
     fun verifier(ctx: Context, quandPrete: (Int) -> Unit) {
         val maintenant = System.currentTimeMillis()
-        if (enCours || maintenant - derniere < 20 * 60_000L) return
+        if (enCours || maintenant - derniere < 3 * 60_000L) return
         enCours = true; derniere = maintenant
         Thread {
             try {
