@@ -199,7 +199,10 @@ __RADIO__
 
 /* Formats que le téléphone ne sait pas lire (enregistreur vocal AMR…) : écartés en attendant leur conversion */
 const MAUVAIS = new Set();
-function jouable(c) { return c && c.fichier_path && !c.embed_id && !/\.(amr|awb|3gp|3ga)$/i.test(c.fichier_path) && !MAUVAIS.has(c.id); }
+/* Économie de données : les récitations servies par des sites extérieurs en MP3 128 kb/s (3 à 4 fois plus lourdes
+   que les audios Lumu en Opus) ne passent pas à la radio ; 14 récitateurs complets restent disponibles */
+const LOURDS = /^https?:\/\/(cdn\.mp3quran\.net|[^/]*mp3quran|podcasts\.qurancentral\.com)\//i;
+function jouable(c) { return c && c.fichier_path && !c.embed_id && !/\.(amr|awb|3gp|3ga)$/i.test(c.fichier_path) && !LOURDS.test(c.fichier_path) && !MAUVAIS.has(c.id); }
 /* La base audio du jour est gardée sur le téléphone : elle n'est téléchargée qu'une fois par jour */
 const chargerBase = RADIO.charger;
 RADIO.charger = async function () {
@@ -733,7 +736,8 @@ DIR.lect.forEach(a => a.preload = "auto");
 /* Fermer la feuille du direct arrête son écoute */
 const fermerBase = fermer;
 $("fond").onclick = $("f-x").onclick = () => { if (REC.joue) { REC.arreter(true); return; } if (DIR.ouvert) { DIR.ouvert = false; DIR.arreter(); } fermerBase(); if (STUDIO.vivant) { R.msg = "🔴 Vous êtes en direct — touchez « Faire un direct »"; R.maj(); } };
-DIR.chercher(); setInterval(() => DIR.chercher(), 30000);
+DIR.chercher(); setInterval(() => { if (!document.hidden || DIR.joue) DIR.chercher(); }, 45000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { DIR.chercher(); auditeurs(); } });
 /* La radio et le direct ne jouent jamais ensemble */
 /* ---- Auditeurs : chaque téléphone qui écoute se signale toutes les minutes (identifiant anonyme) ---- */
 const APPAREIL = chargerLocal("appareil", null) || (() => { const id = (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ Math.random() * 16 >> c / 4).toString(16))); sauverLocal("appareil", id); return id; })();
@@ -744,13 +748,14 @@ async function auditeurs() {
     const quoi = DIR.joue && DIR.d ? "direct:" + DIR.d.id : (STUDIO.vivant ? null : (R.joue() ? "radio" : null));
     if (quoi) rpc("lumu_ecoute_signaler", { p_appareil: APPAREIL, p_quoi: quoi });
     const qs = ["radio"].concat((DIR.vivants || []).map(d => "direct:" + d.id)).concat(STUDIO.vivant && STUDIO.d ? ["direct:" + STUDIO.d.id] : []);
+    if (document.hidden && !STUDIO.vivant) return; /* écran éteint : on se signale seulement, sans télécharger les compteurs */
     const l = await rpc("lumu_ecoute_compte", { p_quois: qs }) || [];
     qs.forEach(q => AUD_N[q] = 0); l.forEach(x => AUD_N[x.quoi] = +x.n);
     const n = AUD_N.radio || 0; $("nb-aud").textContent = n ? "👥 " + n + " à l'écoute" : "";
     if (STUDIO.vivant && STUDIO.d) { const z = document.getElementById("st-aud"); if (z) z.textContent = "👥 " + (AUD_N["direct:" + STUDIO.d.id] || 0) + " auditeur(s)"; }
   } catch (e) {}
 }
-setInterval(auditeurs, 60000); setTimeout(auditeurs, 4000);
+setInterval(auditeurs, 90000); setTimeout(auditeurs, 4000);
 
 /* ---- Réécoute des dourous du jour ---- */
 const REC = {
