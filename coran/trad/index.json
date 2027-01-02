@@ -1,12 +1,12 @@
 {
  "source": "QuranEnc.com",
- "maj": "2026-12-03",
+ "maj": "2027-01-02",
  "traductions": [
   {
    "key": "french_rashid",
    "langue": "fr",
    "titre": "French Translation - Rachid Maach",
-   "version": "1.0.3",
+   "version": "1.0.6",
    "description": "Translated by Rashid Ma’ash"
   },
   {
@@ -27,14 +27,14 @@
    "key": "hausa_gummi",
    "langue": "ha",
    "titre": "Hausa Translation - Abu Bakr Jumi",
-   "version": "1.2.2",
+   "version": "1.2.3",
    "description": "Translated by Abu Bakr Mahmoud Jumi, developed under the supervision of the Rowwad Translation Center. The original translation is available for the purpose of expressing opinion, evaluation, and continuous development."
   },
   {
    "key": "english_rwwad",
    "langue": "en",
    "titre": "English Translation - Rowwad Translation Center",
-   "version": "1.0.21",
+   "version": "1.0.22",
    "description": "Translated by the team of the Rowwad Translation Center, in cooperation with the Rabwah Dawah Association, the Islamic Content Service Association in Languages, and the IslamHouse.com website."
   },
   {
@@ -90,7 +90,7 @@
    "key": "swahili_rwwad",
    "langue": "sw",
    "titre": "Swahili Translation - Rowad Translation Center",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "description": "Issued by the Islamic Content Service Association in Languages"
   },
   {
@@ -104,7 +104,7 @@
    "key": "spanish_garcia",
    "langue": "es",
    "titre": "Spanish Translation - Isa Garcia",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "description": "Translated by Muhammad Isa Garcia"
   },
   {
@@ -125,7 +125,7 @@
    "key": "german_bubenheim",
    "langue": "de",
    "titre": "German Translation - Frank Bubenheim",
-   "version": "1.1.5",
+   "version": "1.1.6",
    "description": "Translated by ‘Abdullah as-Sāmit (Frank Bubenheim) and Dr. Nadim Elias."
   }
  ]
