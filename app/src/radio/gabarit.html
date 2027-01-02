@@ -105,6 +105,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gros { font-size: 16px; padding: 13px 20px; justify-content: center; }
 .err { color: #FF8A80; font-weight: 700; font-size: 14px; min-height: 18px; }
 .chrono { font-size: 44px; font-weight: 900; color: var(--or); font-variant-numeric: tabular-nums; text-align: center; }
+.aya { padding: 10px 10px; border-radius: 12px; margin-top: 6px; transition: background .4s; }
+.aya .ar { font-size: 22px; line-height: 1.9; text-align: right; font-family: "Amiri", "Scheherazade New", serif; }
+.aya .fr { font-size: 13.5px; opacity: .8; margin-top: 4px; }
+.aya .no { display: inline-block; min-width: 26px; padding: 1px 6px; margin-left: 6px; border: 1px solid var(--or2); border-radius: 999px; font-size: 12px; color: var(--or2); text-align: center; }
+.aya.ici { background: rgba(242,196,61,.16); box-shadow: inset 3px 0 0 var(--or2); }
+.ville { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin-top: 8px; font-size: 14.5px; }
+.ville .bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--or2), #E8B923); }
 .q { background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 12px; margin-top: 8px; font-size: 14px; }
 .q b { color: var(--or); }
 .choix { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 4px; }
@@ -116,7 +123,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 <div class="app" id="app">
   <div class="haut"><h1>Lumu Radio</h1><button class="live" id="live" aria-label="Liste des directs">● EN DIRECT</button></div>
   <div class="cadran">
-    <div class="c-tit" style="display:flex;justify-content:space-between"><span>Cadran du jour</span><span id="nb-aud" style="color:#DCE8E0;letter-spacing:.02em;text-transform:none"></span></div>
+    <div class="c-tit" style="display:flex;justify-content:space-between"><span>Cadran du jour</span><button id="nb-aud" aria-label="Carte des auditeurs" style="all:unset;cursor:pointer;color:#DCE8E0;letter-spacing:.02em;text-transform:none"></button></div>
     <div class="c-ecran" id="c-ecran">
       <div class="c-h"><span>00h</span><span>04h</span><span>08h</span><span>12h</span><span>16h</span><span>20h</span><span>24h</span></div>
       <div class="c-trait"></div>
@@ -130,6 +137,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     <p class="titre" id="titre" dir="auto">Lumu Radio</p>
     <div class="auteur" id="auteur" dir="auto"></div>
     <div class="suite" id="suite" dir="auto"></div>
+    <button class="pil" id="b-texte" hidden style="margin:8px auto 0;font-size:13px;padding:6px 14px">📖 Lire le texte de la sourate</button>
     <div class="barre" id="barre" hidden><div class="piste"><div class="rempli" id="rempli"></div></div><div class="temps"><span id="t1"></span><span id="t2"></span></div></div>
   </div>
   <div class="msg" id="msg"></div>
@@ -296,7 +304,9 @@ const R = {
       $("titre").textContent = d.c.title || "";
       $("auteur").textContent = d.c.auteur || "";
       $("suite").textContent = d.suivant ? "À suivre · " + hh(d.suivantA) + " — " + d.suivant.title : "";
+      try { $("b-texte").hidden = !TEXTE.no(d.c); } catch (e) {}
     } else {
+      try { $("b-texte").hidden = true; } catch (e) {}
       $("prog").textContent = ""; $("titre").textContent = this.charge ? "Préparation du direct…" : "Touchez pour écouter le direct"; $("auteur").textContent = ""; $("suite").textContent = "";
     }
     $("msg").textContent = this.msg || (this.fin ? "😴 Arrêt dans " + Math.max(0, Math.ceil((this.fin - Date.now()) / 60000)) + " min" : "");
@@ -621,10 +631,10 @@ const STUDIO = {
   },
   async questions() {
     try {
-      const r = await AUTH.from("lumu_direct_questions").select("id,nom,texte").eq("direct_id", this.d.id).gt("id", this.derQ).order("id").limit(50);
+      const r = await AUTH.from("lumu_direct_questions").select("id,nom,texte,audio").eq("direct_id", this.d.id).gt("id", this.derQ).order("id").limit(50);
       const l = (r && r.data) || []; if (!l.length) return; this.derQ = l[l.length - 1].id;
       this.qs = l.reverse().concat(this.qs || []).slice(0, 50);
-      const z = document.getElementById("st-q"); if (z) z.innerHTML = this.qs.map(q => `<div class="q"><b dir="auto">${esc(q.nom || "Auditeur")}</b><div dir="auto">${esc(q.texte)}</div></div>`).join("");
+      const z = document.getElementById("st-q"); if (z) z.innerHTML = this.qs.map(q => `<div class="q"><b dir="auto">${esc(q.nom || "Auditeur")}</b><div dir="auto">${esc(q.texte)}</div>${q.audio && /^data:audio\//.test(q.audio) ? `<audio controls preload="none" src="${esc(q.audio)}" style="width:100%;height:36px;margin-top:6px"></audio>` : ""}</div>`).join("");
       try { navigator.vibrate && navigator.vibrate(60); } catch (x) {}
     } catch (x) {}
   },
@@ -694,8 +704,9 @@ const DIR = {
   url(k) { return MEDIA_SB + this.d.dossier.split("/").map(encodeURIComponent).join("/") + "/" + k + ".webm"; },
   ouvrir(d) {
     this.d = d; this.ouvert = true;
-    feuille("🔴 En direct de la mosquée", '<div style="text-align:center"><div class="prog">' + esc(d.mosquee || "") + '</div><p class="titre" dir="auto" style="margin:6px auto">' + esc(d.titre) + '</p><div class="auteur">' + esc(d.imam || "") + '</div><div class="ondes">' + "<i></i>".repeat(16) + '</div><button class="pil on" id="dir-go" style="font-size:16px;padding:12px 22px">▶ Écouter le direct</button><p class="suite" id="dir-info" style="margin:10px auto 0">Environ 15 secondes de retard.</p></div>', z => {
+    feuille("🔴 En direct de la mosquée", '<div style="text-align:center"><div class="prog">' + esc(d.mosquee || "") + '</div><p class="titre" dir="auto" style="margin:6px auto">' + esc(d.titre) + '</p><div class="auteur">' + esc(d.imam || "") + '</div><div class="ondes">' + "<i></i>".repeat(16) + '</div><button class="pil on" id="dir-go" style="font-size:16px;padding:12px 22px">▶ Écouter le direct</button><p class="suite" id="dir-info" style="margin:10px auto 0">Environ 15 secondes de retard.</p>' + QUESTION.html() + '</div>', z => {
       z.querySelectorAll(".ondes i").forEach((x, i) => x.style.animationDelay = (i * 0.11 % 1.1).toFixed(2) + "s");
+      QUESTION.lier(z, d);
       z.querySelector("#dir-go").onclick = () => this.basculer();
     });
     this.basculer(true);
@@ -746,16 +757,115 @@ function rpc(f, corps) { return fetch(SUPABASE_URL + "/rest/v1/rpc/" + f, { meth
 async function auditeurs() {
   try {
     const quoi = DIR.joue && DIR.d ? "direct:" + DIR.d.id : (STUDIO.vivant ? null : (R.joue() ? "radio" : null));
-    if (quoi) rpc("lumu_ecoute_signaler", { p_appareil: APPAREIL, p_quoi: quoi });
+    if (quoi) rpc("lumu_ecoute_signaler", { p_appareil: APPAREIL, p_quoi: quoi, p_ville: quoi === "radio" ? maVille() : null });
     const qs = ["radio"].concat((DIR.vivants || []).map(d => "direct:" + d.id)).concat(STUDIO.vivant && STUDIO.d ? ["direct:" + STUDIO.d.id] : []);
     if (document.hidden && !STUDIO.vivant) return; /* écran éteint : on se signale seulement, sans télécharger les compteurs */
     const l = await rpc("lumu_ecoute_compte", { p_quois: qs }) || [];
     qs.forEach(q => AUD_N[q] = 0); l.forEach(x => AUD_N[x.quoi] = +x.n);
-    const n = AUD_N.radio || 0; $("nb-aud").textContent = n ? "👥 " + n + " à l'écoute" : "";
+    const n = AUD_N.radio || 0; $("nb-aud").textContent = n ? "👥 " + n + " à l'écoute ›" : "";
     if (STUDIO.vivant && STUDIO.d) { const z = document.getElementById("st-aud"); if (z) z.textContent = "👥 " + (AUD_N["direct:" + STUDIO.d.id] || 0) + " auditeur(s)"; }
   } catch (e) {}
 }
 setInterval(auditeurs, 90000); setTimeout(auditeurs, 4000);
+
+/* ---- Villes des auditeurs : la ville la plus proche est calculée sur le téléphone ; seul son nom est envoyé ---- */
+const VILLES = [["Maroua",10.59,14.32],["Garoua",9.30,13.40],["Ngaoundéré",7.32,13.58],["Kousseri",12.08,15.03],["Mokolo",10.74,13.80],["Mora",11.05,14.14],["Yagoua",10.34,15.23],["Kaélé",10.11,14.45],["Guider",9.93,13.95],["Figuil",9.76,13.97],["Touboro",7.77,15.36],["Tibati",6.47,12.63],["Meiganga",6.52,14.29],["Banyo",6.75,11.82],["Bertoua",4.58,13.68],["Batouri",4.43,14.36],["Yaoundé",3.87,11.52],["Douala",4.05,9.70],["Bafoussam",5.48,10.42],["Foumban",5.73,10.90],["Bamenda",5.96,10.15],["Buea",4.16,9.24],["Limbé",4.02,9.20],["Kribi",2.94,9.91],["Ebolowa",2.90,11.15],["Edéa",3.80,10.13],["Nkongsamba",4.95,9.94],["Dschang",5.45,10.05],["Kumba",4.64,9.45],["N'Djamena",12.13,15.06],["Moundou",8.57,16.08],["Abéché",13.83,20.83],["Maiduguri",11.85,13.16],["Yola",9.21,12.48],["Kano",12.00,8.52],["Abuja",9.08,7.40],["Lagos",6.52,3.38],["Niamey",13.51,2.11],["Bangui",4.36,18.56],["Libreville",0.42,9.47],["Malabo",3.75,8.78],["Brazzaville",-4.27,15.28],["Kinshasa",-4.32,15.31],["Dakar",14.72,-17.47],["Bamako",12.64,-8.00],["Abidjan",5.36,-4.01],["Paris",48.86,2.35],["Lyon",45.76,4.84],["Bruxelles",50.85,4.35],["Médine",24.47,39.61],["La Mecque",21.42,39.83],["Le Caire",30.04,31.24]];
+function maVille() {
+  try {
+    const p = chargerLocal("pos", null); if (!p || p.lat == null) return null;
+    let m = null, dm = 1e9;
+    VILLES.forEach(([n, la, lo]) => { const dx = (lo - p.lng) * Math.cos(p.lat * Math.PI / 180), dy = la - p.lat, d = Math.sqrt(dx * dx + dy * dy) * 111; if (d < dm) { dm = d; m = n; } });
+    return dm < 150 ? m : "Autre";
+  } catch (e) { return null; }
+}
+async function carteAuditeurs() {
+  feuille("🗺️ Qui écoute en ce moment ?", '<div id="cv"><div class="spin" style="margin:20px auto"></div></div>', async z => {
+    const l = await rpc("lumu_ecoute_villes", {}) || [], tot = l.reduce((a, x) => a + +x.n, 0), max = Math.max(1, ...l.map(x => +x.n)), v = maVille();
+    z.querySelector("#cv").innerHTML = !l.length ? '<p style="opacity:.8">Personne pour l\'instant… soyez le premier !</p>' :
+      '<p style="margin:0 0 4px;opacity:.85">👥 <b>' + tot + '</b> auditeur(s) dans <b>' + l.length + '</b> ville(s)</p>' +
+      l.map(x => '<div class="ville"><span>' + (x.ville === v ? "📍 " : "") + esc(x.ville) + '</span><b>' + x.n + '</b><div class="bar" style="width:' + Math.max(4, Math.round(+x.n / max * 100)) + '%"></div></div>').join("") +
+      '<p style="opacity:.6;font-size:12px;margin-top:12px">Seul le nom de la ville la plus proche est partagé, jamais votre position.</p>';
+  });
+}
+$("nb-aud").onclick = carteAuditeurs;
+
+/* ---- Texte du Coran : verset en arabe + traduction française, suivi au fil de la récitation (estimé) ----
+   Texte : Tanzil (Uthmani) · Traduction : M. Hamidullah · via api.alquran.cloud. Gardé sur le téléphone après la 1re lecture. */
+const TEXTE = {
+  no(c) { if (!c || !/coran|quran/i.test(c.category || "")) return 0; const n = +c._s; return n >= 1 && n <= 114 ? n : 0; },
+  async charger(n) {
+    const cle = "https://lumu-radio.local/coran/" + n, ca = await caches.open("lumu-radio-coran"), r = await ca.match(cle);
+    if (r) return r.json();
+    const j = await (await fetch("https://api.alquran.cloud/v1/surah/" + n + "/editions/quran-uthmani,fr.hamidullah")).json();
+    const ar = j.data[0], fr = j.data[1], o = { nom: ar.name, fr: ar.englishName, v: ar.ayahs.map((a, i) => [a.text, fr.ayahs[i] ? fr.ayahs[i].text : ""]) };
+    try { await ca.put(cle, new Response(JSON.stringify(o))); } catch (e) {}
+    return o;
+  },
+  ouvrir() {
+    const c = R.c, n = this.no(c); if (!n) return;
+    feuille("📖 " + (c.title || "Sourate"), '<div id="tx"><div class="spin" style="margin:20px auto"></div></div>', async z => {
+      let o; try { o = await this.charger(n); } catch (e) { z.querySelector("#tx").innerHTML = '<p>Texte indisponible (connexion).</p>'; return; }
+      z.querySelector("#tx").innerHTML = '<div style="text-align:center"><div style="font-size:26px;font-family:Amiri,serif">' + esc(o.nom) + '</div><div class="auteur">' + esc(c.auteur || "") + '</div></div>' +
+        o.v.map((x, i) => '<div class="aya" data-i="' + i + '"><div class="ar" dir="rtl">' + esc(x[0]) + '<span class="no">' + (i + 1) + '</span></div><div class="fr" dir="auto">' + esc(x[1]) + '</div></div>').join("") +
+        '<p style="opacity:.6;font-size:11.5px;margin-top:12px">Verset surligné : suivi estimé d\'après la durée de la récitation. Texte Tanzil · traduction M. Hamidullah (alquran.cloud).</p>';
+      const poids = o.v.map(x => x[0].replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s]/g, "").length), tot = poids.reduce((a, b) => a + b, 0);
+      let der = -1;
+      const suivre = () => {
+        if (!document.body.contains(z) || R.c !== c) return;
+        const a = R.a, D = a.duration && isFinite(a.duration) ? a.duration : c.duration_seconds;
+        if (D) {
+          const f = Math.min(1, Math.max(0, (a.currentTime - Math.min(12, D * 0.03)) / (D * 0.98 - Math.min(12, D * 0.03)))) * tot;
+          let k = 0, s = 0; while (k < poids.length - 1 && s + poids[k] < f) s += poids[k++];
+          if (k !== der) { der = k; z.querySelectorAll(".aya.ici").forEach(x => x.classList.remove("ici")); const e = z.querySelector('.aya[data-i="' + k + '"]'); if (e) { e.classList.add("ici"); e.scrollIntoView({ block: "center", behavior: "smooth" }); } }
+        }
+        setTimeout(suivre, 2000);
+      };
+      suivre();
+    });
+  }
+};
+$("b-texte").onclick = () => TEXTE.ouvrir();
+
+/* ---- Questions à l'imam pendant un direct : écrites ou vocales (30 s max) ---- */
+const QUESTION = {
+  rec: null, parts: [], t0: 0,
+  html() {
+    return '<div class="grp" style="text-align:left;margin-top:18px">💬 Poser une question à l\'imam</div><div class="form" style="text-align:left">' +
+      '<input id="q-nom" maxlength="40" placeholder="Votre prénom" value="' + esc(chargerLocal("q_nom", "")) + '">' +
+      '<input id="q-txt" maxlength="500" placeholder="Votre question…" dir="auto">' +
+      '<div style="display:flex;gap:8px"><button class="pil on" id="q-env" style="flex:1">Envoyer</button><button class="pil" id="q-voc" style="flex:1">🎤 Question vocale</button></div>' +
+      '<div class="suite" id="q-etat" style="margin:4px 0 0"></div></div>';
+  },
+  lier(z, d) {
+    const etat = t => { const e = z.querySelector("#q-etat"); if (e) e.textContent = t; };
+    const envoyer = async (texte, audio) => {
+      const nom = (z.querySelector("#q-nom").value || "").trim().slice(0, 40); sauverLocal("q_nom", nom);
+      if (!texte && !audio) { etat("Écrivez votre question."); return; }
+      if (Date.now() - (this.der || 0) < 20000) { etat("Patientez un peu avant d'envoyer une autre question."); return; }
+      etat("⏳ Envoi…");
+      const ok = await fetch(SUPABASE_URL + "/rest/v1/lumu_direct_questions", { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + SUPABASE_ANON_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ direct_id: d.id, nom: nom || null, texte: texte || "🎤 Question vocale", audio: audio || null }) }).then(r => r.ok).catch(() => false);
+      if (!ok) { etat("⚠️ Non envoyée (le direct est peut-être terminé)."); return; }
+      this.der = Date.now(); z.querySelector("#q-txt").value = ""; etat("✅ Question envoyée à l'imam.");
+    };
+    z.querySelector("#q-env").onclick = () => envoyer((z.querySelector("#q-txt").value || "").trim().slice(0, 500), null);
+    const b = z.querySelector("#q-voc");
+    b.onclick = async () => {
+      if (this.rec) { try { this.rec.stop(); } catch (e) {} return; }
+      let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { etat("Micro non autorisé."); return; }
+      const mime = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+      this.parts = []; this.rec = new MediaRecorder(flux, { mimeType: mime, audioBitsPerSecond: 16000 }); this.t0 = Date.now();
+      this.rec.ondataavailable = x => { if (x.data && x.data.size) this.parts.push(x.data); };
+      this.rec.onstop = () => {
+        flux.getTracks().forEach(t => t.stop()); clearInterval(this.tm); const rec = this.rec; this.rec = null; b.textContent = "🎤 Question vocale"; b.classList.remove("on");
+        if (Date.now() - this.t0 < 1500) { etat("Trop court."); return; }
+        const f = new FileReader(); f.onload = () => { if (f.result.length > 160000) { etat("Trop long (30 s maximum)."); return; } envoyer((z.querySelector("#q-txt").value || "").trim().slice(0, 500), f.result); };
+        f.readAsDataURL(new Blob(this.parts, { type: (rec.mimeType || "audio/webm").split(";")[0] }));
+      };
+      this.rec.start(); b.classList.add("on");
+      this.tm = setInterval(() => { const s = Math.floor((Date.now() - this.t0) / 1000); b.textContent = "⏹ Envoyer (" + (30 - s) + " s)"; if (s >= 30) { try { this.rec.stop(); } catch (e) {} } }, 250);
+    };
+  }
+};
 
 /* ---- Réécoute des dourous du jour ---- */
 const REC = {
