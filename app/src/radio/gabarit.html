@@ -789,15 +789,15 @@ async function carteAuditeurs() {
 }
 $("nb-aud").onclick = carteAuditeurs;
 
-/* ---- Texte du Coran : verset en arabe + traduction française, suivi au fil de la récitation (estimé) ----
-   Texte : Tanzil (Uthmani) · Traduction : M. Hamidullah · via api.alquran.cloud. Gardé sur le téléphone après la 1re lecture. */
+/* ---- Texte du Coran : versets en arabe seulement (pas de traduction), suivi au fil de la récitation (estimé) ----
+   Texte : Tanzil (Uthmani) via api.alquran.cloud. Gardé sur le téléphone après la 1re lecture. */
 const TEXTE = {
   no(c) { if (!c || !/coran|quran/i.test(c.category || "")) return 0; const n = +c._s; return n >= 1 && n <= 114 ? n : 0; },
   async charger(n) {
-    const cle = "https://lumu-radio.local/coran/" + n, ca = await caches.open("lumu-radio-coran"), r = await ca.match(cle);
+    const cle = "https://lumu-radio.local/coran-ar/" + n, ca = await caches.open("lumu-radio-coran"), r = await ca.match(cle);
     if (r) return r.json();
-    const j = await (await fetch("https://api.alquran.cloud/v1/surah/" + n + "/editions/quran-uthmani,fr.hamidullah")).json();
-    const ar = j.data[0], fr = j.data[1], o = { nom: ar.name, fr: ar.englishName, v: ar.ayahs.map((a, i) => [a.text, fr.ayahs[i] ? fr.ayahs[i].text : ""]) };
+    const j = await (await fetch("https://api.alquran.cloud/v1/surah/" + n + "/quran-uthmani")).json();
+    const ar = j.data, o = { nom: ar.name, v: ar.ayahs.map(a => [a.text]) };
     try { await ca.put(cle, new Response(JSON.stringify(o))); } catch (e) {}
     return o;
   },
@@ -806,8 +806,8 @@ const TEXTE = {
     feuille("📖 " + (c.title || "Sourate"), '<div id="tx"><div class="spin" style="margin:20px auto"></div></div>', async z => {
       let o; try { o = await this.charger(n); } catch (e) { z.querySelector("#tx").innerHTML = '<p>Texte indisponible (connexion).</p>'; return; }
       z.querySelector("#tx").innerHTML = '<div style="text-align:center"><div style="font-size:26px;font-family:Amiri,serif">' + esc(o.nom) + '</div><div class="auteur">' + esc(c.auteur || "") + '</div></div>' +
-        o.v.map((x, i) => '<div class="aya" data-i="' + i + '"><div class="ar" dir="rtl">' + esc(x[0]) + '<span class="no">' + (i + 1) + '</span></div><div class="fr" dir="auto">' + esc(x[1]) + '</div></div>').join("") +
-        '<p style="opacity:.6;font-size:11.5px;margin-top:12px">Verset surligné : suivi estimé d\'après la durée de la récitation. Texte Tanzil · traduction M. Hamidullah (alquran.cloud).</p>';
+        o.v.map((x, i) => '<div class="aya" data-i="' + i + '"><div class="ar" dir="rtl">' + esc(x[0]) + '<span class="no">' + (i + 1) + '</span></div></div>').join("") +
+        '<p style="opacity:.6;font-size:11.5px;margin-top:12px">Verset surligné : suivi estimé d\'après la durée de la récitation. Texte Tanzil (alquran.cloud).</p>';
       const poids = o.v.map(x => x[0].replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\s]/g, "").length), tot = poids.reduce((a, b) => a + b, 0);
       let der = -1;
       const suivre = () => {
