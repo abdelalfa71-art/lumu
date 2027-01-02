@@ -217,8 +217,8 @@ RADIO.charger = async function () {
   if (this.pool) return;
   /* Économie de données : la liste complète n'est téléchargée qu'une fois par semaine (7 colonnes seulement) ;
      les autres jours, seuls les audios publiés depuis la veille sont ajoutés (quelques Ko) */
-  const j = this.heureCm().j, veille = j + "T00:00:00+01:00", cle = "https://lumu-radio.local/base";
-  const CH = "id,title,category,langue_contenu,fichier_path,duration_seconds,auteur";
+  const j = this.heureCm().j, veille = j + "T00:00:00+01:00", cle = "https://lumu-radio.local/base2";
+  const CH = "id,title,category,langue_contenu,fichier_path,duration_seconds,auteur,published_at";
   const lire = async (depuis) => {
     const l = [];
     for (let o = 0; o < 30000; o += 1000) {

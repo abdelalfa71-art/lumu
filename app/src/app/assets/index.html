@@ -9754,7 +9754,7 @@ const RADIO = {
     if (this.pool) return;
     /* Toute la base audio de Lumu publiée avant aujourd'hui (même grille sur tous les téléphones).
        Économie de données : liste complète une fois par semaine, sinon seulement les audios publiés depuis. */
-    const j = this.heureCm().j, veille = j + "T00:00:00+01:00", cle = "https://lumu.local/radio-base", CH = "id,title,category,langue_contenu,fichier_path,duration_seconds,auteur";
+    const j = this.heureCm().j, veille = j + "T00:00:00+01:00", cle = "https://lumu.local/radio-base2", CH = "id,title,category,langue_contenu,fichier_path,duration_seconds,auteur,published_at";
     const lire = async (depuis) => {
       const l = [];
       for (let o = 0; o < 30000; o += 1000) {
@@ -9834,11 +9834,15 @@ const RADIO = {
     const fixes = this.DOUROUS.map((h, k) => ({ F: Math.round(h * 3600), k })).filter(x => x.F >= t && x.F < fin && g1 !== "Coran" && g1 !== "Invocation");
     let fx = 0; const borne = () => fixes[fx] ? fixes[fx].F : fin;
     /* Une émission dure ~45 min : on ajoute des audios jusqu'à ce temps, sans dépasser 1 h (jamais coupés au milieu) */
-    const ajouter = (em, items) => { const d0 = t; for (const c of items) { if (!c) continue; if (t >= borne() || t - d0 >= this.EMISSION) return; if (t + this.duree(c) > borne() + (fixes[fx] ? 0 : 900)) continue; if (t > d0 && t - d0 + this.duree(c) > this.EMISSION + 900) continue; liste.push({ c, debut: t, em }); t += this.duree(c); } };
+    const dejaT = new Set();
+    const ajouter = (em, items) => { const d0 = t; for (const c of items) { if (!c || (dejaT.has(c.id) && !/invocation/i.test(c.category || ""))) continue; if (t >= borne() || t - d0 >= this.EMISSION) return; if (t + this.duree(c) > borne() + (fixes[fx] ? 0 : 900)) continue; if (t > d0 && t - d0 + this.duree(c) > this.EMISSION + 900) continue; liste.push({ c, debut: t, em }); dejaT.add(c.id); t += this.duree(c); } };
     /* Coran : on suit l'ordre des sourates d'un bloc à l'autre (un récitant par bloc) */
     let sourate = (J * 17 + i * 41) % 114 + 1;
     const suiteSourates = (rec, max) => { const l = rec.l, k0 = Math.max(0, l.findIndex(c => c._s >= sourate)); const out = l.slice(k0).concat(l.slice(0, k0)).filter(c => this.duree(c) <= max); return out; };
     const choisir = l => l[Math.floor(r() * l.length)];
+    /* Variété d'un jour à l'autre : point de départ tiré au sort par (jour, liste), identique sur tous les téléphones */
+    const hasard = k => Math.floor(this.graine(k)() * 1e9);
+    const tourner = (l, n) => l.length ? l.slice(n % l.length).concat(l.slice(0, n % l.length)) : l;
     const parCat = re => this.pool.filter(c => re.test(c.category || ""));
     let tour = 0;
     while (t < fin && tour < 200) {
@@ -9862,20 +9866,28 @@ const RADIO = {
         /* Un bloc = un seul récitant (le nom affiché est bien celui qu'on entend), sourates courtes à la suite, entrecoupées d'azkar */
         const recs = this.recitateurs.map(r => ({ n: r.n, l: r.l.filter(c => this.duree(c) <= 900) })).filter(r => r.l.length >= 5);
         const rc = recs.length ? recs[(J + i + tour) % recs.length] : null;
-        const sour = rc ? suiteSourates(rc, 900) : [];
+        /* Variété : les sourates courtes et les azkar changent chaque jour (on avance dans la liste au lieu de repartir du même point) */
+        const sour = rc ? tourner(rc.l.filter(c => this.duree(c) <= 900).sort((x, y) => x._s - y._s), hasard(j + "|s|" + rc.n + "|" + i + "|" + tour)) : [];
+        const invJ = tourner(inv.slice().sort((x, y) => x.id < y.id ? -1 : 1), hasard(j + "|inv|" + i + "|" + tour)); let vi = 0;
         const bloc = []; let dd = 0, k = 0, si = 0;
-        while (dd < this.EMISSION && k < 24) { const x = k % 3 !== 2 ? (sour.length ? sour[si++ % sour.length] : (cor.length ? choisir(cor) : null)) : (inv.length ? choisir(inv) : null); k++; if (!x) continue; bloc.push(x); dd += this.duree(x); }
+        while (dd < this.EMISSION && k < 24) { const x = k % 3 !== 2 ? (sour.length ? sour[si++ % sour.length] : (cor.length ? choisir(cor) : null)) : (invJ.length ? invJ[vi++ % invJ.length] : null); k++; if (!x) continue; bloc.push(x); dd += this.duree(x); }
         const voix = rc ? { auteur: rc.n } : (bloc.find(x => /coran/i.test(x.category || "")) || bloc[0]);
         ajouter(nomT + (voix && voix.auteur ? " · " + voix.auteur : ""), bloc.length ? bloc : [a, b].filter(Boolean));
         const der = liste.slice().reverse().find(e => e.c._s); if (der) sourate = der.c._s % 114 + 1;
       } else {
         /* Rappels et dourous : on alterne série, heure d'un imam et thème du jour */
-        const type = (tour + J) % 3;
-        if (type === 0 && this.series.length) {
-          const se = this.series[(J * 3 + i + tour) % this.series.length], ep = (J * 2 + tour) % se.l.length;
+        const type = (tour + J) % 4;
+        /* Nouveautés : audios publiés dans les 10 jours avant ce jour (même liste sur tous les téléphones) */
+        this._neufs = this._neufs && this._neufs.p === this.pool ? this._neufs : { p: this.pool };
+        const neufs = this._neufs[j] || (this._neufs[j] = (() => { const lim = Date.parse(j + "T00:00:00+01:00") - 10 * 864e5; return this.pool.filter(c => c.published_at && Date.parse(c.published_at) > lim && !/coran|invocation/i.test(c.category || "")).sort((x, y) => x.id < y.id ? -1 : 1); })());
+        if (type === 3 && neufs.length >= 3) {
+          ajouter("🆕 Nouveautés", tourner(neufs, hasard(j + "|neuf|" + i + "|" + tour)).slice(0, 12));
+        } else
+        if ((type === 0 || type === 3) && this.series.length) {
+          const se = this.series[hasard(j + "|se|" + i + "|" + tour) % this.series.length], ep = hasard(j + "|ep|" + se.nom) % se.l.length;
           ajouter("Série · " + (this.NOMS_LIVRES[se.nom] || se.nom) + " — " + se.auteur, se.l.slice(ep, ep + 12));
         } else if (type === 1 && this.imams.length) {
-          const x = this.imams[(J * 5 + i * 3 + tour) % this.imams.length], d = Math.floor(r() * x.l.length);
+          const x = this.imams[(J * 5 + i * 3 + tour) % this.imams.length], d = hasard(j + "|im|" + x.n + "|" + i + "|" + tour) % x.l.length;
           ajouter("Avec " + x.n, x.l.slice(d, d + 12).concat(x.l.slice(0, Math.max(0, d + 12 - x.l.length))));
         } else {
           const th = this.THEMES[(J + i + tour) % this.THEMES.length], l = this.pool.filter(c => !/coran/i.test(c.category || "") && th[1].test(c.title || ""));
